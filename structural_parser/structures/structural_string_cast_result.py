@@ -1,11 +1,10 @@
-from typing import Generic
+from typing import Generic, TypeVar
 
-from attr import define
+from dataclasses import dataclass
 
-from structural_parser.behaviors.structural_string_cast import T
+T = TypeVar("T")
 
-
-@define
+@dataclass()
 class StructuralStringCastResult(Generic[T]):
     value: T
     leftover: str

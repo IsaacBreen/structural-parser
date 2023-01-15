@@ -33,9 +33,9 @@ class Factor:
 
 @dataclass
 class NestedExpression:
-    lbr: Literal["("]
-    expression: ArithmeticExpression
-    rbr: Literal[")"]
+    lbr: Literal["("] = field(repr=False)
+    expression: ArithmeticExpression = field()
+    rbr: Literal[")"] = field(repr=False)
 
 
 @dataclass
