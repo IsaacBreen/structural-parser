@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
-from structural_parser.structures.field import field
+from structural_parser.structures.dataclasses import field
 
 
 @dataclass

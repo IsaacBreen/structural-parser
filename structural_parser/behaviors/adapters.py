@@ -1,18 +1,28 @@
 from __future__ import annotations
 
-from dataclasses import Field
+from abc import abstractmethod
+from collections import defaultdict
+from collections.abc import MutableSequence, MutableSet, MutableMapping
+from dataclasses import Field, dataclass, field, is_dataclass
 from enum import EnumType
+from functools import partial
 from types import NoneType, UnionType
-from typing import Generator, List, Literal, Protocol, Type, TypeVar, TypeVarTuple, Union, get_args, get_origin, \
-    runtime_checkable
+from typing import List, Literal, Protocol, Type, TypeVar, TypeVarTuple, Union, get_args, get_origin, \
+    runtime_checkable, overload, Any, Callable, Generator
 # @formatter:off
 from typing import _LiteralSpecialForm  # type: ignore
 
 from typing_inspect import is_literal_type, is_tuple_type, is_union_type
+from structural_parser.behaviors.structural_string_cast import structural_string_cast_generator
+from structural_parser.structures.config import Config
+
+from structural_parser.structures.dataclasses import get_combinator, fields
+from structural_parser.structures.structural_string_cast_result import StructuralStringCastResult
 
 # @formatter:on
 
 T = TypeVar("T")
+U = TypeVar("U")
 Ts = TypeVarTuple("Ts")
 
 
@@ -48,189 +58,334 @@ ChoiceCombinatorType = Type[ChoiceCombinator]
 RepeatCombinatorType = Type[RepeatCombinator]
 
 
-class IdentifyCombinatorType:
+@dataclass
+class CheckerRegistry:
     """
-    A class that identifies the type of a combinator.
+    A registry of check functions.
+    """
+    checks: set[Callable[[Any], bool]] = field(default_factory=set)
+
+    def register(self, check: Callable[[Any], bool]):
+        """
+        Register a check function.
+        """
+        self.checks.add(check)
+
+    def __call__(self, value: Any, /) -> bool:
+        """
+        Check a value against all registered check functions.
+        """
+        return any(check(value) for check in self.checks)
+
+
+@dataclass
+class CallableRegistry:
+    """
+    A registry of functions with conditions for their applicability.
+    """
+    functions: list[tuple[Callable[[Any], bool], Callable[[Any, ...], ...]]] = field(default_factory=list)
+
+    def register(self, condition: Callable[[Any], bool], function: Callable = None, /):
+        """
+        Register a function.
+        """
+        if function is None:
+            return partial(self.register, condition)
+        self.functions.append((condition, function))
+
+    def __call__(self, value: Any, /, *args, **kwargs) -> Any:
+        """
+        Call a function with a value that satisfies its condition.
+        """
+        functions = iter(self.functions)
+        for condition, function in functions:
+            if condition(value):
+                if any(condition(value) for condition, _ in functions):
+                    if __debug__:
+                        raise ValueError(f"Ambiguous value: {value}")
+                return function(value, *args, **kwargs)
+        raise ValueError(f"Unsupported value: {value}")
+
+
+
+@runtime_checkable
+class Combinator(Protocol):
+    """
+    A protocol for combinator types.
     """
 
-    @staticmethod
-    def is_literal_type(type_: object) -> bool:
+    @abstractmethod
+    def identify(value: Any, /) -> bool:
         """
-        Checks if the type is a literal type.
+        Check if a value is an instance of the combinator.
+        """
 
-        :param type_: The type to check.
-        :return: True if the type is a literal type, False otherwise.
-        """
-        return is_literal_type(type_) and len(get_args(type_)) == 1
 
-    @staticmethod
-    def is_sequence_type(type_: object) -> bool:
-        """
-        Checks if the type is a sequence type.
+    @abstractmethod
+    def get_args(self: T, /) -> tuple[Combinator, ...]:
 
-        :param type_: The type to check.
-        :return: True if the type is a sequence type, False otherwise.
+            """
+        Extract a value from the combinator.
         """
-        return is_tuple_type(type_) and Ellipsis not in get_args(type_)
 
-    @staticmethod
-    def is_choice_type(type_: object) -> bool:
-        """
-        Checks if the type is a choice type.
 
-        :param type_: The type to check.
-        :return: True if the type is a choice type, False otherwise.
+    @abstractmethod
+    def evolve_type(self, *args: Combinator) -> T:
         """
-        return any(
-            (
-                is_union_type(type_),
-                is_literal_type(type_) and len(get_args(type_)) > 1,
+        Make a copy of the combinator with the given arguments.
+        """
+
+
+    @abstractmethod
+    def init(self, *args):
+        """
+        Initialize a combinator with the given arguments.
+        """
+
+
+@runtime_checkable
+class Terminal(Protocol):
+    """
+    A protocol for terminal combinators.
+    """
+    @abstractmethod
+    def identify(self: Any) -> bool:
+        """
+        Identify the terminal.
+        """
+
+    @abstractmethod
+    def init(self, *args: U) -> T:
+        """
+        Initialize a terminal with the given arguments.
+        """
+
+
+@dataclass
+class TerminalMethods:
+    """
+    A registry of methods for a combinator
+    """
+    methods: list[Combinator] = field(default_factory=list)
+
+    def register(self, cls: Terminal, /) -> Terminal:
+        """
+        Register a combinator class with the required methods.
+        """
+        self.methods.append(cls)
+        return cls
+
+
+@dataclass
+class CombinatorRegistry:
+    """
+    A registry of combinator methods.
+    """
+    methods: list[Combinator] = field(default_factory=list)
+
+    def extract(self, combinator: Combinator) -> tuple[Combinator, ...]:
+        """
+        Get the arguments of a combinator.
+        """
+        for _, methods in self.methods.items():
+            if methods.check(combinator):
+                return methods.extract(combinator)
+        raise ValueError(f"Unsupported combinator: {combinator}")
+
+    def evolve(self, combinator: Combinator, *new_args: Combinator) -> Combinator:
+        """
+        Evolve a combinator with new arguments.
+        """
+        for _, methods in self.methods.items():
+            if methods.check(combinator):
+                return methods.evolve(combinator, *new_args)
+        raise ValueError(f"Unsupported combinator: {combinator}")
+
+
+@dataclass
+class TerminalRegistry:
+    """
+    A registry of terminal methods.
+    """
+    methods: defaultdict[Any, TerminalMethods] = field(default_factory=partial(defaultdict, TerminalMethods))
+
+    def extract(self, terminal: Terminal) -> tuple[Terminal, ...]:
+        """
+        Get the arguments of a terminal.
+        """
+        for _, methods in self.methods.items():
+            if methods.check(terminal):
+                return methods.extract(terminal)
+        raise ValueError(f"Unsupported terminal: {terminal}")
+
+    def evolve(self, terminal: Terminal, *new_args: Terminal) -> Terminal:
+        """
+        Evolve a terminal with new arguments.
+        """
+        for _, methods in self.methods.items():
+            if methods.check(terminal):
+                return methods.evolve(terminal, *new_args)
+        raise ValueError(f"Unsupported terminal: {terminal}")
+
+
+combinators = CombinatorRegistry()
+terminals = TerminalRegistry()
+
+
+@terminals.methods['literal'].register
+class LiteralLiteral(Terminal):
+    def identify(value: Any, /) -> bool: return is_literal_type(value) and len(get_args(value)) == 1
+
+    def init(self, argument): return argument
+
+
+@combinators.methods['sequence'].register
+class TupleSequence(Combinator):
+    def identify(value: Any, /) -> bool: return is_tuple_type(value) and Ellipsis not in get_args(value)
+
+    def get_args(self: tuple[Combinator, ...], /) -> tuple[Combinator, ...]: return get_args(self)
+
+    def evolve_type(self, *arguments: Combinator) -> Type[tuple[Combinator, ...]]: return tuple[arguments]
+
+    def init(self, *arguments: Combinator) -> tuple[U, ...]: return tuple(arguments)
+
+
+@combinators.methods['sequence'].register
+class DataclassSequence(Combinator):
+    T_Dataclass = TypeVar('T_Dataclass', bound=DataclassProtocol)
+
+    def identify(cls: Type[T_Dataclass], /) -> bool: return is_dataclass(cls)
+
+    def get_args(cls: Type[T_Dataclass]) -> tuple[Combinator, ...]:
+        return tuple(get_combinator(field) for field in fields(cls))
+
+    def evolve_type(cls: Type[T_Dataclass], *arguments: Combinator) -> T_Dataclass:
+        raise TypeError("Dataclasses fields cannot be modified.")
+
+    def init(cls: Type[T_Dataclass], *arguments: Combinator) -> T_Dataclass: return cls(*arguments)
+
+
+@combinators.methods['choice'].register
+class LiteralChoice(Combinator):
+    def identify(value: Any, /) -> bool: return is_literal_type(value) and len(get_args(value)) > 1
+
+    def get_args(self) -> tuple[Combinator, ...]: return get_args(self)
+
+    def evolve_type(self, *arguments: Combinator): return Literal[arguments]  # type: ignore
+
+    def init(self, argument): return argument
+
+
+@combinators.methods['choice'].register
+class UnionChoice(Combinator):
+    def identify(value: Any, /) -> bool: return is_union_type(value)
+
+    def get_args(self) -> tuple[Combinator, ...]: return get_args(self)
+
+    def evolve_type(self, *arguments: Combinator): return Union[arguments]
+
+    def init(self, argument): return argument
+
+
+
+@combinators.methods['repeat'].register
+class TupleRepeat(Combinator):
+    def identify(value: Any, /) -> bool: return is_tuple_type(value) and Ellipsis in get_args(value)
+
+    def get_args(self) -> Combinator: return get_args(self)[0]
+
+    def evolve_type(self, argument: Combinator): return tuple[argument, ...]
+
+    def init(self, *arguments): return tuple(arguments)
+
+
+@combinators.methods['repeat'].register
+class ListRepeat(Combinator):
+    def identify(value: Any, /) -> bool: return get_origin(value) in (list, List)
+
+    def get_args(self) -> Combinator: return get_args(self)[0]
+
+    def evolve_type(self, argument: Combinator): return list[argument]
+
+    def init(self, *arguments): return list(arguments)
+
+
+def extract(combinator: Combinator, combinator_registry: CombinatorRegistry = combinators) -> tuple[Combinator, ...]:
+    """
+    Extracts the arguments of a combinator.
+
+    :param combinator: The combinator to get the arguments from.
+    :param combinator_registry: The registry of combinators.
+    :return: A generator of the arguments.
+    """
+    return combinator_registry.extract(combinator)
+
+
+def replace(combinator: Combinator,
+            *new_args: Combinator,
+            combinator_registry: CombinatorRegistry = combinators) -> Combinator:
+    """
+    Make a copy of a combinator with new arguments.
+
+    :param combinator: The combinator to copy.
+    :param new_args: The new arguments of the combinator.
+    :param combinator_registry: The registry of combinators.
+    :return: The evolved combinator.
+    """
+    return combinator_registry.evolve(combinator, *new_args)
+
+
+def repeat_cast(value: str, to_repeat: T, *, config: Config = Config()) -> Generator[
+    StructuralStringCastResult[tuple], None, None]:
+    """
+    This function applies the casting process repeatedly on the input value using the provided object to repeat and configuration.
+
+    :param value: The input string to be cast.
+    :param to_repeat: The object to repeat the casting process on.
+    :param config: The configuration to use for the casting process.
+    :return: A generator yielding a StructuralStringCastResult containing the cast value and leftover string.
+    """
+    for result_first in structural_string_cast_generator(value, to_repeat, config=config):
+        for result_rest in repeat_cast(result_first.leftover, to_repeat, config=config):
+            yield StructuralStringCastResult(
+                value=(result_first.value,) + result_rest.value, leftover=result_rest.leftover
             )
-        )
-
-    @staticmethod
-    def is_repeat_type(type_: object) -> bool:
-        """
-        Checks if the type is a repeat type.
-
-        :param type_: The type to check.
-        :return: True if the type is a repeat type, False otherwise.
-        """
-        return any(
-            (
-                is_tuple_type(type_) and Ellipsis in get_args(type_),
-                get_origin(type_) in (list, List),
-            )
-        )
+    # Return an empty tuple by default, even if no repetitions were made
+    yield StructuralStringCastResult(value=(), leftover=value)
 
 
-class ExtractCombinatorArguments:
+def sequential_cast(value: str, *tos: T, config: Config = Config()) -> Generator[
+    StructuralStringCastResult[tuple], None, None]:
     """
-    A class that extracts the arguments of a combinator.
+    This function applies the casting process sequentially on the input value using the provided objects and configuration.
+
+    :param value: The input string to be cast.
+    :param tos: The objects to cast the input to, in sequence.
+    :param config: The configuration to use for the casting process.
+    :return: A generator yielding a StructuralStringCastResult containing the cast value and leftover string.
     """
-
-    @staticmethod
-    def extract_literal_argument(type_: LiteralCombinator) -> int | str | bool | EnumType | NoneType:
-        """
-        Extracts the argument of a literal combinator.
-        """
-        if is_literal_type(type_):
-            yield get_args(type_)[0]
-        else:
-            raise TypeError(f"{type_} is not a literal type.")
-
-    @staticmethod
-    def extract_sequence_arguments(type_: SequenceCombinator) -> Generator[object, None, None]:
-        """
-        Extracts the argument of a sequence combinator.
-        """
-        if is_tuple_type(type_):
-            yield from get_args(type_)
-        else:
-            raise TypeError(f"{type_} is not a sequence type.")
-
-    @staticmethod
-    def extract_choice_arguments(type_: ChoiceCombinator) -> Generator[object, None, None]:
-        """
-        Extracts the argument of a choice combinator.
-        """
-        if is_literal_type(type_):
-            yield from get_args(type_)
-        elif is_union_type(type_):
-            yield from get_args(type_)
-        else:
-            raise TypeError(f"{type_} is not a choice type.")
-
-    @staticmethod
-    def extract_repeat_argument(type_: RepeatCombinator) -> object:
-        """
-        Extracts the argument of a repeat combinator.
-        """
-        if is_tuple_type(type_):
-            yield get_args(type_)[0]
-        elif get_origin(type_) in (list, List):
-            yield get_args(type_)[0]
-        else:
-            raise TypeError(f"{type_} is not a repeat type.")
-
-    @staticmethod
-    def extract_arguments(type_: CombinatorType) -> Generator[object, None, None]:
-        """
-        Extracts the arguments of a combinator.
-        """
-        if IdentifyCombinatorType.is_literal_type(type_):
-            yield from ExtractCombinatorArguments.extract_literal_argument(type_)
-        elif IdentifyCombinatorType.is_sequence_type(type_):
-            yield from ExtractCombinatorArguments.extract_sequence_arguments(type_)
-        elif IdentifyCombinatorType.is_choice_type(type_):
-            yield from ExtractCombinatorArguments.extract_choice_arguments(type_)
-        elif IdentifyCombinatorType.is_repeat_type(type_):
-            yield from ExtractCombinatorArguments.extract_repeat_argument(type_)
-        else:
-            raise TypeError(f"{type_} is not a combinator type.")
+    if not tos:
+        # Return an empty tuple if no types are provided
+        yield StructuralStringCastResult(value=(), leftover=value)
+    else:
+        for result_first in structural_string_cast_generator(value, tos[0], config=config):
+            for result_rest in sequential_cast(result_first.leftover, *tos[1:], config=config):
+                yield StructuralStringCastResult(
+                    value=(result_first.value,) + result_rest.value, leftover=result_rest.leftover
+                )
 
 
-class EvolveCombinator:
+def choice_cast(value: str, *choices: T, config: Config = Config()) -> Generator[
+    StructuralStringCastResult[T], None, None]:
     """
-    Creates a copy of a combinator with the given arguments.
+    This function applies the casting process to the input value using the provided objects and configuration, but only yields
+    results that match one of the provided choices.
+
+    :param value: The input string to be cast.
+    :param choices: The objects to cast the input to.
+    :param config: The configuration to use for the casting process.
+    :return: A generator yielding a StructuralStringCastResult containing the cast value and leftover string.
     """
-
-    @staticmethod
-    def evolve_literal(type_: LiteralCombinator, argument: LiteralArgument) -> LiteralCombinator:
-        """
-        Evolves a literal combinator.
-        """
-        if is_literal_type(type_):
-            return Literal[argument]  # type: ignore
-        else:
-            raise TypeError(f"{type_} is not a literal type.")
-
-    @staticmethod
-    def evolve_sequence(type_: SequenceCombinator, *arguments: Combinator) -> SequenceCombinator:
-        """
-        Evolves a sequence combinator.
-        """
-        if is_tuple_type(type_):
-            return tuple[arguments]
-        else:
-            raise TypeError(f"{type_} is not a sequence type.")
-
-    @staticmethod
-    def evolve_choice(type_: ChoiceCombinator, *arguments: Combinator) -> ChoiceCombinator:
-        """
-        Evolves a choice combinator.
-        """
-        if is_literal_type(type_):
-            return Literal[arguments]  # type: ignore
-        elif is_union_type(type_):
-            return Union[arguments]
-        else:
-            raise TypeError(f"{type_} is not a choice type.")
-
-    @staticmethod
-    def evolve_repeat(type_: RepeatCombinator, argument: Combinator) -> RepeatCombinator:
-        """
-        Evolves a repeat combinator.
-        """
-        if is_tuple_type(type_):
-            return tuple[argument, ...]
-        elif get_origin(type_) in (list, List):
-            return list[argument]
-        else:
-            raise TypeError(f"{type_} is not a repeat type.")
-
-    @staticmethod
-    def evolve(type_: CombinatorType, *arguments: LiteralArgument | Combinator) -> Combinator:
-        """
-        Evolves a combinator.
-        """
-        if IdentifyCombinatorType.is_literal_type(type_):
-            return EvolveCombinator.evolve_literal(type_, arguments[0])
-        elif IdentifyCombinatorType.is_sequence_type(type_):
-            return EvolveCombinator.evolve_sequence(type_, *arguments)
-        elif IdentifyCombinatorType.is_choice_type(type_):
-            return EvolveCombinator.evolve_choice(type_, *arguments)
-        elif IdentifyCombinatorType.is_repeat_type(type_):
-            return EvolveCombinator.evolve_repeat(type_, arguments[0])
-        else:
-            raise TypeError(f"{type_} is not a combinator type.")
+    # Yield the results of casting value to each of the choices in turn
+    for choice in choices:
+        yield from structural_string_cast_generator(value, choice, config=config)
