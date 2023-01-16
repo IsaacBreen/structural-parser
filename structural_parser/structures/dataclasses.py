@@ -1,5 +1,6 @@
 import dataclasses
-from typing import Any, get_type_hints
+from typing import Any
+from typing import get_type_hints
 
 from delegatefn import delegate
 
@@ -21,8 +22,8 @@ def field(matcher: Any = None, converter: callable = None, **kwargs):
     :raises KeyError: If the metadatum already exists and `overwrite` is False.
     """
     field_ = dataclasses.field(**kwargs)
-    if matcher is not None: field_ = set_metadata(field_, METADATA_KEY, "matcher", matcher)
-    if converter is not None: field_ = set_metadata(field_, METADATA_KEY, "converter", converter)
+    field_ = field_ if matcher is None else set_metadata(field_, METADATA_KEY, "matcher", matcher)
+    field_ = field_ if converter is None else set_metadata(field_, METADATA_KEY, "converter", converter)
     return field_
 
 

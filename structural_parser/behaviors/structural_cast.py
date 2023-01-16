@@ -1,24 +1,42 @@
 from __future__ import annotations
 
 import re
-# @formatter:on
 import typing
 from abc import abstractmethod
-from dataclasses import Field, dataclass, field, is_dataclass, replace
-from enum import EnumType
+from dataclasses import Field
+from dataclasses import dataclass
+from dataclasses import field
+from dataclasses import is_dataclass
+from dataclasses import replace
 from functools import partial
-from types import NoneType, UnionType
-from typing import List, Literal, Protocol, Type, TypeVar, TypeVarTuple, Union, get_origin, \
-    runtime_checkable, Any, Callable, Generator
-# @formatter:off
+from types import NoneType
+from typing import Any
+from typing import Callable
+from typing import Generator
+from typing import List
+from typing import Literal
+from typing import Protocol
+from typing import Type
+from typing import TypeVar
+from typing import TypeVarTuple
+from typing import Union
 from typing import _LiteralSpecialForm  # type: ignore
+from typing import get_origin
+from typing import runtime_checkable
 
-from typing_inspect import is_literal_type, is_tuple_type, is_union_type
+from typing_inspect import is_literal_type
+from typing_inspect import is_tuple_type
+from typing_inspect import is_union_type
 
 from structural_parser.structures.config import Config
-from structural_parser.structures.dataclasses import get_combinator, fields, METADATA_KEY
+from structural_parser.structures.dataclasses import METADATA_KEY
+from structural_parser.structures.dataclasses import fields
+from structural_parser.structures.dataclasses import get_combinator
+from structural_parser.structures.state import State
 from structural_parser.structures.structural_string_cast_result import StructuralStringCastResult
 from structural_parser.utils.lru_cache_generator import lru_cache_generator
+
+# @formatter:on
 
 T = TypeVar("T")
 U = TypeVar("U")
@@ -30,61 +48,41 @@ class DataclassProtocol(Protocol):
     """
     A protocol for dataclasses.
     """
+
     __dataclass_fields__: dict[str, Field]
 
 
-Combinator = TypeVar("Combinator", bound=Union['LiteralCombinator', 'SequenceCombinator', 'ChoiceCombinator'])
-CombinatorType = Type[Combinator]
-
-# The 'dummy' here is ignored by the type checker, which will be happy to say that `Literal[1]` is an
-# instance of `Type[Literal['dummy']]`.
-LiteralType = _LiteralSpecialForm
-LiteralArgument = TypeVar("LiteralArgument", bound=int | str | float | bool | NoneType | EnumType)
-
-# I can't find a valid type that distinguishes between a variadic tuple like `tuple[T, ...]` and a
-# non-variadic tuple like `tuple[T, T]`. So I'm using `Type[tuple]` for both.
-VariadicTupleType = Type[tuple]
-NonVariadicTupleType = Type[tuple]
-
-LiteralCombinator = LiteralType
-SequenceCombinator = NonVariadicTupleType
-ChoiceCombinator = Type[Union[*Ts]] | Type[UnionType]
-RepeatCombinator = VariadicTupleType | Type[list[T]]
-
-LiteralCombinatorType = Type[LiteralCombinator]
-SequenceCombinatorType = Type[SequenceCombinator]
-ChoiceCombinatorType = Type[ChoiceCombinator]
-RepeatCombinatorType = Type[RepeatCombinator]
-
-
-def structural_string_cast_generator(value: Any, to: T, *, config: Config) -> Generator[
-    StructuralStringCastResult[T], None, None]:
+def structural_string_cast_generator(
+    value: Any, to: T, *, state: State, config: Config
+) -> Generator[StructuralStringCastResult[T], None, None]:
     """
     Casts a value to a target type using a provided configuration.
 
     :param value: The value to be cast.
     :param to: The target type.
+    :param state: The parent state.
     :param config: The configuration to use for the casting process.
     :return: A generator yielding a StructuralStringCastResult containing the cast value and leftover string.
     """
 
     if to in combinators:
-        combinator = combinators.get(to)
-        for result in combinator.generate_casts(value, *combinator.get_args(to), config=config):
+        combinator: Type[Combinator] = combinators.get(to)
+        for result in combinator.generate_casts(value, *combinator.get_args(to), state=state, config=config):
             yield replace(result, value=combinator.init(to, result.value))
     elif to in terminals:
-        yield from terminals.get(to).generate_casts(value, to, config=config)
+        yield from terminals.get(to).generate_casts(value, to, state=state, config=config)
     else:
         # If no custom cast function is registered, raise an error
         raise TypeError(f"No cast function registered for type {to!r}")
 
 
-def structural_string_cast(value: str, to: T, *, config: Config = Config()) -> T:
+def structural_string_cast(value: str, to: T, *, state: State = State(), config: Config = Config()) -> T:
     """
     Casts a string to a target type using a provided configuration.
 
     :param value: The string to be cast.
     :param to: The target type.
+    :param state: The parent state.
     :param config: The configuration to use for the casting process.
     :return: The cast value.
     """
@@ -102,8 +100,9 @@ def structural_string_cast(value: str, to: T, *, config: Config = Config()) -> T
 cast = structural_string_cast
 
 
-def repeat_cast(value: str, to_repeat: T, *, config: Config = Config()) -> Generator[
-    StructuralStringCastResult[tuple], None, None]:
+def repeat_cast(
+    value: str, to_repeat: T, *, config: Config = Config()
+) -> Generator[StructuralStringCastResult[tuple], None, None]:
     """
     This function applies the casting process repeatedly on the input value using the provided object to repeat and configuration.
 
@@ -114,14 +113,16 @@ def repeat_cast(value: str, to_repeat: T, *, config: Config = Config()) -> Gener
     """
     for result_first in structural_string_cast_generator(value, to_repeat, config=config):
         for result_rest in repeat_cast(result_first.leftover, to_repeat, config=config):
-            yield StructuralStringCastResult(value=(result_first.value,) + result_rest.value,
-                                             leftover=result_rest.leftover)
+            yield StructuralStringCastResult(
+                value=(result_first.value,) + result_rest.value, leftover=result_rest.leftover
+            )
     # Return an empty tuple by default, even if no repetitions were made
     yield StructuralStringCastResult(value=(), leftover=value)
 
 
-def sequential_cast(value: str, *tos: T, config: Config = Config()) -> Generator[
-    StructuralStringCastResult[tuple], None, None]:
+def sequential_cast(
+    value: str, *tos: T, config: Config = Config()
+) -> Generator[StructuralStringCastResult[tuple], None, None]:
     """
     This function applies the casting process sequentially on the input value using the provided objects and configuration.
 
@@ -141,8 +142,9 @@ def sequential_cast(value: str, *tos: T, config: Config = Config()) -> Generator
                 )
 
 
-def choice_cast(value: str, *choices: T, config: Config = Config()) -> Generator[
-    StructuralStringCastResult[T], None, None]:
+def choice_cast(
+    value: str, *choices: T, config: Config = Config()
+) -> Generator[StructuralStringCastResult[T], None, None]:
     """
     This function applies the casting process to the input value using the provided objects and configuration, but only yields
     results that match one of the provided choices.
@@ -162,6 +164,7 @@ class CheckerRegistry:
     """
     A registry of check functions.
     """
+
     checks: set[Callable[[Any], bool]] = field(default_factory=set)
 
     def register(self, check: Callable[[Any], bool]):
@@ -182,6 +185,7 @@ class CallableRegistry:
     """
     A registry of functions with conditions for their applicability.
     """
+
     functions: list[tuple[Callable[[Any], bool], Callable[[Any, ...], ...]]] = field(default_factory=list)
 
     def register(self, condition: Callable[[Any], bool], function: Callable = None, /):
@@ -237,7 +241,9 @@ class Combinator(Protocol):
         """
 
     @abstractmethod
-    def generate_casts(value: str, *tos: T, config: Config = Config()) -> Generator[StructuralStringCastResult[U], None, None]:
+    def generate_casts(
+        value: str, *tos: T, config: Config = Config()
+    ) -> Generator[StructuralStringCastResult[U], None, None]:
         """
         Cast a value to the combinator type.
         """
@@ -256,7 +262,9 @@ class Terminal(Protocol):
         """
 
     @abstractmethod
-    def generate_casts(value: str, to: T, config: Config = Config()) -> Generator[StructuralStringCastResult[U], None, None]:
+    def generate_casts(
+        value: str, to: T, config: Config = Config()
+    ) -> Generator[StructuralStringCastResult[U], None, None]:
         """
         Cast a value to the terminal type.
         """
@@ -267,6 +275,7 @@ class CombinatorRegistry:
     """
     A registry of combinators.
     """
+
     methods: list[Type[Combinator]] = field(default_factory=list)
 
     def register(self, combinator: Combinator):
@@ -314,6 +323,7 @@ class TerminalRegistry:
     """
     A registry of terminal.
     """
+
     methods: list[Type[Terminal]] = field(default_factory=list)
 
     def get(self, terminal: Type[Terminal]) -> Type[Terminal]:
@@ -344,9 +354,12 @@ terminals = TerminalRegistry()
 
 @terminals.register
 class LiteralLiteral(Terminal):
-    def identify(value: Any, /) -> bool: return is_literal_type(value) and len(typing.get_args(value)) == 1
+    def identify(value: Any, /) -> bool:
+        return is_literal_type(value) and len(typing.get_args(value)) == 1
 
-    def generate_casts(value: str, to: Terminal, config: Config = Config()) -> Generator[StructuralStringCastResult[U], None, None]:
+    def generate_casts(
+        value: str, to: Terminal, config: Config = Config()
+    ) -> Generator[StructuralStringCastResult[U], None, None]:
         # Get the literal type's value
         literal = typing.get_args(to)[0]
         # Yield the result if the value starts with the literal
@@ -356,9 +369,12 @@ class LiteralLiteral(Terminal):
 
 @terminals.register
 class RegexLiteral(Terminal):
-    def identify(value: Any, /) -> bool: return isinstance(value, re.Pattern)
+    def identify(value: Any, /) -> bool:
+        return isinstance(value, re.Pattern)
 
-    def generate_casts(value: str, to: re.Pattern, config: Config = Config()) -> Generator[StructuralStringCastResult[U], None, None]:
+    def generate_casts(
+        value: str, to: re.Pattern, config: Config = Config()
+    ) -> Generator[StructuralStringCastResult[U], None, None]:
         # Yield the result if the value matches the regex
         match = to.match(value)
         if match:
@@ -367,23 +383,30 @@ class RegexLiteral(Terminal):
 
 @combinators.register
 class TupleSequence(Combinator):
-    def identify(value: Any, /) -> bool: return is_tuple_type(value) and Ellipsis not in typing.get_args(value)
+    def identify(value: Any, /) -> bool:
+        return is_tuple_type(value) and Ellipsis not in typing.get_args(value)
 
-    def get_args(self: tuple[Combinator, ...], /) -> tuple[Combinator, ...]: return typing.get_args(self)
+    def get_args(self: tuple[Combinator, ...], /) -> tuple[Combinator, ...]:
+        return typing.get_args(self)
 
-    def evolve_type(self, *arguments: Combinator) -> Type[tuple[Combinator, ...]]: return tuple[arguments]
+    def evolve_type(self, *arguments: Combinator) -> Type[tuple[Combinator, ...]]:
+        return tuple[arguments]
 
-    def init(self, arguments) -> tuple[U, ...]: return tuple(arguments)
+    def init(self, arguments) -> tuple[U, ...]:
+        return tuple(arguments)
 
-    def generate_casts(value: str, *tos: T, config: Config = Config()) -> Generator[StructuralStringCastResult[U], None, None]:
+    def generate_casts(
+        value: str, *tos: T, config: Config = Config()
+    ) -> Generator[StructuralStringCastResult[U], None, None]:
         return sequential_cast(value, *tos, config=config)
 
 
 @combinators.register
 class DataclassSequence(Combinator):
-    T_Dataclass = TypeVar('T_Dataclass', bound=DataclassProtocol)
+    T_Dataclass = TypeVar("T_Dataclass", bound=DataclassProtocol)
 
-    def identify(cls: Type[T_Dataclass], /) -> bool: return is_dataclass(cls)
+    def identify(cls: Type[T_Dataclass], /) -> bool:
+        return is_dataclass(cls)
 
     def get_args(cls: Type[T_Dataclass]) -> tuple[Combinator, ...]:
         return tuple(get_combinator(field) for field in fields(cls))
@@ -396,83 +419,119 @@ class DataclassSequence(Combinator):
         kwargs = {}
         for field, argument in zip(fields(cls), arguments):
             # Apply a converter if one is defined
-            if converter := field.metadata.get(METADATA_KEY, {}).get('converter'):
+            if converter := field.metadata.get(METADATA_KEY, {}).get("converter"):
                 argument = converter(argument)
             kwargs[field.name] = argument
         # Return the dataclass
         return cls(**kwargs)
 
     @lru_cache_generator(maxsize=1024, keyfn=lambda value, *tos, config: (value, tos))
-    def generate_casts(value: str, *tos: T, config: Config = Config()) -> Generator[StructuralStringCastResult[U], None, None]:
+    def generate_casts(
+        value: str, *tos: T, config: Config = Config()
+    ) -> Generator[StructuralStringCastResult[U], None, None]:
         return sequential_cast(value, *tos, config=config)
 
 
 @combinators.register
 class NoneTypeCombinator(Combinator):
-    def identify(value: Any, /) -> bool: return value is NoneType
+    def identify(value: Any, /) -> bool:
+        return value is NoneType
 
-    def get_args(self: NoneType, /) -> tuple[()]: return ()
+    def get_args(self: Type[NoneType], /) -> tuple[()]:
+        return ()
 
-    def evolve_type(self, *arguments: Combinator) -> NoneType: return NoneType
+    def evolve_type(self, *arguments: Combinator) -> Type[NoneType]:
+        return NoneType
 
-    def init(self, arguments) -> None: return None
+    def init(self, arguments) -> None:
+        return None
 
-    def generate_casts(value: str, *tos: T, config: Config = Config()) -> Generator[StructuralStringCastResult[U], None, None]:
+    def generate_casts(
+        value: str, *tos: T, config: Config = Config()
+    ) -> Generator[StructuralStringCastResult[U], None, None]:
         yield StructuralStringCastResult(value=None, leftover=value)
 
 
 @combinators.register
 class LiteralChoice(Combinator):
-    def identify(value: Any, /) -> bool: return is_literal_type(value) and len(typing.get_args(value)) > 1
+    def identify(value: Any, /) -> bool:
+        return is_literal_type(value) and len(typing.get_args(value)) > 1
 
-    def get_args(self) -> tuple[Combinator, ...]: return tuple(Literal[argument] for argument in typing.get_args(self))  # type: ignore
+    def get_args(self) -> tuple[Combinator, ...]:
+        return tuple(Literal[argument] for argument in typing.get_args(self))  # type: ignore
 
-    def evolve_type(self, *arguments: Combinator): return Literal[arguments]  # type: ignore
+    def evolve_type(self, *arguments: Combinator):
+        return Literal[arguments]  # type: ignore
 
-    def init(self, argument): return argument
+    def init(self, argument):
+        return argument
 
-    def generate_casts(value: str, *tos: T, config: Config = Config()) -> Generator[StructuralStringCastResult[U], None, None]:
+    def generate_casts(
+        value: str, *tos: T, config: Config = Config()
+    ) -> Generator[StructuralStringCastResult[U], None, None]:
         return choice_cast(value, *tos, config=config)
 
 
 @combinators.register
 class UnionChoice(Combinator):
-    def identify(value: Any, /) -> bool: return is_union_type(value)
+    def identify(value: Any, /) -> bool:
+        return is_union_type(value)
 
-    def get_args(self) -> tuple[Combinator, ...]: return typing.get_args(self)
+    def get_args(self) -> tuple[Combinator, ...]:
+        return typing.get_args(self)
 
-    def evolve_type(self, *arguments: Combinator): return Union[arguments]
+    def evolve_type(self, *arguments: Combinator):
+        return Union[arguments]
 
-    def init(self, argument): return argument
+    def init(self, argument):
+        return argument
 
-    def generate_casts(value: str, *tos: T, config: Config = Config()) -> Generator[StructuralStringCastResult[U], None, None]:
+    def generate_casts(
+        value: str, *tos: T, config: Config = Config()
+    ) -> Generator[StructuralStringCastResult[U], None, None]:
         return choice_cast(value, *tos, config=config)
+
 
 @combinators.register
 class TupleRepeat(Combinator):
-    def identify(value: Any, /) -> bool: return is_tuple_type(value) and Ellipsis in typing.get_args(value)
+    def identify(value: Any, /) -> bool:
+        return is_tuple_type(value) and Ellipsis in typing.get_args(value)
 
-    def get_args(self) -> tuple[Combinator]: return typing.get_args(self)[0],
+    def get_args(self) -> tuple[Combinator]:
+        return (typing.get_args(self)[0],)
 
-    def evolve_type(self, argument: Combinator): return tuple[argument, ...]
+    def evolve_type(self, *arguments: Combinator):
+        assert len(arguments) == 1
+        return tuple[arguments[0], ...]
 
-    def init(self, arguments): return tuple(arguments)
+    def init(self, arguments):
+        return tuple(arguments)
 
-    def generate_casts(value: str, *tos: T, config: Config = Config()) -> Generator[StructuralStringCastResult[U], None, None]:
+    def generate_casts(
+        value: str, *tos: T, config: Config = Config()
+    ) -> Generator[StructuralStringCastResult[U], None, None]:
         assert len(tos) == 1
         return repeat_cast(value, *tos, config=config)
 
+
 @combinators.register
 class ListRepeat(Combinator):
-    def identify(value: Any, /) -> bool: return get_origin(value) in (list, List)
+    def identify(value: Any, /) -> bool:
+        return get_origin(value) in (list, List)
 
-    def get_args(self) -> tuple[Combinator]: return typing.get_args(self)[0],
+    def get_args(self) -> tuple[Combinator]:
+        return (typing.get_args(self)[0],)
 
-    def evolve_type(self, argument: Combinator): return list[argument]
+    def evolve_type(self, *arguments: Combinator):
+        assert len(arguments) == 0
+        return list[arguments[0]]
 
-    def init(self, arguments): return list(arguments)
+    def init(self, arguments):
+        return list(arguments)
 
-    def generate_casts(value: str, *tos: T, config: Config = Config()) -> Generator[StructuralStringCastResult[U], None, None]:
+    def generate_casts(
+        value: str, *tos: T, config: Config = Config()
+    ) -> Generator[StructuralStringCastResult[U], None, None]:
         assert len(tos) == 1
         return repeat_cast(value, *tos, config=config)
 
@@ -488,9 +547,9 @@ def get_args(combinator: Combinator, combinator_registry: CombinatorRegistry = c
     return combinator_registry.get_args(combinator)
 
 
-def evolve_type(combinator: Combinator,
-                *new_args: Combinator,
-                combinator_registry: CombinatorRegistry = combinators) -> Combinator:
+def evolve_type(
+    combinator: Combinator, *new_args: Combinator, combinator_registry: CombinatorRegistry = combinators
+) -> Combinator:
     """
     Evolve a combinator with new arguments.
 
