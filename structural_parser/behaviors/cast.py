@@ -7,7 +7,6 @@ from dataclasses import Field
 from dataclasses import dataclass
 from dataclasses import field
 from dataclasses import is_dataclass
-from dataclasses import replace
 from functools import partial
 from types import NoneType
 from typing import Any
@@ -32,15 +31,17 @@ from structural_parser.structures.config import Config
 from structural_parser.structures.dataclasses import METADATA_KEY
 from structural_parser.structures.dataclasses import fields
 from structural_parser.structures.dataclasses import get_combinator
+from structural_parser.structures.exceptions import MismatchException
+from structural_parser.structures.exceptions import RecursionException
+from structural_parser.structures.result import Result
 from structural_parser.structures.state import State
-from structural_parser.structures.structural_string_cast_result import StructuralStringCastResult
-from structural_parser.utils.lru_cache_generator import lru_cache_generator
-
-# @formatter:on
+from structural_parser.utils.singleton import singleton
 
 T = TypeVar("T")
 U = TypeVar("U")
 Ts = TypeVarTuple("Ts")
+
+FORGIVEN_RECURSION, ForgivenRecursion = singleton("FORGIVEN_RECURSION")
 
 
 @runtime_checkable
@@ -54,7 +55,7 @@ class DataclassProtocol(Protocol):
 
 def structural_string_cast_generator(
     value: Any, to: T, *, state: State, config: Config
-) -> Generator[StructuralStringCastResult[T], None, None]:
+) -> Generator[Result[T], None, None]:
     """
     Casts a value to a target type using a provided configuration.
 
@@ -62,13 +63,23 @@ def structural_string_cast_generator(
     :param to: The target type.
     :param state: The parent state.
     :param config: The configuration to use for the casting process.
-    :return: A generator yielding a StructuralStringCastResult containing the cast value and leftover string.
+    :return: A generator yielding a Result containing the cast value and leftover string.
     """
+
+    # Check for recursive calls with the same arguments
+    if (value, to) in state.call_stack:
+        # If this stack frame is in the recursion forgiveness stack, return nothing
+        if state.recursion_forgiveness_stack and state.recursion_forgiveness_stack[-1] == to:
+            return
+        else:
+            raise RecursionException(f"Recursive call with arguments {(value, to)!r}")
+    # Add the current call to the call stack
+    state = state.replace(call_stack=state.call_stack + ((value, to),))
 
     if to in combinators:
         combinator: Type[Combinator] = combinators.get(to)
         for result in combinator.generate_casts(value, *combinator.get_args(to), state=state, config=config):
-            yield replace(result, value=combinator.init(to, result.value))
+            yield result.replace(value=combinator.init(to, result.value))
     elif to in terminals:
         yield from terminals.get(to).generate_casts(value, to, state=state, config=config)
     else:
@@ -76,18 +87,18 @@ def structural_string_cast_generator(
         raise TypeError(f"No cast function registered for type {to!r}")
 
 
-def structural_string_cast(value: str, to: T, *, state: State = State(), config: Config = Config()) -> T:
+def cast(to: T, value: str, *, state: State = State(), config: Config = Config()) -> T:
     """
     Casts a string to a target type using a provided configuration.
 
-    :param value: The string to be cast.
     :param to: The target type.
+    :param value: The string to be cast.
     :param state: The parent state.
     :param config: The configuration to use for the casting process.
     :return: The cast value.
     """
 
-    for result in structural_string_cast_generator(value, to, config=config):
+    for result in structural_string_cast_generator(value, to, state=state, config=config):
         # If the leftover string is empty, return the cast value.
         if not result.leftover:
             return result.value
@@ -97,66 +108,92 @@ def structural_string_cast(value: str, to: T, *, state: State = State(), config:
     raise ValueError(f"Could not cast {value!r} to {to!r}")
 
 
-cast = structural_string_cast
-
-
 def repeat_cast(
-    value: str, to_repeat: T, *, config: Config = Config()
-) -> Generator[StructuralStringCastResult[tuple], None, None]:
+    value: str, to_repeat: T, *, state: State = State(), config: Config = Config()
+) -> Generator[Result[tuple], None, None]:
     """
     This function applies the casting process repeatedly on the input value using the provided object to repeat and configuration.
 
     :param value: The input string to be cast.
     :param to_repeat: The object to repeat the casting process on.
+    :param state: The parent state.
     :param config: The configuration to use for the casting process.
-    :return: A generator yielding a StructuralStringCastResult containing the cast value and leftover string.
+    :return: A generator yielding a Result containing the cast value and leftover string.
     """
-    for result_first in structural_string_cast_generator(value, to_repeat, config=config):
-        for result_rest in repeat_cast(result_first.leftover, to_repeat, config=config):
-            yield StructuralStringCastResult(
-                value=(result_first.value,) + result_rest.value, leftover=result_rest.leftover
-            )
-    # Return an empty tuple by default, even if no repetitions were made
-    yield StructuralStringCastResult(value=(), leftover=value)
+    try:
+        for result_first in structural_string_cast_generator(value, to_repeat, state=state, config=config):
+            for result_rest in repeat_cast(result_first.leftover, to_repeat, state=state, config=config):
+                yield Result(
+                    value=(result_first.value, *result_rest.value), leftover=result_rest.leftover
+                )
+    except MismatchException:
+        pass
+    # Return an empty tuple no matter what
+    yield Result(value=(), leftover=value)
 
 
 def sequential_cast(
-    value: str, *tos: T, config: Config = Config()
-) -> Generator[StructuralStringCastResult[tuple], None, None]:
+    value: str, *tos: T, state: State = State(), config: Config = Config()
+) -> Generator[Result[tuple], None, None]:
     """
     This function applies the casting process sequentially on the input value using the provided objects and configuration.
 
     :param value: The input string to be cast.
     :param tos: The objects to cast the input to, in sequence.
+    :param state: The parent state.
     :param config: The configuration to use for the casting process.
-    :return: A generator yielding a StructuralStringCastResult containing the cast value and leftover string.
+    :return: A generator yielding a Result containing the cast value and leftover string.
     """
     if not tos:
         # Return an empty tuple if no types are provided
-        yield StructuralStringCastResult(value=(), leftover=value)
+        yield Result(value=(), leftover=value)
     else:
-        for result_first in structural_string_cast_generator(value, tos[0], config=config):
-            for result_rest in sequential_cast(result_first.leftover, *tos[1:], config=config):
-                yield StructuralStringCastResult(
+        for result_first in structural_string_cast_generator(value, tos[0], state=state, config=config):
+            if result_first.leftover != value:
+                # The state has advanced without recursion, we can safely reset the call and recursion forgiveness stacks
+                new_state = state.replace(call_stack=(), recursion_forgiveness_stack=())
+            else:
+                new_state = state
+            for result_rest in sequential_cast(result_first.leftover, *tos[1:], state=new_state, config=config):
+                yield Result(
                     value=(result_first.value,) + result_rest.value, leftover=result_rest.leftover
                 )
 
 
 def choice_cast(
-    value: str, *choices: T, config: Config = Config()
-) -> Generator[StructuralStringCastResult[T], None, None]:
+    value: str, first: T, *rest: T, state: State = State(), config: Config = Config()
+) -> Generator[Result[T], None, None]:
     """
     This function applies the casting process to the input value using the provided objects and configuration, but only yields
     results that match one of the provided choices.
 
     :param value: The input string to be cast.
-    :param choices: The objects to cast the input to.
+    :param first: The first object to cast the input to.
+    :param rest: The rest of the objects to cast the input to.
+    :param state: The parent state.
     :param config: The configuration to use for the casting process.
-    :return: A generator yielding a StructuralStringCastResult containing the cast value and leftover string.
+    :return: A generator yielding a Result containing the cast value and leftover string.
     """
-    # Yield the results of casting value to each of the choices in turn
-    for choice in choices:
-        yield from structural_string_cast_generator(value, choice, config=config)
+    try:
+        yield from structural_string_cast_generator(value, first, state=state, config=config)
+    except RecursionException:
+        # If we encounter a recursion error, try the rest of the choices in sequence followed by a repetition of the
+        # non-recursive part of the first choice
+        for result_rest in choice_cast(value, *rest, state=state, config=config):
+            state_with_skip = state.replace(
+                recursion_forgiveness_stack=state.recursion_forgiveness_stack + (first,)
+            )
+            for result_first in repeat_cast(result_rest.leftover, first, state=state_with_skip, config=config):
+                if len(result_first.value) == 0:
+                    yield result_first.replace(value=result_rest.value)
+                else:
+                    yield result_first.replace(value=(*result_rest.value, result_first.value))
+        return
+    except MismatchException:
+        if not rest:
+            raise
+    if len(rest) > 0:
+        yield from choice_cast(value, *rest, state=state, config=config)
 
 
 @dataclass
@@ -242,8 +279,8 @@ class Combinator(Protocol):
 
     @abstractmethod
     def generate_casts(
-        value: str, *tos: T, config: Config = Config()
-    ) -> Generator[StructuralStringCastResult[U], None, None]:
+        value: str, *tos: T, state: State = State(), config: Config = Config()
+    ) -> Generator[Result[U], None, None]:
         """
         Cast a value to the combinator type.
         """
@@ -263,8 +300,8 @@ class Terminal(Protocol):
 
     @abstractmethod
     def generate_casts(
-        value: str, to: T, config: Config = Config()
-    ) -> Generator[StructuralStringCastResult[U], None, None]:
+        value: str, to: T, state: State = State(), config: Config = Config()
+    ) -> Generator[Result[U], None, None]:
         """
         Cast a value to the terminal type.
         """
@@ -358,13 +395,16 @@ class LiteralLiteral(Terminal):
         return is_literal_type(value) and len(typing.get_args(value)) == 1
 
     def generate_casts(
-        value: str, to: Terminal, config: Config = Config()
-    ) -> Generator[StructuralStringCastResult[U], None, None]:
+        value: str, to: Terminal, state: State = State(), config: Config = Config()
+    ) -> Generator[Result[U], None, None]:
         # Get the literal type's value
         literal = typing.get_args(to)[0]
         # Yield the result if the value starts with the literal
         if value.startswith(str(literal)):
-            yield StructuralStringCastResult(value=literal, leftover=value[len(str(literal)):])
+            yield Result(value=literal, leftover=value[len(str(literal)):])
+        # Otherwise, raise a mismatch exception
+        else:
+            raise MismatchException(f"Expected {literal!r}, got {value!r}")
 
 
 @terminals.register
@@ -373,12 +413,15 @@ class RegexLiteral(Terminal):
         return isinstance(value, re.Pattern)
 
     def generate_casts(
-        value: str, to: re.Pattern, config: Config = Config()
-    ) -> Generator[StructuralStringCastResult[U], None, None]:
+        value: str, to: re.Pattern, state: State = State(), config: Config = Config()
+    ) -> Generator[Result[U], None, None]:
         # Yield the result if the value matches the regex
         match = to.match(value)
         if match:
-            yield StructuralStringCastResult(value=match.group(0), leftover=value[match.end():])
+            yield Result(value=match.group(0), leftover=value[match.end():])
+        # Otherwise, raise a mismatch exception
+        else:
+            raise MismatchException(f"Expected {to!r}, got {value!r}")
 
 
 @combinators.register
@@ -396,9 +439,9 @@ class TupleSequence(Combinator):
         return tuple(arguments)
 
     def generate_casts(
-        value: str, *tos: T, config: Config = Config()
-    ) -> Generator[StructuralStringCastResult[U], None, None]:
-        return sequential_cast(value, *tos, config=config)
+        value: str, *tos: T, state: State = State(), config: Config = Config()
+    ) -> Generator[Result[U], None, None]:
+        return sequential_cast(value, *tos, state=state, config=config)
 
 
 @combinators.register
@@ -425,11 +468,11 @@ class DataclassSequence(Combinator):
         # Return the dataclass
         return cls(**kwargs)
 
-    @lru_cache_generator(maxsize=1024, keyfn=lambda value, *tos, config: (value, tos))
+    # @lru_cache_generator(maxsize=1024, keyfn=lambda value, *tos, state, config: (value, tos, state))
     def generate_casts(
-        value: str, *tos: T, config: Config = Config()
-    ) -> Generator[StructuralStringCastResult[U], None, None]:
-        return sequential_cast(value, *tos, config=config)
+        value: str, *tos: T, state: State = State(), config: Config = Config()
+    ) -> Generator[Result[U], None, None]:
+        return sequential_cast(value, *tos, state=state, config=config)
 
 
 @combinators.register
@@ -447,9 +490,9 @@ class NoneTypeCombinator(Combinator):
         return None
 
     def generate_casts(
-        value: str, *tos: T, config: Config = Config()
-    ) -> Generator[StructuralStringCastResult[U], None, None]:
-        yield StructuralStringCastResult(value=None, leftover=value)
+        value: str, *tos: T, state: State = State(), config: Config = Config()
+    ) -> Generator[Result[U], None, None]:
+        yield Result(value=None, leftover=value)
 
 
 @combinators.register
@@ -467,9 +510,9 @@ class LiteralChoice(Combinator):
         return argument
 
     def generate_casts(
-        value: str, *tos: T, config: Config = Config()
-    ) -> Generator[StructuralStringCastResult[U], None, None]:
-        return choice_cast(value, *tos, config=config)
+        value: str, *tos: T, state: State = State(), config: Config = Config()
+    ) -> Generator[Result[U], None, None]:
+        return choice_cast(value, *tos, state=state, config=config)
 
 
 @combinators.register
@@ -487,9 +530,9 @@ class UnionChoice(Combinator):
         return argument
 
     def generate_casts(
-        value: str, *tos: T, config: Config = Config()
-    ) -> Generator[StructuralStringCastResult[U], None, None]:
-        return choice_cast(value, *tos, config=config)
+        value: str, *tos: T, state: State = State(), config: Config = Config()
+    ) -> Generator[Result[U], None, None]:
+        return choice_cast(value, *tos, state=state, config=config)
 
 
 @combinators.register
@@ -508,10 +551,10 @@ class TupleRepeat(Combinator):
         return tuple(arguments)
 
     def generate_casts(
-        value: str, *tos: T, config: Config = Config()
-    ) -> Generator[StructuralStringCastResult[U], None, None]:
+        value: str, *tos: T, state: State = State(), config: Config = Config()
+    ) -> Generator[Result[U], None, None]:
         assert len(tos) == 1
-        return repeat_cast(value, *tos, config=config)
+        return repeat_cast(value, *tos, state=state, config=config)
 
 
 @combinators.register
@@ -530,10 +573,10 @@ class ListRepeat(Combinator):
         return list(arguments)
 
     def generate_casts(
-        value: str, *tos: T, config: Config = Config()
-    ) -> Generator[StructuralStringCastResult[U], None, None]:
+        value: str, *tos: T, state: State = State(), config: Config = Config()
+    ) -> Generator[Result[U], None, None]:
         assert len(tos) == 1
-        return repeat_cast(value, *tos, config=config)
+        return repeat_cast(value, *tos, state=state, config=config)
 
 
 def get_args(combinator: Combinator, combinator_registry: CombinatorRegistry = combinators) -> tuple[Combinator, ...]:

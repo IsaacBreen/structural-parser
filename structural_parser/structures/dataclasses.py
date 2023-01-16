@@ -1,5 +1,8 @@
 import dataclasses
+from functools import partial
 from typing import Any
+from typing import Type
+from typing import TypeVar
 from typing import get_type_hints
 
 from delegatefn import delegate
@@ -8,6 +11,8 @@ from structural_parser.utils.dataclasses_field_metadata import set_metadata
 from structural_parser.utils.singleton import singleton
 
 METADATA_KEY, _ = singleton("METADATA_KEY")
+
+T = TypeVar("T")
 
 
 @delegate(dataclasses.field)
@@ -27,20 +32,55 @@ def field(matcher: Any = None, converter: callable = None, **kwargs):
     return field_
 
 
-def fields(class_or_instance) -> tuple[dataclasses.Field, ...]:
+def fields(class_or_instance, globalns: dict[str, Any] = None, localns: dict[str, Any] = None) -> tuple[
+    dataclasses.Field, ...]:
     """
     Return a tuple describing the fields of this dataclass.
 
     Accepts a dataclass or an instance of one. Tuple elements are of type Field.
 
     Resolves string annotations to types, where possible.
+
+    :param class_or_instance: The class or instance to get the fields from.
+    :param globalns: The global namespace.
+    :param localns: The local namespace.
     """
     fields_ = dataclasses.fields(class_or_instance)
-    annotations = get_type_hints(class_or_instance)
+    try:
+        if localns is None:
+            localns = {}
+        localns.setdefault(class_or_instance.__name__, class_or_instance)
+        annotations = get_type_hints(class_or_instance, include_extras=True, globalns=globalns, localns=localns)
+    except NameError as e:
+        e.add_note(
+            "If you are using a string annotation, make sure the type is defined in the global or local namespace."
+        )
+        e.add_note(
+            "You may also be able to resolve this issue by calling `resolve_types` on the class in the namespace in which it was defined."
+        )
+        raise e
     for field in fields_:
         if isinstance(field.type, str) and field.name in annotations and not isinstance(annotations[field.name], str):
             field.type = annotations[field.name]
+            class_or_instance.__annotations__[field.name] = annotations[field.name]
     return fields_
+
+
+def resolve_types(cls: Type[T] = None, /, globalns: dict[str, Any] = None, localns: dict[str, Any] = None) -> Type[
+                                                                                                                  T] | partial:
+    """
+    Resolve string annotations to types, where possible.
+
+    :param cls: The class to resolve the types of.
+    :param globalns: The global namespace.
+    :param localns: The local namespace.
+    :return: The class.
+    """
+    if cls is None:
+        return partial(resolve_types, globalns=globalns, localns=localns)
+    else:
+        fields(cls, globalns, localns)
+        return cls
 
 
 def get_combinator(field: dataclasses.Field) -> Any:
