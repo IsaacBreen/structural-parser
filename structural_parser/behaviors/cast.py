@@ -35,13 +35,10 @@ from structural_parser.structures.exceptions import MismatchException
 from structural_parser.structures.exceptions import RecursionException
 from structural_parser.structures.result import Result
 from structural_parser.structures.state import State
-from structural_parser.utils.singleton import singleton
 
 T = TypeVar("T")
 U = TypeVar("U")
 Ts = TypeVarTuple("Ts")
-
-FORGIVEN_RECURSION, ForgivenRecursion = singleton("FORGIVEN_RECURSION")
 
 
 @runtime_checkable
@@ -68,8 +65,9 @@ def structural_string_cast_generator(
 
     # Check for recursive calls with the same arguments
     if (value, to) in state.call_stack:
-        # If this stack frame is in the recursion forgiveness stack, return nothing
-        if state.recursion_forgiveness_stack and state.recursion_forgiveness_stack[-1] == to:
+        # If this stack frame is in the recursion resolution stack, yield the resolution and return
+        if value in state.recursion_resolutions:
+            yield Result(value=state.recursion_resolutions[value], leftover=value)
             return
         else:
             raise RecursionException(f"Recursive call with arguments {(value, to)!r}")
@@ -120,14 +118,17 @@ def repeat_cast(
     :param config: The configuration to use for the casting process.
     :return: A generator yielding a Result containing the cast value and leftover string.
     """
-    try:
-        for result_first in structural_string_cast_generator(value, to_repeat, state=state, config=config):
-            for result_rest in repeat_cast(result_first.leftover, to_repeat, state=state, config=config):
-                yield Result(
-                    value=(result_first.value, *result_rest.value), leftover=result_rest.leftover
-                )
-    except MismatchException:
-        pass
+    # try:
+    for result_first in structural_string_cast_generator(value, to_repeat, state=state, config=config):
+        if result_first.leftover == value:
+            # If the leftover string is the same as the input string, there's no point in repeating.
+            break
+        for result_rest in repeat_cast(result_first.leftover, to_repeat, state=state, config=config):
+            yield Result(
+                value=(result_first.value, *result_rest.value), leftover=result_rest.leftover
+            )
+    # except MismatchException:
+    #     pass
     # Return an empty tuple no matter what
     yield Result(value=(), leftover=value)
 
@@ -150,8 +151,8 @@ def sequential_cast(
     else:
         for result_first in structural_string_cast_generator(value, tos[0], state=state, config=config):
             if result_first.leftover != value:
-                # The state has advanced without recursion, we can safely reset the call and recursion forgiveness stacks
-                new_state = state.replace(call_stack=(), recursion_forgiveness_stack=())
+                # The state has advanced without recursion, we can safely reset the call and recursion resolutions stacks
+                new_state = state.replace(call_stack=(), recursion_resolutions={})
             else:
                 new_state = state
             for result_rest in sequential_cast(result_first.leftover, *tos[1:], state=new_state, config=config):
@@ -181,7 +182,8 @@ def choice_cast(
         # non-recursive part of the first choice
         for result_rest in choice_cast(value, *rest, state=state, config=config):
             state_with_skip = state.replace(
-                recursion_forgiveness_stack=state.recursion_forgiveness_stack + (first,)
+                call_stack=((result, first),),
+                recursion_resolutions=state.recursion_resolutions | {first: result_rest.value}
             )
             for result_first in repeat_cast(result_rest.leftover, first, state=state_with_skip, config=config):
                 if len(result_first.value) == 0:
@@ -189,9 +191,9 @@ def choice_cast(
                 else:
                     yield result_first.replace(value=(*result_rest.value, result_first.value))
         return
-    except MismatchException:
-        if not rest:
-            raise
+    # except MismatchException:
+    #     if not rest:
+    #         raise
     if len(rest) > 0:
         yield from choice_cast(value, *rest, state=state, config=config)
 
@@ -402,9 +404,9 @@ class LiteralLiteral(Terminal):
         # Yield the result if the value starts with the literal
         if value.startswith(str(literal)):
             yield Result(value=literal, leftover=value[len(str(literal)):])
-        # Otherwise, raise a mismatch exception
-        else:
-            raise MismatchException(f"Expected {literal!r}, got {value!r}")
+        # # Otherwise, raise a mismatch exception
+        # else:
+        #     raise MismatchException(f"Expected {literal!r}, got {value!r}")
 
 
 @terminals.register
@@ -419,9 +421,9 @@ class RegexLiteral(Terminal):
         match = to.match(value)
         if match:
             yield Result(value=match.group(0), leftover=value[match.end():])
-        # Otherwise, raise a mismatch exception
-        else:
-            raise MismatchException(f"Expected {to!r}, got {value!r}")
+        # # Otherwise, raise a mismatch exception
+        # else:
+        #     raise MismatchException(f"Expected {to!r}, got {value!r}")
 
 
 @combinators.register
