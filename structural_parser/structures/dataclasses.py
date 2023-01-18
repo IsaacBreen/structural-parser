@@ -66,21 +66,24 @@ def fields(class_or_instance, globalns: dict[str, Any] = None, localns: dict[str
     return fields_
 
 
-def resolve_types(cls: Type[T] = None, /, globalns: dict[str, Any] = None, localns: dict[str, Any] = None) -> Type[
-                                                                                                                  T] | partial:
+def resolve_types(
+    *cls: Type[T], globalns: dict[str, Any] = None, localns: dict[str, Any] = None
+) -> Type[T] | tuple[Type[T], ...] | partial:
     """
     Resolve string annotations to types, where possible.
 
-    :param cls: The class to resolve the types of.
+    :param cls: The classes to resolve the types of.
     :param globalns: The global namespace.
     :param localns: The local namespace.
     :return: The class.
     """
-    if cls is None:
+    if len(cls) == 0:
         return partial(resolve_types, globalns=globalns, localns=localns)
+    elif len(cls) == 1:
+        fields(cls[0], globalns=globalns, localns=localns)
+        return cls[0]
     else:
-        fields(cls, globalns, localns)
-        return cls
+        return tuple(resolve_types(c, globalns=globalns, localns=localns) for c in cls)
 
 
 def get_combinator(field: dataclasses.Field) -> Any:

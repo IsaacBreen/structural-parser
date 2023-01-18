@@ -4,3 +4,7 @@ class RecursionException(Exception):
 
 class MismatchException(Exception):
     pass
+
+
+class UnhandledCaseError(Exception):
+    pass

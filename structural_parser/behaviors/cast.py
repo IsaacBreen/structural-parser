@@ -31,9 +31,11 @@ from structural_parser.structures.config import Config
 from structural_parser.structures.dataclasses import METADATA_KEY
 from structural_parser.structures.dataclasses import fields
 from structural_parser.structures.dataclasses import get_combinator
-from structural_parser.structures.exceptions import MismatchException
 from structural_parser.structures.exceptions import RecursionException
+from structural_parser.structures.exceptions import UnhandledCaseError
 from structural_parser.structures.result import Result
+from structural_parser.structures.state import ParseArgs
+from structural_parser.structures.state import RecursionHandler
 from structural_parser.structures.state import State
 
 T = TypeVar("T")
@@ -63,23 +65,15 @@ def structural_string_cast_generator(
     :return: A generator yielding a Result containing the cast value and leftover string.
     """
 
-    # Check for recursive calls with the same arguments
-    if (value, to) in state.call_stack:
-        # If this stack frame is in the recursion resolution stack, yield the resolution and return
-        if value in state.recursion_resolutions:
-            yield Result(value=state.recursion_resolutions[value], leftover=value)
-            return
-        else:
-            raise RecursionException(f"Recursive call with arguments {(value, to)!r}")
-    # Add the current call to the call stack
-    state = state.replace(call_stack=state.call_stack + ((value, to),))
-
     if to in combinators:
         combinator: Type[Combinator] = combinators.get(to)
         for result in combinator.generate_casts(value, *combinator.get_args(to), state=state, config=config):
             yield result.replace(value=combinator.init(to, result.value))
     elif to in terminals:
-        yield from terminals.get(to).generate_casts(value, to, state=state, config=config)
+        if state.recursion_handler.mode == RecursionHandler.Mode.INJECT:
+            return
+        else:
+            yield from terminals.get(to).generate_casts(value, to, state=state, config=config)
     else:
         # If no custom cast function is registered, raise an error
         raise TypeError(f"No cast function registered for type {to!r}")
@@ -99,8 +93,7 @@ def cast(to: T, value: str, *, state: State = State(), config: Config = Config()
     for result in structural_string_cast_generator(value, to, state=state, config=config):
         # If the leftover string is empty, return the cast value.
         if not result.leftover:
-            return result.value
-        # Otherwise, continue to the next result.
+            return result.value  # Otherwise, continue to the next result.
 
     # If no result is yielded, raise an error.
     raise ValueError(f"Could not cast {value!r} to {to!r}")
@@ -118,18 +111,12 @@ def repeat_cast(
     :param config: The configuration to use for the casting process.
     :return: A generator yielding a Result containing the cast value and leftover string.
     """
-    # try:
     for result_first in structural_string_cast_generator(value, to_repeat, state=state, config=config):
         if result_first.leftover == value:
             # If the leftover string is the same as the input string, there's no point in repeating.
             break
         for result_rest in repeat_cast(result_first.leftover, to_repeat, state=state, config=config):
-            yield Result(
-                value=(result_first.value, *result_rest.value), leftover=result_rest.leftover
-            )
-    # except MismatchException:
-    #     pass
-    # Return an empty tuple no matter what
+            yield Result(value=(result_first.value, *result_rest.value), leftover=result_rest.leftover)
     yield Result(value=(), leftover=value)
 
 
@@ -156,46 +143,76 @@ def sequential_cast(
             else:
                 new_state = state
             for result_rest in sequential_cast(result_first.leftover, *tos[1:], state=new_state, config=config):
-                yield Result(
-                    value=(result_first.value,) + result_rest.value, leftover=result_rest.leftover
-                )
+                yield Result(value=(result_first.value,) + result_rest.value, leftover=result_rest.leftover)
 
 
 def choice_cast(
-    value: str, first: T, *rest: T, state: State = State(), config: Config = Config()
+    value: str, *choices: T, state: State = State(), config: Config = Config()
 ) -> Generator[Result[T], None, None]:
-    """
-    This function applies the casting process to the input value using the provided objects and configuration, but only yields
-    results that match one of the provided choices.
-
-    :param value: The input string to be cast.
-    :param first: The first object to cast the input to.
-    :param rest: The rest of the objects to cast the input to.
-    :param state: The parent state.
-    :param config: The configuration to use for the casting process.
-    :return: A generator yielding a Result containing the cast value and leftover string.
-    """
-    try:
-        yield from structural_string_cast_generator(value, first, state=state, config=config)
-    except RecursionException:
-        # If we encounter a recursion error, try the rest of the choices in sequence followed by a repetition of the
-        # non-recursive part of the first choice
-        for result_rest in choice_cast(value, *rest, state=state, config=config):
-            state_with_skip = state.replace(
-                call_stack=((result, first),),
-                recursion_resolutions=state.recursion_resolutions | {first: result_rest.value}
+    # Check for recursive calls with the same arguments
+    if ParseArgs(value, choices) in state.recursion_handler.applicable_to:
+        if state.recursion_handler.mode == RecursionHandler.Mode.RAISE:
+            # TODO: Raise shouldn't ever be used. Python should raise a RecursionError instead.
+            raise RecursionException(
+                f"Recursion detected while parsing {value!r} with choices {choices!r} in state {state!r}"
             )
-            for result_first in repeat_cast(result_rest.leftover, first, state=state_with_skip, config=config):
-                if len(result_first.value) == 0:
-                    yield result_first.replace(value=result_rest.value)
-                else:
-                    yield result_first.replace(value=(*result_rest.value, result_first.value))
-        return
-    # except MismatchException:
-    #     if not rest:
-    #         raise
-    if len(rest) > 0:
-        yield from choice_cast(value, *rest, state=state, config=config)
+        elif state.recursion_handler.mode == RecursionHandler.Mode.IGNORE:
+            return
+        elif state.recursion_handler.mode == RecursionHandler.Mode.INJECT:
+            yield state.recursion_handler.results[ParseArgs(value, choices)]
+            return
+        else:
+            raise UnhandledCaseError(state.recursion_handler.mode)
+
+    for result_nonrecursive in choice_cast_nonrecursive(value, *choices, state=state, config=config):
+        for result_recursive in choice_cast_recursive(
+                result_nonrecursive.leftover, *choices, inject=result_nonrecursive.value, state=state, config=config
+        ):
+            yield result_recursive
+        yield result_nonrecursive
+
+
+def choice_cast_nonrecursive(value: str, *choices: T, state: State, config: Config) -> Generator[Result[T], None, None]:
+    if state.recursion_handler.mode == RecursionHandler.Mode.IGNORE:
+        # Append to the list of applicable arguments
+        state_nonrecursive = state.replace(
+            recursion_handler=state.recursion_handler.replace(
+                applicable_to=state.recursion_handler.applicable_to + (ParseArgs(value, choices),)
+            )
+        )
+    else:
+        # Overwrite recursion handler to ignore recursive calls
+        state_nonrecursive = state.replace(
+            recursion_handler=RecursionHandler(
+                mode=RecursionHandler.Mode.IGNORE,
+                applicable_to=(ParseArgs(value, choices),),
+            )
+        )
+    for choice in choices:
+        yield from structural_string_cast_generator(value, choice, state=state_nonrecursive, config=config)
+
+
+def choice_cast_recursive(
+    value: str, *choices: T, inject: Any, state: State, config: Config
+) -> Generator[Result[T], None, None]:
+    state_recursive = state.replace(
+        recursion_handler=RecursionHandler(
+            mode=RecursionHandler.Mode.INJECT,
+            applicable_to=(ParseArgs(value, choices),),
+            results={ParseArgs(value, choices): Result(value=inject, leftover=value)},
+        )
+    )
+    for result in choice_cast_naive(value, *choices, state=state_recursive, config=config):
+        # Recurse, injecting the result of the first cast
+        yield from choice_cast_recursive(result.leftover, *choices, inject=result.value, state=state, config=config)
+        yield result
+
+
+def choice_cast_naive(
+    value: str, *choices: T, state: State = State(), config: Config = Config()
+) -> Generator[Result[T], None, None]:
+    for choice in choices:
+        yield from structural_string_cast_generator(value, choice, state=state, config=config)
 
 
 @dataclass
@@ -403,10 +420,9 @@ class LiteralLiteral(Terminal):
         literal = typing.get_args(to)[0]
         # Yield the result if the value starts with the literal
         if value.startswith(str(literal)):
-            yield Result(value=literal, leftover=value[len(str(literal)):])
-        # # Otherwise, raise a mismatch exception
-        # else:
-        #     raise MismatchException(f"Expected {literal!r}, got {value!r}")
+            yield Result(
+                value=literal, leftover=value[len(str(literal)):]
+            )  # # Otherwise, raise a mismatch exception  # else:  #     raise MismatchException(f"Expected {literal!r}, got {value!r}")
 
 
 @terminals.register
@@ -420,10 +436,9 @@ class RegexLiteral(Terminal):
         # Yield the result if the value matches the regex
         match = to.match(value)
         if match:
-            yield Result(value=match.group(0), leftover=value[match.end():])
-        # # Otherwise, raise a mismatch exception
-        # else:
-        #     raise MismatchException(f"Expected {to!r}, got {value!r}")
+            yield Result(
+                value=match.group(0), leftover=value[match.end():]
+            )  # # Otherwise, raise a mismatch exception  # else:  #     raise MismatchException(f"Expected {to!r}, got {value!r}")
 
 
 @combinators.register
