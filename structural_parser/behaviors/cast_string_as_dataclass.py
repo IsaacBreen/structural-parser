@@ -23,6 +23,7 @@ from typing import _LiteralSpecialForm  # type: ignore
 from typing import get_origin
 from typing import runtime_checkable
 
+from typing_inspect import is_generic_type
 from typing_inspect import is_literal_type
 from typing_inspect import is_tuple_type
 from typing_inspect import is_union_type
@@ -167,7 +168,7 @@ def choice_cast(
 def choice_cast_recursive(value: str, *choices: T, state: State, config: Config) -> Generator[Result[T], None, None]:
     for result in choice_cast_naive(value, *choices, state=state, config=config):
         # If the result is the same as the injected result, we don't need to yield it (the caller will do so).
-        if result == state.left_inject[ParseArgs(value, choices)]:
+        if result.leftover == state.left_inject[ParseArgs(value, choices)].leftover:
             continue
         state_recursive = state.replace(left_inject=state.left_inject | {ParseArgs(value, choices): result})
         yield from choice_cast_recursive(value, *choices, state=state_recursive, config=config)
@@ -432,7 +433,7 @@ class DataclassSequence(Combinator):
     T_Dataclass = TypeVar("T_Dataclass", bound=DataclassProtocol)
 
     def identify(cls: Type[T_Dataclass], /) -> bool:
-        return is_dataclass(cls)
+        return is_dataclass(cls) or is_generic_type(cls) and is_dataclass(get_origin(cls))
 
     def get_args(cls: Type[T_Dataclass]) -> tuple[Combinator, ...]:
         return tuple(get_combinator(field) for field in fields(cls))

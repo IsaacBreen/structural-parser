@@ -1,11 +1,17 @@
 import dataclasses
+from copy import copy
 from functools import partial
 from typing import Any
 from typing import Type
 from typing import TypeVar
+from typing import get_args
+from typing import get_origin
 from typing import get_type_hints
 
 from delegatefn import delegate
+from typing_inspect import get_parameters
+from typing_inspect import is_generic_type
+from typing_inspect import is_typevar
 
 from structural_parser.utils.dataclasses_field_metadata import set_metadata
 from structural_parser.utils.singleton import singleton
@@ -16,7 +22,7 @@ T = TypeVar("T")
 
 
 @delegate(dataclasses.field)
-def field(matcher: Any = None, converter: callable = None, **kwargs):
+def field(matcher: Any = None, converter: callable = None, **kwargs: object) -> dataclasses.Field:
     """
     A wrapper around `dataclasses.field` that adds metadata to the field.
 
@@ -32,8 +38,9 @@ def field(matcher: Any = None, converter: callable = None, **kwargs):
     return field_
 
 
-def fields(class_or_instance, globalns: dict[str, Any] = None, localns: dict[str, Any] = None) -> tuple[
-    dataclasses.Field, ...]:
+def fields(
+    class_or_instance, globalns: dict[str, Any] = None, localns: dict[str, Any] = None
+) -> tuple[dataclasses.Field, ...]:
     """
     Return a tuple describing the fields of this dataclass.
 
@@ -45,12 +52,22 @@ def fields(class_or_instance, globalns: dict[str, Any] = None, localns: dict[str
     :param globalns: The global namespace.
     :param localns: The local namespace.
     """
-    fields_ = dataclasses.fields(class_or_instance)
+    if not isinstance(class_or_instance, type):
+        # Could be a generic alias, an instance of a generic alias, or just a regular instance
+        if is_generic_type(class_or_instance):
+            cls = get_origin(class_or_instance)
+        elif hasattr(class_or_instance, "__orig_class__"):
+            cls = get_origin(class_or_instance.__orig_class__)
+        else:
+            cls = type(class_or_instance)
+    else:
+        cls = class_or_instance
+    fields_ = dataclasses.fields(cls)
     try:
         if localns is None:
             localns = {}
-        localns.setdefault(class_or_instance.__name__, class_or_instance)
-        annotations = get_type_hints(class_or_instance, include_extras=True, globalns=globalns, localns=localns)
+        localns.setdefault(cls.__name__, cls)
+        annotations = get_type_hints(cls, include_extras=True, globalns=globalns, localns=localns)
     except NameError as e:
         e.add_note(
             "If you are using a string annotation, make sure the type is defined in the global or local namespace."
@@ -62,7 +79,29 @@ def fields(class_or_instance, globalns: dict[str, Any] = None, localns: dict[str
     for field in fields_:
         if isinstance(field.type, str) and field.name in annotations and not isinstance(annotations[field.name], str):
             field.type = annotations[field.name]
-            class_or_instance.__annotations__[field.name] = annotations[field.name]
+            cls.__annotations__[field.name] = annotations[field.name]
+    if hasattr(class_or_instance, "__orig_class__") or is_generic_type(class_or_instance):
+        # Try to resolve TypeVars
+        if hasattr(class_or_instance, "__orig_class__"):
+            generic_type = class_or_instance.__orig_class__
+        else:
+            generic_type = class_or_instance
+        arguments = get_args(generic_type)
+        parameters = get_parameters(get_origin(generic_type))
+        typevar_map = {p: a for p, a in zip(parameters, arguments)}
+
+        def resolve_typevars(t, typevar_map):
+            if is_typevar(t):
+                return typevar_map.get(t, t)
+            if args := get_args(t):
+                return get_origin(t)[tuple(resolve_typevars(a, typevar_map) for a in args)]
+            return t
+
+
+        fields_ = [copy(field) for field in fields_]
+        for field in fields_:
+            resolved = resolve_typevars(field.type, typevar_map)
+            field.type = resolved
     return fields_
 
 

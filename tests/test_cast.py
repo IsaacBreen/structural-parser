@@ -9,7 +9,7 @@ from typing import TypeVar
 
 import pytest
 
-from structural_parser.behaviors.cast import cast
+from structural_parser.behaviors.cast_string_as_dataclass import cast
 from structural_parser.structures.dataclasses import resolve_types
 
 T = TypeVar("T")

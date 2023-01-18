@@ -2,9 +2,12 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import List, Optional, Union, Literal
+from typing import Literal
+from typing import Optional
+from typing import Union
 
 from structural_parser.structures.dataclasses import field
+from structural_parser.useful.separated_list import SepList
 
 
 @dataclass
@@ -15,7 +18,7 @@ class Json:
 @dataclass
 class JsonObject:
     lbr: Literal["{"] = field(repr=False)
-    members: Optional[List[JsonMember]] = field()
+    members: Optional[SepList[JsonMember, Literal[","]]]
     rbr: Literal["}"] = field(repr=False)
 
 
@@ -29,7 +32,7 @@ class JsonMember:
 @dataclass
 class JsonArray:
     lbr: Literal["["] = field(repr=False)
-    elements: Optional[List[JsonValue]] = field()
+    elements: Optional[SepList[JsonValue, Literal[","]]] = field()
     rbr: Literal["]"] = field(repr=False)
 
 

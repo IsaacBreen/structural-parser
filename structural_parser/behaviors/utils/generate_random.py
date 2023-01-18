@@ -1,0 +1,64 @@
+from dataclasses import is_dataclass
+from typing import Any
+
+import numpy as np
+from typing_inspect import get_args
+from typing_inspect import is_literal_type
+from typing_inspect import is_tuple_type
+from typing_inspect import is_union_type
+
+from structural_parser.structures.dataclasses import fields
+
+default_generators = {
+    int  : lambda: np.random.randint(0, 100),
+    float: lambda: np.random.random() * 100,
+    str  : lambda: "".join(np.random.choice(list("abc"), size=5)),
+    bool : lambda: np.random.choice([True, False]),
+}
+
+
+def generate_random_node(
+    FromNode: type, /, probs: dict[type, float], generators: dict[type, float] = default_generators, max_depth: int = 10
+) -> Any:
+    def generate_node_helper(FromNode: type, depth: int = 0) -> Any:
+        if depth > max_depth:
+            raise ValueError("Depth exceeded max depth")
+        if FromNode in generators:
+            return generators[FromNode]()
+        if is_dataclass(FromNode):
+            return FromNode(*(generate_node_helper(field.type, depth=depth + 1) for field in fields(FromNode)))
+        if is_union_type(FromNode):
+            args = list(get_args(FromNode))
+            # Get types for which probabilities are specified and assign them to their probabilities
+            args_with_probs = {arg: probs[arg] for arg in args if arg in probs}
+            # Get types for which probabilities are not specified
+            args_without_probs = [arg for arg in args if arg not in probs]
+            # Assign probabilities to types for which probabilities are not specified
+            args_without_probs_probs = {
+                arg: (1 - sum(args_with_probs.values())) / len(args_without_probs) for arg in args_without_probs
+            }
+            # Combine the two dictionaries
+            args_probs = {**args_with_probs, **args_without_probs_probs}
+            # Iteratively choose without replacement and try to generate a node
+            while True:
+                # Choose a type
+                p = np.array(list(args_probs.values()))
+                p /= p.sum()
+                arg = np.random.choice(list(args_probs.keys()), p=p)
+                # Try to generate a node
+                try:
+                    return generate_node_helper(arg, depth=depth + 1)
+                # If we fail, remove the type from the dictionary and try again
+                except ValueError:
+                    del args_probs[arg]
+            raise ValueError("No valid types")
+        if is_tuple_type(FromNode):
+            # Choose a random type from the tuple
+            return tuple(generate_node_helper(arg, depth=depth + 1) for arg in get_args(FromNode))
+        if is_literal_type(FromNode):
+            # Choose a random value from the literal
+            return np.random.choice(get_args(FromNode))
+        else:
+            raise TypeError(f"Unrecognized type {FromNode}")
+
+    return generate_node_helper(FromNode)
