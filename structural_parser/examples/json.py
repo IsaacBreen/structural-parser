@@ -43,7 +43,9 @@ class JsonValue:
 
 @dataclass
 class JsonString:
-    value: str = field(matcher=re.compile(r'"(?:\\.|[^"\\])*"', re.DOTALL), converter=lambda s: s[1:-1])
+    open: Literal['"'] = field(repr=False)
+    value: str = field(matcher=re.compile(r'[^"]*'))
+    close: Literal['"'] = field(repr=False)
 
 
 @dataclass

@@ -1,8 +1,12 @@
 from dataclasses import is_dataclass
+from types import NoneType
 from typing import Any
+from typing import Callable
+from typing import get_origin
 
 import numpy as np
 from typing_inspect import get_args
+from typing_inspect import is_generic_type
 from typing_inspect import is_literal_type
 from typing_inspect import is_tuple_type
 from typing_inspect import is_union_type
@@ -18,14 +22,14 @@ default_generators = {
 
 
 def generate_random_node(
-    FromNode: type, /, probs: dict[type, float], generators: dict[type, float] = default_generators, max_depth: int = 10
+    FromNode: type, /, probs: dict[type, float] = {}, generators: dict[type, Callable[[], ...]] = default_generators, max_depth: int = 10
 ) -> Any:
     def generate_node_helper(FromNode: type, depth: int = 0) -> Any:
         if depth > max_depth:
             raise ValueError("Depth exceeded max depth")
         if FromNode in generators:
             return generators[FromNode]()
-        if is_dataclass(FromNode):
+        if is_dataclass(FromNode) or is_generic_type(FromNode) and is_dataclass(get_origin(FromNode)):
             return FromNode(*(generate_node_helper(field.type, depth=depth + 1) for field in fields(FromNode)))
         if is_union_type(FromNode):
             args = list(get_args(FromNode))
@@ -52,12 +56,15 @@ def generate_random_node(
                 except ValueError:
                     del args_probs[arg]
             raise ValueError("No valid types")
-        if is_tuple_type(FromNode):
-            # Choose a random type from the tuple
+        if is_tuple_type(FromNode) and Ellipsis not in get_args(FromNode):
             return tuple(generate_node_helper(arg, depth=depth + 1) for arg in get_args(FromNode))
+        if is_tuple_type and Ellipsis in get_args(FromNode) or get_origin(FromNode) is list:
+            return [generate_node_helper(get_args(FromNode)[0], depth=depth + 1) for _ in range(np.random.randint(0, 4))]
         if is_literal_type(FromNode):
             # Choose a random value from the literal
             return np.random.choice(get_args(FromNode))
+        if FromNode is NoneType:
+            return None
         else:
             raise TypeError(f"Unrecognized type {FromNode}")
 

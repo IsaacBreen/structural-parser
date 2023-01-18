@@ -17,7 +17,11 @@ def cast_value_as_string(value: Any) -> str:
     """Cast a field as a string."""
     if is_dataclass(value):
         return cast_dataclass_instance_as_string(value)
-    elif isinstance(value, tuple):
-        return "".join(cast_value_as_string(v) for v in value)
-    else:
+    elif isinstance(value, (list, tuple)):
+        return "".join(cast_value_as_string(item) for item in value)
+    elif isinstance(value, str | int | float | bool):
         return str(value)
+    elif value is None:
+        return ""
+    else:
+        raise TypeError(f"Cannot cast {value} as a string.")
