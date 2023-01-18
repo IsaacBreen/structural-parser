@@ -32,9 +32,7 @@ from structural_parser.structures.dataclasses import METADATA_KEY
 from structural_parser.structures.dataclasses import fields
 from structural_parser.structures.dataclasses import get_combinator
 from structural_parser.structures.result import Result
-from structural_parser.structures.state import LeftInjector
 from structural_parser.structures.state import ParseArgs
-from structural_parser.structures.state import Skipper
 from structural_parser.structures.state import State
 
 T = TypeVar("T")
@@ -69,7 +67,8 @@ def structural_string_cast_generator(
         for result in combinator.generate_casts(value, *combinator.get_args(to), state=state, config=config):
             yield result.replace(value=combinator.init(to, result.value))
     elif to in terminals:
-        if isinstance(state.mode_state, LeftInjector):
+        if len(state.left_inject) > 0:
+            # If there are left injectors, they won't be happy if we don't use them. So, yield nothing and return.
             return
         else:
             yield from terminals.get(to).generate_casts(value, to, state=state, config=config)
@@ -113,9 +112,12 @@ def repeat_cast(
     for result_first in structural_string_cast_generator(value, to_repeat, state=state, config=config):
         if result_first.leftover == value:
             # If the leftover string is the same as the input string, there's no point in repeating.
-            break
-        for result_rest in repeat_cast(result_first.leftover, to_repeat, state=state, config=config):
-            yield Result(value=(result_first.value, *result_rest.value), leftover=result_rest.leftover)
+            continue
+        else:
+            # The input has advanced, so we can get rid of the left-recursion stuff.
+            state_rest = state.replace(skip=(), left_inject={})
+            for result_rest in repeat_cast(result_first.leftover, to_repeat, state=state_rest, config=config):
+                yield Result(value=(result_first.value, *result_rest.value), leftover=result_rest.leftover)
     yield Result(value=(), leftover=value)
 
 
@@ -136,54 +138,39 @@ def sequential_cast(
         yield Result(value=(), leftover=value)
     else:
         for result_first in structural_string_cast_generator(value, tos[0], state=state, config=config):
-            for result_rest in sequential_cast(result_first.leftover, *tos[1:], state=state, config=config):
-                yield Result(value=(result_first.value,) + result_rest.value, leftover=result_rest.leftover)
+            if result_first.leftover != value:
+                # The input has advanced, so we can get rid of the left-recursion stuff.
+                state_rest = state.replace(skip=(), left_inject={})
+            else:
+                state_rest = state
+            for result_rest in sequential_cast(result_first.leftover, *tos[1:], state=state_rest, config=config):
+                yield Result(value=(result_first.value, *result_rest.value), leftover=result_rest.leftover)
 
 
 def choice_cast(
     value: str, *choices: T, state: State = State(), config: Config = Config()
 ) -> Generator[Result[T], None, None]:
-    if isinstance(state.mode_state, Skipper) and ParseArgs(value, choices) in state.mode_state.applicable_arg_objects:
+    if ParseArgs(value, choices) in state.skip:
         return
-    elif isinstance(state.mode_state, LeftInjector) and ParseArgs(value, choices) == state.mode_state.applicable_arg_object:
-        yield state.mode_state.result
+    elif ParseArgs(value, choices) in state.left_inject:
+        yield state.left_inject[ParseArgs(value, choices)]
         return
-
-    for result_nonrecursive in choice_cast_nonrecursive(value, *choices, state=state, config=config):
-        for result_recursive in choice_cast_recursive(
-                result_nonrecursive.leftover, *choices, inject=result_nonrecursive.value, state=state, config=config
-        ):
-            yield result_recursive
+    state_nonrecursive = state.replace(skip=(*state.skip, ParseArgs(value, choices)))
+    for result_nonrecursive in choice_cast_naive(value, *choices, state=state_nonrecursive, config=config):
+        state_recursive = state.replace(
+            left_inject=state.left_inject | {ParseArgs(value, choices): result_nonrecursive}
+        )
+        yield from choice_cast_recursive(value, *choices, state=state_recursive, config=config)
         yield result_nonrecursive
 
 
-def choice_cast_nonrecursive(value: str, *choices: T, state: State, config: Config) -> Generator[Result[T], None, None]:
-    if isinstance(state.mode_state, Skipper):
-        # Append to the list of applicable arguments
-        state_nonrecursive = state.replace(
-            mode_state=state.mode_state.add(ParseArgs(value, choices))
-        )
-    else:
-        # Overwrite the mode state with a new Skipper and add the current arguments to it
-        state_nonrecursive = state.replace(
-            mode_state=Skipper().add(ParseArgs(value, choices))
-        )
-    for choice in choices:
-        yield from structural_string_cast_generator(value, choice, state=state_nonrecursive, config=config)
-
-
-def choice_cast_recursive(
-    value: str, *choices: T, inject: Any, state: State, config: Config
-) -> Generator[Result[T], None, None]:
-    state_recursive = state.replace(
-        mode_state=LeftInjector(
-            applicable_arg_object=ParseArgs(value, choices),
-            result=Result(value=inject, leftover=value)
-        )
-    )
-    for result in choice_cast_naive(value, *choices, state=state_recursive, config=config):
-        # Recurse, injecting the result of the first cast
-        yield from choice_cast_recursive(result.leftover, *choices, inject=result.value, state=state, config=config)
+def choice_cast_recursive(value: str, *choices: T, state: State, config: Config) -> Generator[Result[T], None, None]:
+    for result in choice_cast_naive(value, *choices, state=state, config=config):
+        # If the result is the same as the injected result, we don't need to yield it (the caller will do so).
+        if result == state.left_inject[ParseArgs(value, choices)]:
+            continue
+        state_recursive = state.replace(left_inject=state.left_inject | {ParseArgs(value, choices): result})
+        yield from choice_cast_recursive(value, *choices, state=state_recursive, config=config)
         yield result
 
 

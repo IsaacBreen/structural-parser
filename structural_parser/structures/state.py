@@ -19,30 +19,7 @@ class ParseArgs:
 
 
 @dataclass(frozen=True)
-class Skipper:
-    """
-    Represents arguments that should cause the parser to return without yielding.
-    """
-    applicable_arg_objects: tuple[ParseArgs, ...] = field(default=())
-
-    def add(self, arg_object: ParseArgs) -> Skipper:
-        return Skipper(applicable_arg_objects=self.applicable_arg_objects + (arg_object,))
-
-
-@dataclass(frozen=True)
-class LeftInjector:
-    """
-    Represents arguments that should be injected into the left side of a sequence when parsing. When it is not possible
-    to inject into the left side (e.g. when a terminal is encountered rather than a designated injection point), the
-    parser will return without yielding.
-    """
-    applicable_arg_object: ParseArgs
-    result: Result
-
-
-@dataclass(frozen=True)
 class State:
-    # mode_state: Optional[Skipper | LeftInjector] = field(default=None)
     skip: tuple[ParseArgs, ...] = field(default=())
     left_inject: dict[ParseArgs, Result] = field(default_factory=dict)
 

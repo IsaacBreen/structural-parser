@@ -86,20 +86,6 @@ def test_recursive_c_ca_cb_caa_cab_cba_cbb_etc_with_forward_refs():
 
     resolve_types(X, Y, Z, globalns=globals(), localns=locals())
 
-    # test_cases = [
-    #     TestCase(cls=X, string="c", expected=X(x="c")),
-    #     TestCase(cls=X, string="ca", expected=X(x=(Y(x=Z(x=X(x="c"))), "a"))),
-    #     TestCase(cls=X, string="cb", expected=X(x=(Y(x=Z(x=X(x="c"))), "b"))),
-    #     TestCase(cls=X, string="caa", expected=X(x=(Y(x=Z(x=X(x=(Y(x=Z(x=X(x="c"))), "a")))), "a"))),
-    #     TestCase(cls=X, string="cab", expected=X(x=(Y(x=Z(x=X(x=(Y(x=Z(x=X(x="c"))), "a")))), "b"))),
-    #     TestCase(cls=X, string="cba", expected=X(x=(Y(x=Z(x=X(x=(Y(x=Z(x=X(x="c"))), "b")))), "a"))),
-    #     TestCase(cls=X, string="cbb", expected=X(x=(Y(x=Z(x=X(x=(Y(x=Z(x=X(x="c"))), "b")))), "b"))),
-    #     TestCase(
-    #         cls=X, string="caaa", expected=X(x=(Y(x=Z(x=X(x=(Y(x=Z(x=X(x=(Y(x=Z(x=X(x="c"))), "a")))), "a")))), "a"))
-    #     ),
-    # ]
-    # for case in test_cases:
-    #     execute_test_case(case)
     execute_test_case(TestCase(cls=X, string="c", expected=X(x="c")))
     execute_test_case(TestCase(cls=X, string="ca", expected=X(x=(Y(x=Z(x=X(x="c"))), "a"))))
     execute_test_case(TestCase(cls=X, string="cb", expected=X(x=(Y(x=Z(x=X(x="c"))), "b"))))
@@ -125,11 +111,17 @@ def test_recursive_nested_choice():
     class X:
         x: tuple[X | Literal["a"], Literal["b"]] | Literal["c"]
 
-    execute_test_case(TestCase(cls=X, string="c", expected=X(x="c")))
-    execute_test_case(TestCase(cls=X, string="ba", expected=X(x=(X(x="a"), "b"))))
-    execute_test_case(TestCase(cls=X, string="ca", expected=X(x=(X(x="c"), "a"))))
-    execute_test_case(TestCase(cls=X, string="baa", expected=X(x=(X(x=(X(x="a"), "a")), "b"))))
-    execute_test_case(TestCase(cls=X, string="caa", expected=X(x=(X(x=(X(x="c"), "a")), "a"))))
+    execute_test_case(TestCase(cls=X, string="c", expected=X("c")))
+    execute_test_case(TestCase(cls=X, string="cb", expected=X((X("c"), "b"))))
+    execute_test_case(TestCase(cls=X, string="cbb", expected=X((X((X("c"), "b")), "b"))))
+    execute_test_case(TestCase(cls=X, string="cbbb", expected=X((X((X((X("c"), "b")), "b")), "b"))))
+    execute_test_case(TestCase(cls=X, string="cbbbb", expected=X((X((X((X((X("c"), "b")), "b")), "b")), "b"))))
+    execute_test_case(TestCase(cls=X, string="cbbbbb", expected=X((X((X((X((X((X("c"), "b")), "b")), "b")), "b")), "b"))))
+    execute_test_case(TestCase(cls=X, string="ab", expected=X(("a", "b"))))
+    execute_test_case(TestCase(cls=X, string="abb", expected=X((X(("a", "b")), "b"))))
+    execute_test_case(TestCase(cls=X, string="abbb", expected=X((X((X(("a", "b")), "b")), "b"))))
+    execute_test_case(TestCase(cls=X, string="abbbb", expected=X((X((X((X(("a", "b")), "b")), "b")), "b"))))
+    execute_test_case(TestCase(cls=X, string="abbbbb", expected=X((X((X((X((X(("a", "b")), "b")), "b")), "b")), "b"))))
 
 
 def test_recursive_double():
@@ -139,14 +131,15 @@ def test_recursive_double():
     #
     execute_test_case(TestCase(cls=X, string="b", expected=X(x="b")))
     execute_test_case(TestCase(cls=X, string="bba", expected=X(x=(X(x="b"), X(x="b"), "a"))))
-    execute_test_case(TestCase(cls=X, string="bab", expected=X(x=(X(x="b"), X(x="a"), "b"))))
-    execute_test_case(TestCase(cls=X, string="baba", expected=X(x=(X(x="b"), X(x="a"), X(x="b"), "a"))))
-    execute_test_case(TestCase(cls=X, string="baab", expected=X(x=(X(x="b"), X(x="a"), X(x="a"), "b"))))
-    execute_test_case(TestCase(cls=X, string="baaba", expected=X(x=(X(x="b"), X(x="a"), X(x="a"), X(x="b"), "a"))))
-    execute_test_case(TestCase(cls=X, string="baabaa", expected=X(x=(X(x="b"), X(x="a"), X(x="a"), X(x="b"), X(x="a"), "a"))))
-    execute_test_case(TestCase(cls=X, string="baaab", expected=X(x=(X(x="b"), X(x="a"), X(x="a"), X(x="a"), "b"))))
-    execute_test_case(TestCase(cls=X, string="baaaab", expected=X(x=(X(x="b"), X(x="a"), X(x="a"), X(x="a"), X(x="a"), "b"))))
-    execute_test_case(TestCase(cls=X, string="baaabaaa", expected=X(x=(X(x="b"), X(x="a"), X(x="a"), X(x="a"), X(x="b"), X(x="a"), X(x="a"), X(x="a"), "a"))))
+    execute_test_case(TestCase(cls=X, string="bbaba", expected=X(x=(X(x=(X(x="b"), X(x="b"), "a")), X(x="b"), "a"))))
+    execute_test_case(TestCase(cls=X, string="bbabbaa", expected=X(x=(X(x=(X(x="b"), X(x="b"), "a")), X(x=(X(x="b"), X(x="b"), "a")), "a"))))
+    execute_test_case(TestCase(cls=X, string="bbbaa", expected=X(x=(X(x="b"), X(x=(X(x="b"), X(x="b"), "a")), "a"))))
+    with pytest.raises(ValueError):
+        execute_test_case(TestCase(cls=X, string="ba", expected=X(x=(X(x="b"), X(x="b"), "a"))))
+    with pytest.raises(ValueError):
+        execute_test_case(TestCase(cls=X, string="bbba", expected=X(x=(X(x="b"), X(x="b"), "a"))))
+    with pytest.raises(ValueError):
+        execute_test_case(TestCase(cls=X, string="bbbba", expected=X(x=(X(x="b"), X(x="b"), "a"))))
 
 
 def test_recursive_with_absorbing_state():
@@ -164,17 +157,17 @@ def test_recursive_with_absorbing_state():
 
     resolve_types(X, Y, Z, globalns=globals(), localns=locals())
 
-    # execute_test_case(TestCase(cls=X, string="b", expected=X("b")))
-    # with pytest.raises(ValueError):
-    #     execute_test_case(TestCase(cls=X, string="bb", expected=X("b")))
-    # execute_test_case(TestCase(cls=X, string="ea", expected=X((Y("e"), "a"))))
+    execute_test_case(TestCase(cls=X, string="b", expected=X("b")))
+    with pytest.raises(ValueError):
+        execute_test_case(TestCase(cls=X, string="bb", expected=X("b")))
+    execute_test_case(TestCase(cls=X, string="ea", expected=X((Y("e"), "a"))))
     execute_test_case(TestCase(cls=X, string="bca", expected=X((Y((X("b"), "c")), "a"))))
     with pytest.raises(ValueError):
         execute_test_case(TestCase(cls=X, string="bgda", expected=X((Y((Z("g"), "d")), "a"))))
     with pytest.raises(ValueError):
         execute_test_case(TestCase(cls=X, string="bgfda", expected=X((Y((Z((Z("g"), "f")), "d")), "a"))))
-    # with pytest.raises(ValueError):
-    #     execute_test_case(TestCase(cls=X, string="bgfffda", expected=X((Y((Z((Z((Z("g"), "f")), "f")), "f")), "d"))))
+    with pytest.raises(ValueError):
+        execute_test_case(TestCase(cls=X, string="bgfffda", expected=X((Y((Z((Z((Z("g"), "f")), "f")), "f")), "d"))))
     execute_test_case(TestCase(cls=X, string="gda", expected=X((Y((Z("g"), "d")), "a"))))
     execute_test_case(TestCase(cls=X, string="gfda", expected=X((Y((Z((Z("g"), "f")), "d")), "a"))))
     execute_test_case(TestCase(cls=X, string="gffda", expected=X((Y((Z((Z((Z("g"), "f")), "f")), "d")), "a"))))
