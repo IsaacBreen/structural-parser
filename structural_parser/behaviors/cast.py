@@ -31,11 +31,10 @@ from structural_parser.structures.config import Config
 from structural_parser.structures.dataclasses import METADATA_KEY
 from structural_parser.structures.dataclasses import fields
 from structural_parser.structures.dataclasses import get_combinator
-from structural_parser.structures.exceptions import RecursionException
-from structural_parser.structures.exceptions import UnhandledCaseError
 from structural_parser.structures.result import Result
+from structural_parser.structures.state import LeftInjector
 from structural_parser.structures.state import ParseArgs
-from structural_parser.structures.state import RecursionHandler
+from structural_parser.structures.state import Skipper
 from structural_parser.structures.state import State
 
 T = TypeVar("T")
@@ -70,7 +69,7 @@ def structural_string_cast_generator(
         for result in combinator.generate_casts(value, *combinator.get_args(to), state=state, config=config):
             yield result.replace(value=combinator.init(to, result.value))
     elif to in terminals:
-        if state.recursion_handler.mode == RecursionHandler.Mode.INJECT:
+        if isinstance(state.mode_state, LeftInjector):
             return
         else:
             yield from terminals.get(to).generate_casts(value, to, state=state, config=config)
@@ -137,32 +136,18 @@ def sequential_cast(
         yield Result(value=(), leftover=value)
     else:
         for result_first in structural_string_cast_generator(value, tos[0], state=state, config=config):
-            if result_first.leftover != value:
-                # The state has advanced without recursion, we can safely reset the call and recursion resolutions stacks
-                new_state = state.replace(call_stack=(), recursion_resolutions={})
-            else:
-                new_state = state
-            for result_rest in sequential_cast(result_first.leftover, *tos[1:], state=new_state, config=config):
+            for result_rest in sequential_cast(result_first.leftover, *tos[1:], state=state, config=config):
                 yield Result(value=(result_first.value,) + result_rest.value, leftover=result_rest.leftover)
 
 
 def choice_cast(
     value: str, *choices: T, state: State = State(), config: Config = Config()
 ) -> Generator[Result[T], None, None]:
-    # Check for recursive calls with the same arguments
-    if ParseArgs(value, choices) in state.recursion_handler.applicable_to:
-        if state.recursion_handler.mode == RecursionHandler.Mode.RAISE:
-            # TODO: Raise shouldn't ever be used. Python should raise a RecursionError instead.
-            raise RecursionException(
-                f"Recursion detected while parsing {value!r} with choices {choices!r} in state {state!r}"
-            )
-        elif state.recursion_handler.mode == RecursionHandler.Mode.IGNORE:
-            return
-        elif state.recursion_handler.mode == RecursionHandler.Mode.INJECT:
-            yield state.recursion_handler.results[ParseArgs(value, choices)]
-            return
-        else:
-            raise UnhandledCaseError(state.recursion_handler.mode)
+    if isinstance(state.mode_state, Skipper) and ParseArgs(value, choices) in state.mode_state.applicable_arg_objects:
+        return
+    elif isinstance(state.mode_state, LeftInjector) and ParseArgs(value, choices) == state.mode_state.applicable_arg_object:
+        yield state.mode_state.result
+        return
 
     for result_nonrecursive in choice_cast_nonrecursive(value, *choices, state=state, config=config):
         for result_recursive in choice_cast_recursive(
@@ -173,20 +158,15 @@ def choice_cast(
 
 
 def choice_cast_nonrecursive(value: str, *choices: T, state: State, config: Config) -> Generator[Result[T], None, None]:
-    if state.recursion_handler.mode == RecursionHandler.Mode.IGNORE:
+    if isinstance(state.mode_state, Skipper):
         # Append to the list of applicable arguments
         state_nonrecursive = state.replace(
-            recursion_handler=state.recursion_handler.replace(
-                applicable_to=state.recursion_handler.applicable_to + (ParseArgs(value, choices),)
-            )
+            mode_state=state.mode_state.add(ParseArgs(value, choices))
         )
     else:
-        # Overwrite recursion handler to ignore recursive calls
+        # Overwrite the mode state with a new Skipper and add the current arguments to it
         state_nonrecursive = state.replace(
-            recursion_handler=RecursionHandler(
-                mode=RecursionHandler.Mode.IGNORE,
-                applicable_to=(ParseArgs(value, choices),),
-            )
+            mode_state=Skipper().add(ParseArgs(value, choices))
         )
     for choice in choices:
         yield from structural_string_cast_generator(value, choice, state=state_nonrecursive, config=config)
@@ -196,10 +176,9 @@ def choice_cast_recursive(
     value: str, *choices: T, inject: Any, state: State, config: Config
 ) -> Generator[Result[T], None, None]:
     state_recursive = state.replace(
-        recursion_handler=RecursionHandler(
-            mode=RecursionHandler.Mode.INJECT,
-            applicable_to=(ParseArgs(value, choices),),
-            results={ParseArgs(value, choices): Result(value=inject, leftover=value)},
+        mode_state=LeftInjector(
+            applicable_arg_object=ParseArgs(value, choices),
+            result=Result(value=inject, leftover=value)
         )
     )
     for result in choice_cast_naive(value, *choices, state=state_recursive, config=config):

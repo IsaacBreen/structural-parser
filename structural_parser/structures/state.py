@@ -19,41 +19,39 @@ class ParseArgs:
 
 
 @dataclass(frozen=True)
-class RecursionHandler:
-    class Mode(Enum):
-        RAISE = "raise"
-        INJECT = "substitute"
-        IGNORE = "ignore"
+class Skipper:
+    """
+    Represents arguments that should cause the parser to return without yielding.
+    """
+    applicable_arg_objects: tuple[ParseArgs, ...] = field(default=())
 
-    mode: Mode = field(default=Mode.RAISE)
-    applicable_to: tuple[ParseArgs] = field(default=())
-    results: dict[ParseArgs, Result] = field(default_factory=dict)
+    def add(self, arg_object: ParseArgs) -> Skipper:
+        return Skipper(applicable_arg_objects=self.applicable_arg_objects + (arg_object,))
 
-    def replace(self, mode: Mode = Nothing, applicable_to: tuple[ParseArgs] = Nothing, results: dict[ParseArgs, Result] = Nothing) -> RecursionHandler:
-        kwargs = {}
-        if mode is not Nothing:
-            kwargs["mode"] = mode
-        if applicable_to is not Nothing:
-            kwargs["applicable_to"] = applicable_to
-        if results is not Nothing:
-            kwargs["results"] = results
-        return RecursionHandler(**kwargs)
+
+@dataclass(frozen=True)
+class LeftInjector:
+    """
+    Represents arguments that should be injected into the left side of a sequence when parsing. When it is not possible
+    to inject into the left side (e.g. when a terminal is encountered rather than a designated injection point), the
+    parser will return without yielding.
+    """
+    applicable_arg_object: ParseArgs
+    result: Result
 
 
 @dataclass(frozen=True)
 class State:
-    call_stack: tuple[Any, ...] = ()
-    recursion_resolutions: dict[Any, Any] = field(default_factory=dict)
-    recursion_handler: RecursionHandler = field(default=RecursionHandler())
+    # mode_state: Optional[Skipper | LeftInjector] = field(default=None)
+    skip: tuple[ParseArgs, ...] = field(default=())
+    left_inject: dict[ParseArgs, Result] = field(default_factory=dict)
 
     def replace(
-        self, call_stack: tuple[Any, ...] = Nothing, recursion_resolutions: dict[Any, Any] = Nothing, recursion_handler: RecursionHandler = Nothing
+        self,
+        skip: tuple[ParseArgs, ...] = Nothing,
+        left_inject: dict[ParseArgs, Result] = Nothing,
     ) -> State:
-        kwargs = {}
-        if call_stack is not Nothing:
-            kwargs["call_stack"] = call_stack
-        if recursion_resolutions is not Nothing:
-            kwargs["recursion_resolutions"] = recursion_resolutions
-        if recursion_handler is not Nothing:
-            kwargs["recursion_handler"] = recursion_handler
-        return State(**kwargs)
+        return State(
+            skip=skip if skip is not Nothing else self.skip,
+            left_inject=left_inject if left_inject is not Nothing else self.left_inject,
+        )
