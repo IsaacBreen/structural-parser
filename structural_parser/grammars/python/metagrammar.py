@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pathlib
 import re
 from dataclasses import dataclass
 from functools import partial
@@ -400,7 +401,7 @@ class INDENT(Terminal):
             value = String(value)
         assert isinstance(value, String)
         # Split the string into the indentation and the leftover
-        num_spaces = len(re.match(r"[^\S\n\r]*", str(value)).group())
+        num_spaces = len(re.compile(r"[^\S\n\r]*").match(value.actual_string, pos=value.index).group())
         indent = value[:num_spaces]
         leftover = value[num_spaces:]
         # The number of spaces in the current line must be greater than the previous indent.
@@ -408,7 +409,7 @@ class INDENT(Terminal):
             # Push the new indent onto the stack
             leftover = leftover.replace(indent_stack=(*leftover.indent_stack, num_spaces))
             # Yield the new value
-            yield Result(value=str(indent), leftover=leftover)
+            yield Result(value=indent, leftover=leftover)
 
 
 @terminals.register
@@ -422,7 +423,7 @@ class DEDENT(Terminal):
             value = String(value)
         assert isinstance(value, String)
         # Split the string into the indentation and the leftover
-        num_spaces = len(re.match(r"[^\S\n\r]*", str(value)).group())
+        num_spaces = len(re.compile(r"[^\S\n\r]*").match(value.actual_string, pos=value.index).group())
         indent = value[:num_spaces]
         leftover = value[num_spaces:]
         # The number of spaces in the current line must be equal to the second-to-last indent.
@@ -430,7 +431,7 @@ class DEDENT(Terminal):
             # Pop the indent stack
             leftover = leftover.replace(indent_stack=value.indent_stack[:-1])
             # Yield the new value
-            yield Result(value=str(indent), leftover=leftover)
+            yield Result(value=indent, leftover=leftover)
 
 
 @terminals.register
@@ -444,13 +445,13 @@ class DENT(Terminal):
             value = String(value)
         assert isinstance(value, String)
         # Split the string into the newline/indent and the leftover
-        num_spaces = len(re.match(r"[^\S\n\r]*", str(value)).group())
+        num_spaces = len(re.compile(r"[^\S\n\r]*").match(value.actual_string, pos=value.index).group())
         indent = value[:num_spaces]
         leftover = value[num_spaces:]
         # The number of spaces in the current line must be equal to the last indent.
         if len(value.indent_stack) >= 1 and num_spaces == value.indent_stack[-1]:
             # Yield the new value
-            yield Result(value=str(indent), leftover=leftover)
+            yield Result(value=indent, leftover=leftover)
 
 
 @dataclass(frozen=True)
@@ -490,14 +491,14 @@ resolve_types(
     globalns=globals(),
     localns=locals()
 )
+#
+# cast(tuple[Number], String("123"))
+# cast(tuple[Number, NEWLINE, INDENT, Number, NEWLINE, DEDENT, Number], "123\n   123\n123")
+# cast(Grammar, "rulename: abc\n")
+# cast(Grammar, "rulename: ab | cd\n")
+# cast(Grammar, "rulename: ab | cd\n |  ef\n | gh\n")
+# cast(Grammar, "x:z\n |y\n")
+# cast(Grammar, "rulename:\n | cd\n |  ef\n | gh\n")
 
-cast(tuple[Number], String("123"))
-cast(tuple[Number, NEWLINE, INDENT, Number, NEWLINE, DEDENT, Number], "123\n   123\n123")
-cast(Grammar, "rulename: abc\n")
-cast(Grammar, "rulename: ab | cd\n")
-cast(Grammar, "rulename: ab | cd\n |  ef\n | gh\n")
-cast(Grammar, "x:z\n |y\n")
-cast(Grammar, "rulename:\n | cd\n |  ef\n | gh\n")
-
-python_grammar = open("python.gram", "r").read()
+python_grammar = open(pathlib.Path(__file__).parent / "python.gram").read()
 cast(Grammar, python_grammar)

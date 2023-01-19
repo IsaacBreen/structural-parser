@@ -21,6 +21,9 @@ from typing import _LiteralSpecialForm  # type: ignore
 from typing import get_origin
 from typing import runtime_checkable
 
+from cachetools import FIFOCache
+from cachetools import LRUCache
+from cachetools import cached
 from typing_inspect import is_generic_type
 from typing_inspect import is_literal_type
 from typing_inspect import is_tuple_type
@@ -33,6 +36,7 @@ from structural_parser.structures.dataclasses import get_combinator
 from structural_parser.structures.result import Result
 from structural_parser.structures.state import ParseArgs
 from structural_parser.structures.state import State
+from structural_parser.structures.string import String
 from structural_parser.utils.lru_cache_generator import lru_cache_generator
 
 T = TypeVar("T")
@@ -49,7 +53,6 @@ class DataclassProtocol(Protocol):
     __dataclass_fields__: dict[str, Field]
 
 
-# @lru_cache_generator(maxsize=1024, keyfn=lambda value, to, *, state, config: (value, to, state))
 def structural_string_cast_generator(
     value: Any, to: T, *, state: State, config: Config
 ) -> Generator[Result[T], None, None]:
@@ -63,17 +66,17 @@ def structural_string_cast_generator(
     :return: A generator yielding a Result containing the cast value and leftover string.
     """
 
-    if to in combinators:
-        combinator: Type[Combinator] = combinators.get(to)
-        for result in combinator.generate_casts(value, *combinator.get_args(to), state=state, config=config):
-            for initialised_value in combinator.init(to, result.value):
-                yield result.replace(value=initialised_value)
-    elif to in terminals:
+    if to in terminals:
         if len(state.left_inject) > 0:
             # If there are left injectors, they won't be happy if we don't use them. So, yield nothing and return.
             return
         else:
             yield from terminals.get(to).generate_casts(value, to, state=state, config=config)
+    elif to in combinators:
+        combinator: Type[Combinator] = combinators.get(to)
+        for result in combinator.generate_casts(value, *combinator.get_args(to), state=state, config=config):
+            for initialised_value in combinator.init(to, result.value):
+                yield result.replace(value=initialised_value)
     else:
         # If no custom cast function is registered, raise an error
         raise TypeError(f"No cast function registered for type {to!r}")
@@ -90,6 +93,8 @@ def cast(to: T, value: str, *, state: State = State(), config: Config = Config()
     :return: The cast value.
     """
 
+    if not isinstance(value, String):
+        value = String(value)
     for result in structural_string_cast_generator(value, to, state=state, config=config):
         # If the leftover string is empty, return the cast value.
         if not result.leftover or result.leftover.isspace():
@@ -149,6 +154,7 @@ def sequential_cast(
                 yield Result(value=(result_first.value, *result_rest.value), leftover=result_rest.leftover)
 
 
+@lru_cache_generator(maxsize=10240, keyfn=lambda value, *to, state, config: (value, to, state))
 def choice_cast(
     value: str, *choices: T, state: State = State(), config: Config = Config()
 ) -> Generator[Result[T], None, None]:
@@ -256,8 +262,11 @@ class CombinatorRegistry:
         Register a combinator.
         """
         self.methods.append(combinator)
+        # Reset the __contains__ cache
+        # self.__contains__.cache_clear()
         return combinator
 
+    @cached(cache={}, key=lambda self, value: value)
     def get(self, combinator: Type[Combinator]) -> Type[Combinator]:
         """
         Get a combinator from the registry.
@@ -267,12 +276,14 @@ class CombinatorRegistry:
                 return method
         raise ValueError(f"Unsupported combinator: {combinator}")
 
+    @cached(cache={}, key=lambda self, combinator: combinator)
     def __contains__(self, combinator: Type[Combinator]) -> bool:
         """
         Check if a combinator is in the registry.
         """
         return any(method.identify(combinator) for method in self.methods)
 
+    @cached(cache={}, key=lambda self, value: value)
     def get_args(self, combinator: Combinator) -> tuple[Combinator, ...]:
         """
         Get the arguments of a combinator.
@@ -282,6 +293,7 @@ class CombinatorRegistry:
                 return method.get_args(combinator)
         raise ValueError(f"Unsupported combinator: {combinator}")
 
+    @cached(cache={}, key=lambda self, *args: args)
     def evolve_type(self, combinator: Combinator, *new_args: Combinator) -> Combinator:
         """
         Evolve a combinator with new arguments.
@@ -353,12 +365,25 @@ class RegexLiteral(Terminal):
         value: str, to: re.Pattern, state: State = State(), config: Config = Config()
     ) -> Generator[Result[U], None, None]:
         # Yield the result if the value matches the regex
-        match = to.match(str(value))
-        if match:
-            yield Result(
-                value=str(value[match.start(): match.end()]),
-                leftover=value[match.end():],
-            )
+        if isinstance(value, String):
+            if value.stop is not None:
+                match = to.match(value.actual_string, pos=value.index, endpos=value.stop)
+            else:
+                match = to.match(value.actual_string, pos=value.index)
+            if match:
+                start, end = match.span()
+                start, end = start - value.index, end - value.index
+                yield Result(
+                    value=value[start:end], leftover=value[end:],
+                )
+        else:
+            assert isinstance(value, str)
+            match = to.match(value)
+            if match:
+                start, end = match.span()
+                yield Result(
+                    value=value[start:end], leftover=value[end:],
+                )
 
 
 @combinators.register

@@ -9,6 +9,7 @@ from typing import get_args
 from typing import get_origin
 from typing import get_type_hints
 
+from cachetools import cached
 from delegatefn import delegate
 from immutabledict import immutabledict
 from typing_inspect import get_parameters
@@ -40,6 +41,7 @@ def field(matcher: Any = None, converter: callable = None, **kwargs: object) -> 
     return field_
 
 
+@cached(cache={}, key=lambda class_or_instance, *_, **__: class_or_instance)
 def fields(
     class_or_instance, globalns: dict[str, Any] = None, localns: dict[str, Any] = None
 ) -> tuple[dataclasses.Field, ...]:
@@ -127,6 +129,7 @@ def resolve_types(
         return tuple(resolve_types(c, globalns=globalns, localns=localns) for c in cls)
 
 
+@cached(cache={})
 def get_combinator(field: dataclasses.Field) -> Any:
     """
     Gets the matcher of a field.

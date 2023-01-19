@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from copy import copy
 from typing import Any
 
+from cachetools import cached
 from immutabledict import immutabledict
 
 from attrs import define, field
@@ -17,20 +19,27 @@ class ParseArgs:
 
 
 @define(frozen=True)
+# @define(unsafe_hash=True)
 class State:
     skip: tuple[ParseArgs, ...] = field(default=())
     left_inject: immutabledict[ParseArgs, Result] = field(factory=immutabledict, converter=immutabledict)
 
-    def __post_init__(self):
-        hash(self.skip)
-        hash(self.left_inject)
 
     def replace(
         self,
         skip: tuple[ParseArgs, ...] = Nothing,
-        left_inject: dict[ParseArgs, Result] = Nothing,
+        left_inject: immutabledict[ParseArgs, Result] = Nothing,
     ) -> State:
         return State(
             skip=skip if skip is not Nothing else self.skip,
             left_inject=left_inject if left_inject is not Nothing else self.left_inject,
         )
+        # new_self = copy(self)
+        # if skip is not Nothing:
+        #     new_self.skip = skip
+        # if left_inject is not Nothing:
+        #     new_self.left_inject = left_inject
+        # return new_self
+        #
+        #
+        #
