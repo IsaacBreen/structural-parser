@@ -63,4 +63,17 @@ class JsonBoolean:
 class JsonNull:
     value: Token[Literal["null"]]
 
-resolve_types(JsonNull, JsonBoolean, JsonNumber, JsonString, JsonValue, JsonArray, JsonMember, JsonObject, Json, globalns=globals(), localns=locals())
+
+resolve_types(
+    JsonNull,
+    JsonBoolean,
+    JsonNumber,
+    JsonString,
+    JsonValue,
+    JsonArray,
+    JsonMember,
+    JsonObject,
+    Json,
+    globalns=globals(),
+    localns=locals()
+)

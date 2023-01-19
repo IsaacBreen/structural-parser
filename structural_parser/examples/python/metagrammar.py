@@ -8,7 +8,6 @@ from typing import Literal
 from typing import Optional
 from typing import Union
 
-from structural_parser.behaviors.cast_string_as_dataclass import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass import T
 from structural_parser.behaviors.cast_string_as_dataclass import Terminal
 from structural_parser.behaviors.cast_string_as_dataclass import U
@@ -284,7 +283,7 @@ class Alts:
 @dataclass
 class MoreAlts:
     first_line: tuple[Literal["|"], Alts, NEWLINE]
-    rest: list[tuple[EVENDENT, Literal["|"], Alts, NEWLINE]]
+    rest: list[tuple[DENT, Literal["|"], Alts, NEWLINE]]
 
 
 @dataclass
@@ -431,7 +430,7 @@ class DEDENT(Terminal):
 
 
 @terminals.register
-class EVENDENT(Terminal):
+class DENT(Terminal):
     def identify(value: Any, /) -> bool:
         return value is __class__
 
@@ -452,7 +451,10 @@ class EVENDENT(Terminal):
 
 @dataclass
 class NEWLINE:
-    value: Literal["\n"]
+    """
+    Matches blank lines.
+    """
+    value: str = field(matcher=re.compile(r"([^\S\n\r]*\n)+"))
 
 
 resolve_types(
