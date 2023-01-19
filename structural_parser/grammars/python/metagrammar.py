@@ -20,6 +20,8 @@ from structural_parser.structures.result import Result
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
 from structural_parser.useful.separated_list import SepList
+from structural_parser.useful.token import Token
+from structural_parser.useful.token import token
 
 '''
 json[JsonObject]: "{" ~ members? "}" { JsonObject(members or []) }
@@ -41,23 +43,23 @@ class Json:
 
 @dataclass
 class JsonObject:
-    lbr: Literal["{"] = field(repr=False)
-    members: Optional[SepList[JsonMember, Literal[","]]] = field()
-    rbr: Literal["}"] = field(repr=False)
+    lbr: Token[Literal["{"]] = field(repr=False)
+    members: Optional[SepList[JsonMember, Token[Literal[","]]]] = field()
+    rbr: Token[Literal["}"]] = field(repr=False)
 
 
 @dataclass
 class JsonMember:
     key: JsonString = field()
-    colon: Literal[":"] = field(repr=False)
+    colon: Token[Literal[":"]] = field(repr=False)
     value: JsonValue = field()
 
 
 @dataclass
 class JsonArray:
-    lbr: Literal["["] = field(repr=False)
-    elements: Optional[SepList[JsonValue, Literal[","]]] = field()
-    rbr: Literal["]"] = field(repr=False)
+    lbr: Token[Literal["["]] = field(repr=False)
+    elements: Optional[SepList[JsonValue, Token[Literal[","]]]] = field()
+    rbr: Token[Literal["]"]] = field(repr=False)
 
 
 @dataclass
@@ -82,7 +84,7 @@ class JsonBoolean:
 
 @dataclass
 class JsonNull:
-    value: Literal["null"]
+    value: Token[Literal["null"]]
 
 
 '''
@@ -233,7 +235,7 @@ class MetaList:
 
 @dataclass
 class MetaTuple:
-    ampersand: Literal["@"]
+    ampersand: Token[Literal["@"]]
     name: NameLeaf
     value: Optional[Union[NameLeaf, StringLeaf]]
     newline: NEWLINE
@@ -248,7 +250,7 @@ class RuleList:
 class Rule:
     name: RuleName
     memoflag: Optional[MemoFlag]
-    colon: Literal[":"]
+    colon: Token[Literal[":"]]
     rhs: Rhs
 
 
@@ -260,9 +262,9 @@ class RuleName:
 
 @dataclass
 class MemoFlag:
-    lbr: Literal["("]
-    memo: Literal["memo"]
-    rbr: Literal[")"]
+    lbr: Token[Literal["("]]
+    memo: Token[Literal["memo"]]
+    rbr: Token[Literal[")"]]
 
 
 @dataclass
@@ -277,45 +279,45 @@ class Rhs:
 
 @dataclass
 class Alts:
-    alts: SepList[Alt, Literal["|"]]
+    alts: SepList[Alt, Token[Literal["|"]]]
 
 
 @dataclass
 class MoreAlts:
-    first_line: tuple[Literal["|"], Alts, NEWLINE]
-    rest: list[tuple[DENT, Literal["|"], Alts, NEWLINE]]
+    first_line: tuple[Token[Literal["|"]], Alts, NEWLINE]
+    rest: list[tuple[DENT, Token[Literal["|"]], Alts, NEWLINE]]
 
 
 @dataclass
 class Alt:
     items: tuple[NamedItem, list[NamedItem]]
-    peso: Optional[Literal["$"]]
+    peso: Optional[Token[Literal["$"]]]
     action: Optional[Action]
 
 
 @dataclass
 class NamedItem:
-    value: tuple[Optional[tuple[NameLeaf, Optional[Annotation], Literal["="]]], Item] | ForcedAtom | Lookahead
+    value: tuple[Optional[tuple[NameLeaf, Optional[Annotation], Token[Literal["="]]]], Item] | ForcedAtom | Lookahead
 
 
 @dataclass
 class ForcedAtom:
-    forced: tuple[Literal["&"], Literal["&"], Atom]
+    forced: tuple[Token[Literal["&"]], Token[Literal["&"]], Atom]
 
 
 @dataclass
 class Lookahead:
-    lookahead: tuple[Literal["&", "!"], Atom] | tuple[Literal["~"]]
+    lookahead: tuple[Literal["&", "!"], Atom] | tuple[Token[Literal["~"]]]
 
 
 @dataclass
 class Item:
     value: Union[
-        tuple[Literal["["], Alts, Literal["]"]],
-        tuple[Atom, Literal["?"]],
-        tuple[Atom, Literal["*"]],
-        tuple[Atom, Literal["+"]],
-        tuple[Atom, Literal["."], Atom, Literal["+"]],
+        tuple[Token[Literal["["]], Alts, Token[Literal["]"]]],
+        tuple[Atom, Token[Literal["?"]]],
+        tuple[Atom, Token[Literal["*"]]],
+        tuple[Atom, Token[Literal["+"]]],
+        tuple[Atom, Token[Literal["."]], Atom, Token[Literal["+"]]],
         Atom,
     ]
 
@@ -323,7 +325,7 @@ class Item:
 @dataclass
 class Atom:
     value: Union[
-        tuple[Literal["("], Alts, Literal[")"]],
+        tuple[Token[Literal["("]], Alts, Token[Literal[")"]]],
         NameLeaf,
         StringLeaf,
     ]
@@ -333,56 +335,56 @@ class Atom:
 
 @dataclass
 class Action:
-    lbr: Literal["{"]
+    lbr: Token[Literal["{"]]
     target_atoms: TargetAtoms
-    rbr: Literal["}"]
+    rbr: Token[Literal["}"]]
 
 
 @dataclass
 class Annotation:
-    lbr: Literal["["]
+    lbr: Token[Literal["["]]
     target_atoms: TargetAtoms
-    rbr: Literal["]"]
+    rbr: Token[Literal["]"]]
 
 
 @dataclass
 class TargetAtoms:
-    atoms: SepList[TargetAtom, Literal[" "]]
+    atoms: SepList[TargetAtom, Token[Literal[" "]]]
 
 
 @dataclass
 class TargetAtom:
     value: Union[
-        tuple[Literal["{"], Optional[TargetAtoms], Literal["}"]],
-        tuple[Literal["["], Optional[TargetAtoms], Literal["]"]],
-        tuple[NameLeaf, Literal["*"]],
+        tuple[Token[Literal["{"]], Optional[TargetAtoms], Token[Literal["}"]]],
+        tuple[Token[Literal["["]], Optional[TargetAtoms], Token[Literal["]"]]],
+        tuple[NameLeaf, Token[Literal["*"]]],
         NameLeaf,
         Number,
         StringLeaf,
-        Literal["?"],
-        Literal[":"],
+        Token[Literal["?"]],
+        Token[Literal[":"]],
         Op,
     ]
 
 
 @dataclass
 class NameLeaf:
-    name: str = field(matcher=re.compile(r"[a-zA-Z_][a-zA-Z0-9_]*"))
+    name: str = token(matcher=re.compile(r"[a-zA-Z_][a-zA-Z0-9_]*"))
 
 
 @dataclass
 class StringLeaf:
-    string: str = field(matcher=re.compile(r'"[^"]*"'))
+    string: str = token(matcher=re.compile(r'"[^"]*"'))
 
 
 @dataclass
 class Number:
-    number: int = field(matcher=re.compile(r"[1-9][0-9]*"), converter=int)
+    number: int = token(matcher=re.compile(r"[1-9][0-9]*"), converter=int)
 
 
 @dataclass
 class Op:
-    op: str = field(matcher=re.compile(r"[^\s\[\]{}]+"))
+    op: str = token(matcher=re.compile(r"[^\s\[\]{}]+"))
 
 
 @terminals.register
@@ -452,9 +454,9 @@ class DENT(Terminal):
 @dataclass
 class NEWLINE:
     """
-    Matches blank lines.
+    Matches blank lines and comments.
     """
-    value: str = field(matcher=re.compile(r"([^\S\n\r]*\n)+"))
+    value: str = field(matcher=re.compile(r"([^\S\n]*(#[^\n]*)?\n)+"))
 
 
 resolve_types(
@@ -492,3 +494,6 @@ cast(tuple[Number, NEWLINE, INDENT, Number, NEWLINE, DEDENT, Number], "123\n   1
 cast(Grammar, "rulename: abc\n")
 cast(Grammar, "rulename: ab | cd\n")
 cast(Grammar, "rulename: ab | cd\n |  ef\n | gh\n")
+
+python_grammar = open("python.gram", "r").read()
+cast(Grammar, python_grammar)

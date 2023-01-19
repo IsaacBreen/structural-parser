@@ -335,8 +335,6 @@ class LiteralLiteral(Terminal):
     def generate_casts(
         value: str, to: Terminal, state: State = State(), config: Config = Config()
     ) -> Generator[Result[U], None, None]:
-        if config.ignore is not None and (match := config.ignore.match(value)):
-            value = value[match.end():]
         # Get the literal type's value
         literal = typing.get_args(to)[0]
         # Yield the result if the value starts with the literal
@@ -354,13 +352,11 @@ class RegexLiteral(Terminal):
     def generate_casts(
         value: str, to: re.Pattern, state: State = State(), config: Config = Config()
     ) -> Generator[Result[U], None, None]:
-        if config.ignore is not None and (match := config.ignore.match(value)):
-            value = value[match.end():]
         # Yield the result if the value matches the regex
-        match = to.match(value)
+        match = to.match(str(value))
         if match:
             yield Result(
-                value=value[match.start() : match.end()],
+                value=str(value[match.start() : match.end()]),
                 leftover=value[match.end() :],
             )
 
