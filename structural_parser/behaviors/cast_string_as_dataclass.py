@@ -183,57 +183,6 @@ def choice_cast_naive(
         yield from structural_string_cast_generator(value, choice, state=state, config=config)
 
 
-@dataclass
-class CheckerRegistry:
-    """
-    A registry of check functions.
-    """
-
-    checks: set[Callable[[Any], bool]] = field(default_factory=set)
-
-    def register(self, check: Callable[[Any], bool]):
-        """
-        Register a check function.
-        """
-        self.checks.add(check)
-
-    def __call__(self, value: Any, /) -> bool:
-        """
-        Check a value against all registered check functions.
-        """
-        return any(check(value) for check in self.checks)
-
-
-@dataclass
-class CallableRegistry:
-    """
-    A registry of functions with conditions for their applicability.
-    """
-
-    functions: list[tuple[Callable[[Any], bool], Callable[[Any, ...], ...]]] = field(default_factory=list)
-
-    def register(self, condition: Callable[[Any], bool], function: Callable = None, /):
-        """
-        Register a function.
-        """
-        if function is None:
-            return partial(self.register, condition)
-        self.functions.append((condition, function))
-
-    def __call__(self, value: Any, /, *args, **kwargs) -> Any:
-        """
-        Call a function with a value that satisfies its condition.
-        """
-        functions = iter(self.functions)
-        for condition, function in functions:
-            if condition(value):
-                if any(condition(value) for condition, _ in functions):
-                    if __debug__:
-                        raise ValueError(f"Ambiguous value: {value}")
-                return function(value, *args, **kwargs)
-        raise ValueError(f"Unsupported value: {value}")
-
-
 @runtime_checkable
 class Combinator(Protocol):
     """
