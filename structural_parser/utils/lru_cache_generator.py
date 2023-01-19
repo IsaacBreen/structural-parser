@@ -7,8 +7,8 @@ import logging
 from collections import deque
 from typing import *
 
-from tinyparse.utils.class_constructs import define
 from attrs import field
+from tinyparse.utils.class_constructs import define
 
 T = TypeVar("T")
 

@@ -78,8 +78,8 @@ def generate_random_node(
         if is_tuple_type(FromNode) and Ellipsis not in get_args(FromNode):
             return tuple(generate_node_helper(arg, depth=depth + 1) for arg in get_args(FromNode))
         if is_tuple_type and Ellipsis in get_args(FromNode) or get_origin(FromNode) is list:
-            values =  [generate_node_helper(get_args(FromNode)[0], depth=depth + 1) for _ in
-                    range(np.random.randint(0, 4))]
+            values = [generate_node_helper(get_args(FromNode)[0], depth=depth + 1) for _ in
+                      range(np.random.randint(0, 4))]
             return tuple(values) if is_tuple_type(FromNode) else values
         if is_literal_type(FromNode):
             # Choose a random value from the literal

@@ -3,7 +3,6 @@ from __future__ import annotations
 import pathlib
 import re
 from dataclasses import dataclass
-from functools import partial
 from typing import Any
 from typing import Generator
 from typing import Literal
@@ -328,7 +327,9 @@ class Item:
 @dataclass(frozen=True)
 class Atom:
     value: Union[
-        tuple[Token[Literal["("]], SepList[Alts, tuple[Optional[NEWLINE], Token[Literal["|"]], Optional[NEWLINE]]], Token[Literal[")"]]],
+        tuple[
+            Token[Literal["("]], SepList[Alts, tuple[Optional[NEWLINE], Token[Literal["|"]], Optional[NEWLINE]]], Token[
+                Literal[")"]]],
         NameLeaf,
         StringLeaf,
     ]

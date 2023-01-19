@@ -1,4 +1,4 @@
-from typing import Annotated, get_type_hints
+from typing import Annotated
 
 
 def annotate(hint, annotation):

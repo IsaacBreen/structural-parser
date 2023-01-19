@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 from collections import UserString
 from dataclasses import dataclass
 from typing import Optional
@@ -75,7 +74,6 @@ class String(UserString):
 
     def __str__(self, *args, **kwargs) -> str:
         return self.data.__str__(*args, **kwargs)
-
 
     def startswith(self, prefix: str | tuple[str, ...], start: int | None = ..., end: int | None = ...) -> bool:
         return self.actual_string.startswith(prefix, self.index, self.stop)

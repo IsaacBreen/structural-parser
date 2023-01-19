@@ -1,5 +1,5 @@
-import re
 import pathlib
+import re
 
 
 def refractor_name(name: str) -> str:

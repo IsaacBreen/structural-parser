@@ -4,16 +4,13 @@ import re
 from dataclasses import Field
 from dataclasses import dataclass
 from typing import Generic
-from typing import Literal
 from typing import TypeVar
 
 from delegatefn import delegate
 
 from structural_parser.structures.dataclasses import field
-from structural_parser.utils.nothing import Nothing
 
 T = TypeVar("T")
-
 
 
 @dataclass(frozen=True)
@@ -32,4 +29,3 @@ def token(**kwargs) -> Field:
         # trailing_space: str = field(matcher=re.compile(r"[^\S\n\r]*"), repr=False)
 
     return field(matcher=Token)
-

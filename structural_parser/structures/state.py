@@ -1,15 +1,13 @@
 from __future__ import annotations
 
-from copy import copy
 from typing import Any
 
-from cachetools import cached
+from attrs import define
+from attrs import field
 from immutabledict import immutabledict
 
-from attrs import define, field
 from structural_parser.structures.result import Result
 from structural_parser.utils.nothing import Nothing
-
 
 
 @define(frozen=True)
@@ -22,7 +20,6 @@ class ParseArgs:
 class State:
     skip: tuple[ParseArgs, ...] = field(default=())
     left_inject: immutabledict[ParseArgs, Result] = field(factory=immutabledict, converter=immutabledict)
-
 
     def replace(
         self,

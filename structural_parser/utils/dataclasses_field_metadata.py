@@ -1,13 +1,14 @@
 from dataclasses import Field
 from functools import singledispatch
 from types import MappingProxyType
-from typing import Any, Hashable
+from typing import Any
+from typing import Hashable
 
 
 @singledispatch
 def set_metadata(
-        metadata_or_field, module_key: Hashable, entry_key: Hashable, value: Any,
-        overwrite: bool = False
+    metadata_or_field, module_key: Hashable, entry_key: Hashable, value: Any,
+    overwrite: bool = False
 ) -> dict | Field:
     """
     Set `metadata[module_key][entry_key] = value`, where `metadata` is `metadata_or_field.metadata` if
@@ -41,7 +42,7 @@ def _(field: Field, module_key, entry_key, value: Any, overwrite: bool = False) 
 
 @singledispatch
 def update_metadata(
-        metadata_or_field: MappingProxyType, module_key: Hashable, overwrite: bool = False, /, **kwargs: Any
+    metadata_or_field: MappingProxyType, module_key: Hashable, overwrite: bool = False, /, **kwargs: Any
 ):
     """
     Update `metadata[module_key]` with `kwargs`, where `metadata` is `metadata_or_field.metadata` if

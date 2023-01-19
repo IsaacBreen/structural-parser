@@ -22,7 +22,6 @@ from typing import get_origin
 from typing import runtime_checkable
 
 from cachetools import cached
-from loguru import logger
 from typing_inspect import is_generic_type
 from typing_inspect import is_literal_type
 from typing_inspect import is_tuple_type
