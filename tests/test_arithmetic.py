@@ -7,7 +7,7 @@ from typing_inspect import *
 from structural_parser.behaviors.cast_dataclass_as_string import cast_dataclass_instance_as_string
 from structural_parser.behaviors.cast_string_as_dataclass import cast
 from structural_parser.behaviors.utils.generate_random import generate_random_node
-from structural_parser.examples.arithmetic import ArithmeticExpression, Sum, Term, Factor, NestedExpression, Number
+from structural_parser.grammars.arithmetic import ArithmeticExpression, Sum, Term, Factor, NestedExpression, Number
 
 Node = ArithmeticExpression | Sum | Term | Factor | NestedExpression | Number
 

@@ -486,7 +486,6 @@ resolve_types(
     globalns=globals(),
     localns=locals()
 )
-# resolve_types(Grammar, globalns=globals(), localns=locals())
 
 cast(tuple[Number], String("123"))
 cast(tuple[Number, NEWLINE, INDENT, Number, NEWLINE, DEDENT, Number], "123\n   123\n123")

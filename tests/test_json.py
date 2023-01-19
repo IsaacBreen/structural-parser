@@ -1,14 +1,14 @@
 from structural_parser.behaviors.cast_dataclass_as_string import cast_dataclass_instance_as_string
 from structural_parser.behaviors.cast_string_as_dataclass import cast
 from structural_parser.behaviors.utils.generate_random import generate_random_node
-from structural_parser.examples.json import Json
-from structural_parser.examples.json import JsonArray
-from structural_parser.examples.json import JsonBoolean
-from structural_parser.examples.json import JsonNull
-from structural_parser.examples.json import JsonNumber
-from structural_parser.examples.json import JsonObject
-from structural_parser.examples.json import JsonString
-from structural_parser.examples.json import JsonValue
+from structural_parser.grammars.json import Json
+from structural_parser.grammars.json import JsonArray
+from structural_parser.grammars.json import JsonBoolean
+from structural_parser.grammars.json import JsonNull
+from structural_parser.grammars.json import JsonNumber
+from structural_parser.grammars.json import JsonObject
+from structural_parser.grammars.json import JsonString
+from structural_parser.grammars.json import JsonValue
 
 
 
