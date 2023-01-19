@@ -19,7 +19,6 @@ class ParseArgs:
 
 
 @define(frozen=True)
-# @define(unsafe_hash=True)
 class State:
     skip: tuple[ParseArgs, ...] = field(default=())
     left_inject: immutabledict[ParseArgs, Result] = field(factory=immutabledict, converter=immutabledict)

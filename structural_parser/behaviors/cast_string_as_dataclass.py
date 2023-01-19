@@ -21,9 +21,8 @@ from typing import _LiteralSpecialForm  # type: ignore
 from typing import get_origin
 from typing import runtime_checkable
 
-from cachetools import FIFOCache
-from cachetools import LRUCache
 from cachetools import cached
+from loguru import logger
 from typing_inspect import is_generic_type
 from typing_inspect import is_literal_type
 from typing_inspect import is_tuple_type
@@ -257,15 +256,6 @@ class CombinatorRegistry:
 
     methods: list[Type[Combinator]] = field(default_factory=list)
 
-    def register(self, combinator: Combinator) -> Combinator:
-        """
-        Register a combinator.
-        """
-        self.methods.append(combinator)
-        # Reset the __contains__ cache
-        # self.__contains__.cache_clear()
-        return combinator
-
     @cached(cache={}, key=lambda self, value: value)
     def get(self, combinator: Type[Combinator]) -> Type[Combinator]:
         """
@@ -302,6 +292,18 @@ class CombinatorRegistry:
             if method.identify(combinator):
                 return method.evolve_type(combinator, *new_args)
         raise ValueError(f"Unsupported combinator: {combinator}")
+
+    def register(self, combinator: Combinator) -> Combinator:
+        """
+        Register a combinator.
+        """
+        self.methods.append(combinator)
+        # Reset the caches
+        self.get.cache_clear()
+        self.__contains__.cache_clear()
+        self.get_args.cache_clear()
+        self.evolve_type.cache_clear()
+        return combinator
 
 
 @dataclass(frozen=True)
