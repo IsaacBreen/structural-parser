@@ -8,3 +8,7 @@ class MismatchException(Exception):
 
 class UnhandledCaseError(Exception):
     pass
+
+
+class InitException(Exception):
+    pass

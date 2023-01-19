@@ -1,0 +1,395 @@
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import Literal
+from typing import Optional
+from typing import Union
+
+from structural_parser.structures.dataclasses import field
+from structural_parser.structures.dataclasses import resolve_types
+from structural_parser.useful.separated_list import SepList
+
+'''
+json[JsonObject]: "{" ~ members? "}" { JsonObject(members or []) }
+members[JsonMembers]: member ~ ("," ~ member)* { JsonMembers([member] + members) }
+member[JsonMember]: string ":" ~ value { JsonMember(string, value) }
+value[JsonValue]: string | number | object | array | "true" | "false" | "null"
+object[JsonObject]: "{" ~ members? "}" { JsonObject(members or []) }
+array[JsonArray]: "[" ~ elements? "]" { JsonArray(elements or []) }
+elements[JsonElements]: value ~ ("," ~ value)* { JsonElements([value] + elements) }
+string[JsonString]: '"' ~ chars:CHAR* '"' { JsonString('"' + chars + '"') }
+number[JsonNumber]: NUMBER { JsonNumber(number.string) }
+'''
+
+
+@dataclass
+class Json:
+    value: Union[JsonObject, JsonArray]
+
+
+@dataclass
+class JsonObject:
+    lbr: Literal["{"] = field(repr=False)
+    members: Optional[SepList[JsonMember, Literal[","]]] = field()
+    rbr: Literal["}"] = field(repr=False)
+
+
+@dataclass
+class JsonMember:
+    key: JsonString = field()
+    colon: Literal[":"] = field(repr=False)
+    value: JsonValue = field()
+
+
+@dataclass
+class JsonArray:
+    lbr: Literal["["] = field(repr=False)
+    elements: Optional[SepList[JsonValue, Literal[","]]] = field()
+    rbr: Literal["]"] = field(repr=False)
+
+
+@dataclass
+class JsonValue:
+    value: Union[JsonObject, JsonArray, JsonString, JsonNumber, JsonBoolean, JsonNull]
+
+
+@dataclass
+class JsonString:
+    value_with_quotes: str = field(matcher=re.compile(r'"[^"]*"'))
+
+
+@dataclass
+class JsonNumber:
+    value: int = field(matcher=re.compile(r"\d+(?!\d)"), converter=int)
+
+
+@dataclass
+class JsonBoolean:
+    value: Literal["true", "false"]
+
+
+@dataclass
+class JsonNull:
+    value: Literal["null"]
+
+
+'''
+@subheader """\
+from ast import literal_eval
+
+from pegen.grammar import (
+    Alt,
+    Cut,
+    Forced,
+    Gather,
+    Group,
+    Item,
+    Lookahead,
+    LookaheadOrCut,
+    MetaTuple,
+    MetaList,
+    NameLeaf,
+    NamedItem,
+    NamedItemList,
+    NegativeLookahead,
+    Opt,
+    Plain,
+    PositiveLookahead,
+    Repeat0,
+    Repeat1,
+    Rhs,
+    Rule,
+    RuleList,
+    RuleName,
+    Grammar,
+    StringLeaf,
+)
+"""
+
+start[Grammar]: grammar ENDMARKER { grammar }
+
+grammar[Grammar]:
+    | metas rules { Grammar(rules, metas) }
+    | rules { Grammar(rules, []) }
+
+metas[MetaList]:
+    | meta metas { [meta] + metas }
+    | meta { [meta] }
+
+meta[MetaTuple]:
+    | "@" NAME NEWLINE { (name.string, None) }
+    | "@" a=NAME b=NAME NEWLINE { (a.string, b.string) }
+    | "@" NAME STRING NEWLINE { (name.string, literal_eval(string.string)) }
+
+rules[RuleList]:
+    | rule rules { [rule] + rules }
+    | rule { [rule] }
+
+rule[Rule]:
+    | rulename memoflag? ":" alts NEWLINE INDENT more_alts DEDENT {
+          Rule(rulename[0], rulename[1], Rhs(alts.alts + more_alts.alts), memo=opt) }
+    | rulename memoflag? ":" NEWLINE INDENT more_alts DEDENT {
+          Rule(rulename[0], rulename[1], more_alts, memo=opt) }
+    | rulename memoflag? ":" alts NEWLINE { Rule(rulename[0], rulename[1], alts, memo=opt) }
+
+rulename[RuleName]:
+    | NAME annotation { (name.string, annotation) }
+    | NAME { (name.string, None) }
+
+# In the future this may return something more complicated
+memoflag[str]:
+    | '(' "memo" ')' { "memo" }
+
+alts[Rhs]:
+    | alt "|" alts { Rhs([alt] + alts.alts)}
+    | alt { Rhs([alt]) }
+
+more_alts[Rhs]:
+    | "|" alts NEWLINE more_alts { Rhs(alts.alts + more_alts.alts) }
+    | "|" alts NEWLINE { Rhs(alts.alts) }
+
+alt[Alt]:
+    | items '$' action { Alt(items + [NamedItem(None, NameLeaf('ENDMARKER'))], action=action) }
+    | items '$' { Alt(items + [NamedItem(None, NameLeaf('ENDMARKER'))], action=None) }
+    | items action { Alt(items, action=action) }
+    | items { Alt(items, action=None) }
+
+items[NamedItemList]:
+    | named_item items { [named_item] + items }
+    | named_item { [named_item] }
+
+named_item[NamedItem]:
+    | NAME annotation '=' ~ item {NamedItem(name.string, item, annotation)}
+    | NAME '=' ~ item {NamedItem(name.string, item)}
+    | item {NamedItem(None, item)}
+    | forced=forced_atom {NamedItem(None, forced)}
+    | it=lookahead {NamedItem(None, it)}
+
+forced_atom[Forced]:
+    | '&''&' ~ atom {Forced(atom)}
+
+lookahead[LookaheadOrCut]:
+    | '&' ~ atom {PositiveLookahead(atom)}
+    | '!' ~ atom {NegativeLookahead(atom)}
+    | '~' {Cut()}
+
+item[Item]:
+    | '[' ~ alts ']' {Opt(alts)}
+    |  atom '?' {Opt(atom)}
+    |  atom '*' {Repeat0(atom)}
+    |  atom '+' {Repeat1(atom)}
+    |  sep=atom '.' node=atom '+' {Gather(sep, node)}
+    |  atom {atom}
+
+atom[Plain]:
+    | '(' ~ alts ')' {Group(alts)}
+    | NAME {NameLeaf(name.string) }
+    | STRING {StringLeaf(string.string)}
+
+# Mini-grammar for the actions and annotations
+
+action[str]: "{" ~ target_atoms "}" { target_atoms }
+annotation[str]: "[" ~ target_atoms "]" { target_atoms }
+
+target_atoms[str]:
+    | target_atom target_atoms { target_atom + " " + target_atoms }
+    | target_atom { target_atom }
+
+target_atom[str]:
+    | "{" ~ atoms=target_atoms? "}" { "{" + (atoms or "") + "}" }
+    | "[" ~ atoms=target_atoms? "]" { "[" + (atoms or "") + "]" }
+    | NAME "*" { name.string + "*" }
+    | NAME { name.string }
+    | NUMBER { number.string }
+    | STRING { string.string }
+    | "?" { "?" }
+    | ":" { ":" }
+    | !"}" !"]" OP { op.string }
+'''
+
+
+@dataclass
+class Grammar:
+    rules: RuleList
+    metas: MetaList
+
+
+@dataclass
+class MetaList:
+    metas: list[MetaTuple]
+
+
+@dataclass
+class MetaTuple:
+    ampersand: Literal["@"]
+    name: NameLeaf
+    value: Optional[Union[NameLeaf, StringLeaf]]
+    newline: NEWLINE
+
+
+@dataclass
+class RuleList:
+    rules: list[Rule]
+
+
+@dataclass
+class Rule:
+    name: RuleName
+    memoflag: Optional[MemoFlag]
+    colon: Literal[":"]
+    rhs: Rhs
+
+
+@dataclass
+class RuleName:
+    name: NameLeaf
+    annotation: Optional[Annotation]
+
+
+@dataclass
+class MemoFlag:
+    lbr: Literal["("]
+    memo: Literal["memo"]
+    rbr: Literal[")"]
+
+
+@dataclass
+class Rhs:
+    alts: Optional[Alts]
+    newline: NEWLINE
+    more_alts: Optional[tuple[INDENT, MoreAlts, DEDENT]]
+
+    def __validator__(self):
+        return self.alts is not None or self.more_alts is not None
+
+
+@dataclass
+class Alts:
+    alts: SepList[Alt, Literal["|"]]
+
+
+@dataclass
+class MoreAlts:
+    alts: list[tuple[Literal["|"], Alts, NEWLINE]]
+
+
+@dataclass
+class Alt:
+    items: tuple[NamedItem, list[NamedItem]]
+    peso: Optional[Literal["$"]]
+    action: Optional[Action]
+
+
+@dataclass
+class NamedItem:
+    value: tuple[Optional[tuple[NameLeaf, Optional[Annotation], Literal["="]]], Item] | ForcedAtom | Lookahead
+
+
+@dataclass
+class ForcedAtom:
+    forced: tuple[Literal["&"], Literal["&"], Atom]
+
+
+@dataclass
+class Lookahead:
+    lookahead: tuple[Literal["&", "!"], Atom] | tuple[Literal["~"]]
+
+
+@dataclass
+class Item:
+    value: Union[
+        tuple[Literal["["], Alts, Literal["]"]],
+        tuple[Atom, Literal["?"]],
+        tuple[Atom, Literal["*"]],
+        tuple[Atom, Literal["+"]],
+        tuple[Atom, Literal["."], Atom, Literal["+"]],
+        Atom,
+    ]
+
+
+@dataclass
+class Atom:
+    value: Union[
+        tuple[Literal["("], Alts, Literal[")"]],
+        NameLeaf,
+        StringLeaf,
+    ]
+
+
+# Mini-grammar for the actions and annotations
+
+@dataclass
+class Action:
+    lbr: Literal["{"]
+    target_atoms: TargetAtoms
+    rbr: Literal["}"]
+
+
+@dataclass
+class Annotation:
+    lbr: Literal["["]
+    target_atoms: TargetAtoms
+    rbr: Literal["]"]
+
+
+@dataclass
+class TargetAtoms:
+    atoms: SepList[TargetAtom, Literal[" "]]
+
+
+@dataclass
+class TargetAtom:
+    value: Union[
+        tuple[Literal["{"], Optional[TargetAtoms], Literal["}"]],
+        tuple[Literal["["], Optional[TargetAtoms], Literal["]"]],
+        tuple[NameLeaf, Literal["*"]],
+        NameLeaf,
+        Number,
+        StringLeaf,
+        Literal["?"],
+        Literal[":"],
+        Op,
+    ]
+
+
+@dataclass
+class NameLeaf:
+    name: str = field(matcher=re.compile(r"[a-zA-Z_][a-zA-Z0-9_]*"))
+
+
+@dataclass
+class StringLeaf:
+    string: str = field(matcher=re.compile(r'"[^"]*"'))
+
+
+@dataclass
+class Number:
+    number: int = field(matcher=re.compile(r"[1-9][0-9]*"), converter=int)
+
+
+@dataclass
+class Op:
+    op: str = field(matcher=re.compile(r"[^\s\[\]{}]+"))
+
+
+@dataclass
+class NEWLINE:
+    newline: Literal["\n"]
+
+
+@dataclass
+class INDENT:
+    indent: Literal[""]
+
+
+@dataclass
+class DEDENT:
+    dedent: Literal[""]
+
+
+resolve_types(DEDENT, INDENT, NEWLINE, Op, Number, StringLeaf, NameLeaf, TargetAtom, TargetAtoms, Annotation, Action, Atom, Item, Lookahead, ForcedAtom, NamedItem, Alt, MoreAlts, Alts, Rhs, MemoFlag, RuleName, Rule, RuleList, MetaTuple, MetaList, Grammar, globalns=globals(), localns=locals())
+# resolve_types(Grammar, globalns=globals(), localns=locals())
+
+
+from structural_parser.behaviors.cast_string_as_dataclass import cast

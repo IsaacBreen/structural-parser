@@ -23,12 +23,13 @@ def test_json():
     cast(JsonValue, "null")
     cast(JsonArray, "[]")
     cast(JsonArray, "[123]")
-    cast(JsonArray, "[123,456]")
-    cast(JsonObject, "{}")
-    cast(JsonObject, '{"a":123}')
-    cast(JsonObject, '{"a":123,"b":456}')
-    cast(Json, '{"a":[123,456]}')
-    cast(Json, '{"a":[123,456],"b":{"c":789}}')
+    cast(JsonArray, "[123, 456]")
+    cast(JsonArray, '[123, "abc", true, null]')
+    cast(JsonObject, "{ }")
+    cast(JsonObject, '{"a": 123}')
+    cast(JsonObject, '{"a": 123 , "b" : 456} ')
+    cast(Json, ' {"a":[123, 456]}')
+    cast(Json, '{"a": [123,456], "b": {"c":789}}')
 
 
 def test_json_random():

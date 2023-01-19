@@ -18,7 +18,7 @@ class Json:
 @dataclass
 class JsonObject:
     lbr: Literal["{"] = field(repr=False)
-    members: Optional[SepList[JsonMember, Literal[","]]]
+    members: Optional[SepList[JsonMember, Literal[","]]] = field()
     rbr: Literal["}"] = field(repr=False)
 
 
@@ -43,9 +43,7 @@ class JsonValue:
 
 @dataclass
 class JsonString:
-    open: Literal['"'] = field(repr=False)
-    value: str = field(matcher=re.compile(r'[^"]*'))
-    close: Literal['"'] = field(repr=False)
+    value_with_quotes: str = field(matcher=re.compile(r'"[^"]*"'))
 
 
 @dataclass

@@ -19,7 +19,7 @@ def sep_list(
 ) -> Field:
     return field(
         matcher=tuple[value, list[tuple[sep, value]]],
-        converter=lambda x: (x[0], *x[1]),
+        converter=lambda x: (x[0], *(y[1] for y in x[1])),
         **kwargs,
     )
 
@@ -31,4 +31,4 @@ class SepList(Generic[T, Sep]):
 
     @property
     def values(self) -> list[T]:
-        return [self.first, *self.rest]
+        return [self.first, *(y[1] for y in self.rest)]

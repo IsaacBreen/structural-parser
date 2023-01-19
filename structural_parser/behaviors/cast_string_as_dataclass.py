@@ -66,7 +66,8 @@ def structural_string_cast_generator(
     if to in combinators:
         combinator: Type[Combinator] = combinators.get(to)
         for result in combinator.generate_casts(value, *combinator.get_args(to), state=state, config=config):
-            yield result.replace(value=combinator.init(to, result.value))
+            for initialised_value in combinator.init(to, result.value):
+                yield result.replace(value=initialised_value)
     elif to in terminals:
         if len(state.left_inject) > 0:
             # If there are left injectors, they won't be happy if we don't use them. So, yield nothing and return.
@@ -91,7 +92,7 @@ def cast(to: T, value: str, *, state: State = State(), config: Config = Config()
 
     for result in structural_string_cast_generator(value, to, state=state, config=config):
         # If the leftover string is empty, return the cast value.
-        if not result.leftover:
+        if not result.leftover or result.leftover.isspace():
             return result.value  # Otherwise, continue to the next result.
 
     # If no result is yielded, raise an error.
@@ -258,7 +259,7 @@ class Combinator(Protocol):
         """
 
     @abstractmethod
-    def init(self, args):
+    def init(self, args) -> Generator:
         """
         Initialize a combinator with the given arguments.
         """
@@ -383,13 +384,15 @@ class LiteralLiteral(Terminal):
     def generate_casts(
         value: str, to: Terminal, state: State = State(), config: Config = Config()
     ) -> Generator[Result[U], None, None]:
+        if config.ignore is not None and (match := config.ignore.match(value)):
+            value = value[match.end():]
         # Get the literal type's value
         literal = typing.get_args(to)[0]
         # Yield the result if the value starts with the literal
         if value.startswith(str(literal)):
             yield Result(
                 value=literal, leftover=value[len(str(literal)):]
-            )  # # Otherwise, raise a mismatch exception  # else:  #     raise MismatchException(f"Expected {literal!r}, got {value!r}")
+            )
 
 
 @terminals.register
@@ -400,12 +403,14 @@ class RegexLiteral(Terminal):
     def generate_casts(
         value: str, to: re.Pattern, state: State = State(), config: Config = Config()
     ) -> Generator[Result[U], None, None]:
+        if config.ignore is not None and (match := config.ignore.match(value)):
+            value = value[match.end():]
         # Yield the result if the value matches the regex
         match = to.match(value)
         if match:
             yield Result(
                 value=match.group(0), leftover=value[match.end():]
-            )  # # Otherwise, raise a mismatch exception  # else:  #     raise MismatchException(f"Expected {to!r}, got {value!r}")
+            )
 
 
 @combinators.register
@@ -419,8 +424,8 @@ class TupleSequence(Combinator):
     def evolve_type(self, *arguments: Combinator) -> Type[tuple[Combinator, ...]]:
         return tuple[arguments]
 
-    def init(self, arguments) -> tuple[U, ...]:
-        return tuple(arguments)
+    def init(self, arguments) -> Generator[tuple[U, ...], None, None]:
+        yield tuple(arguments)
 
     def generate_casts(
         value: str, *tos: T, state: State = State(), config: Config = Config()
@@ -449,8 +454,12 @@ class DataclassSequence(Combinator):
             if converter := field.metadata.get(METADATA_KEY, {}).get("converter"):
                 argument = converter(argument)
             kwargs[field.name] = argument
-        # Return the dataclass
-        return cls(**kwargs)
+        value = cls(**kwargs)
+        # If the dataclass has a validator defined, ensure it passes
+        if hasattr(value, "__validator__") and not value.__validator__():
+            return
+        # Yield the dataclass
+        yield value
 
     # @lru_cache_generator(maxsize=1024, keyfn=lambda value, *tos, state, config: (value, tos, state))
     def generate_casts(
@@ -470,8 +479,8 @@ class NoneTypeCombinator(Combinator):
     def evolve_type(self, *arguments: Combinator) -> Type[NoneType]:
         return NoneType
 
-    def init(self, arguments) -> None:
-        return None
+    def init(self, arguments):
+        yield None
 
     def generate_casts(
         value: str, *tos: T, state: State = State(), config: Config = Config()
@@ -491,7 +500,7 @@ class LiteralChoice(Combinator):
         return Literal[arguments]  # type: ignore
 
     def init(self, argument):
-        return argument
+        yield argument
 
     def generate_casts(
         value: str, *tos: T, state: State = State(), config: Config = Config()
@@ -511,7 +520,7 @@ class UnionChoice(Combinator):
         return Union[arguments]
 
     def init(self, argument):
-        return argument
+        yield argument
 
     def generate_casts(
         value: str, *tos: T, state: State = State(), config: Config = Config()
@@ -532,7 +541,7 @@ class TupleRepeat(Combinator):
         return tuple[arguments[0], ...]
 
     def init(self, arguments):
-        return tuple(arguments)
+        yield tuple(arguments)
 
     def generate_casts(
         value: str, *tos: T, state: State = State(), config: Config = Config()
@@ -554,7 +563,7 @@ class ListRepeat(Combinator):
         return list[arguments[0]]
 
     def init(self, arguments):
-        return list(arguments)
+        yield list(arguments)
 
     def generate_casts(
         value: str, *tos: T, state: State = State(), config: Config = Config()

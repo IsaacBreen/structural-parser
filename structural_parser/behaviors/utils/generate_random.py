@@ -1,3 +1,4 @@
+import string
 from dataclasses import is_dataclass
 from types import NoneType
 from typing import Any
@@ -16,7 +17,7 @@ from structural_parser.structures.dataclasses import fields
 default_generators = {
     int  : lambda: np.random.randint(0, 100),
     float: lambda: np.random.random() * 100,
-    str  : lambda: "".join(np.random.choice(list("abc"), size=5)),
+    str  : lambda: '"' + "".join(np.random.choice(list(string.ascii_letters), size=np.random.randint(0, 10))) + '"',
     bool : lambda: np.random.choice([True, False]),
 }
 
@@ -44,7 +45,7 @@ def generate_random_node(
             # Combine the two dictionaries
             args_probs = {**args_with_probs, **args_without_probs_probs}
             # Iteratively choose without replacement and try to generate a node
-            while True:
+            while len(args_probs) > 0:
                 # Choose a type
                 p = np.array(list(args_probs.values()))
                 p /= p.sum()
