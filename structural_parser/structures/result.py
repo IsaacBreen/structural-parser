@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Generic
 from typing import TypeVar
 
+from structural_parser.structures.string import String
 from structural_parser.utils.nothing import Nothing
 
 T = TypeVar("T")
@@ -12,7 +13,7 @@ T = TypeVar("T")
 @dataclass()
 class Result(Generic[T]):
     value: T
-    leftover: str
+    leftover: str | String
 
     def replace(self, value: T = Nothing, leftover: str = Nothing) -> Result[T]:
         return Result(

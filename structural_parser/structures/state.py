@@ -1,15 +1,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum
 from typing import Any
-from typing import Literal
-from typing import Optional
 
 from structural_parser.structures.dataclasses import field
 from structural_parser.structures.result import Result
 from structural_parser.utils.nothing import Nothing
-from structural_parser.utils.nothing import NothingType
 
 
 @dataclass(frozen=True)

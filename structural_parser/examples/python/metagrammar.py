@@ -2,12 +2,24 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from typing import Any
+from typing import Generator
 from typing import Literal
 from typing import Optional
 from typing import Union
 
+from structural_parser.behaviors.cast_string_as_dataclass import Combinator
+from structural_parser.behaviors.cast_string_as_dataclass import T
+from structural_parser.behaviors.cast_string_as_dataclass import Terminal
+from structural_parser.behaviors.cast_string_as_dataclass import U
+from structural_parser.behaviors.cast_string_as_dataclass import cast
+from structural_parser.behaviors.cast_string_as_dataclass import terminals
+from structural_parser.structures.config import Config
 from structural_parser.structures.dataclasses import field
 from structural_parser.structures.dataclasses import resolve_types
+from structural_parser.structures.result import Result
+from structural_parser.structures.state import State
+from structural_parser.structures.string import String
 from structural_parser.useful.separated_list import SepList
 
 '''
@@ -271,7 +283,8 @@ class Alts:
 
 @dataclass
 class MoreAlts:
-    alts: list[tuple[Literal["|"], Alts, NEWLINE]]
+    first_line: tuple[Literal["|"], Alts, NEWLINE]
+    rest: list[tuple[EVENDENT, Literal["|"], Alts, NEWLINE]]
 
 
 @dataclass
@@ -373,23 +386,108 @@ class Op:
     op: str = field(matcher=re.compile(r"[^\s\[\]{}]+"))
 
 
+@terminals.register
+class INDENT(Terminal):
+    def identify(value: Any, /) -> bool:
+        return value is __class__
+
+    def generate_casts(value: str, *tos: T, state: State = State(), config: Config = Config()) -> Generator[
+        Result[U], None, None]:
+        if not isinstance(value, String):
+            value = String(value)
+        assert isinstance(value, String)
+        # Split the string into the indentation and the leftover
+        num_spaces = len(re.match(r"[^\S\n\r]*", str(value)).group())
+        indent = value[:num_spaces]
+        leftover = value[num_spaces:]
+        # The number of spaces in the current line must be greater than the previous indent.
+        if len(value.indent_stack) > 0 and num_spaces > value.indent_stack[-1]:
+            # Push the new indent onto the stack
+            leftover = leftover.replace(indent_stack=(*leftover.indent_stack, num_spaces))
+            # Yield the new value
+            yield Result(value=str(indent), leftover=leftover)
+
+
+@terminals.register
+class DEDENT(Terminal):
+    def identify(value: Any, /) -> bool:
+        return value is __class__
+
+    def generate_casts(value: str, *tos: T, state: State = State(), config: Config = Config()) -> Generator[
+        Result[U], None, None]:
+        if not isinstance(value, String):
+            value = String(value)
+        assert isinstance(value, String)
+        # Split the string into the indentation and the leftover
+        num_spaces = len(re.match(r"[^\S\n\r]*", str(value)).group())
+        indent = value[:num_spaces]
+        leftover = value[num_spaces:]
+        # The number of spaces in the current line must be equal to the second-to-last indent.
+        if len(value.indent_stack) >= 2 and num_spaces == value.indent_stack[-2]:
+            # Pop the indent stack
+            leftover = leftover.replace(indent_stack=value.indent_stack[:-1])
+            # Yield the new value
+            yield Result(value=str(indent), leftover=leftover)
+
+
+@terminals.register
+class EVENDENT(Terminal):
+    def identify(value: Any, /) -> bool:
+        return value is __class__
+
+    def generate_casts(value: str, *tos: T, state: State = State(), config: Config = Config()) -> Generator[
+        Result[U], None, None]:
+        if not isinstance(value, String):
+            value = String(value)
+        assert isinstance(value, String)
+        # Split the string into the newline/indent and the leftover
+        num_spaces = len(re.match(r"[^\S\n\r]*", str(value)).group())
+        indent = value[:num_spaces]
+        leftover = value[num_spaces:]
+        # The number of spaces in the current line must be equal to the last indent.
+        if len(value.indent_stack) >= 1 and num_spaces == value.indent_stack[-1]:
+            # Yield the new value
+            yield Result(value=str(indent), leftover=leftover)
+
+
 @dataclass
 class NEWLINE:
-    newline: Literal["\n"]
+    value: Literal["\n"]
 
 
-@dataclass
-class INDENT:
-    indent: Literal[""]
-
-
-@dataclass
-class DEDENT:
-    dedent: Literal[""]
-
-
-resolve_types(DEDENT, INDENT, NEWLINE, Op, Number, StringLeaf, NameLeaf, TargetAtom, TargetAtoms, Annotation, Action, Atom, Item, Lookahead, ForcedAtom, NamedItem, Alt, MoreAlts, Alts, Rhs, MemoFlag, RuleName, Rule, RuleList, MetaTuple, MetaList, Grammar, globalns=globals(), localns=locals())
+resolve_types(
+    NEWLINE,
+    Op,
+    Number,
+    StringLeaf,
+    NameLeaf,
+    TargetAtom,
+    TargetAtoms,
+    Annotation,
+    Action,
+    Atom,
+    Item,
+    Lookahead,
+    ForcedAtom,
+    NamedItem,
+    Alt,
+    MoreAlts,
+    Alts,
+    Rhs,
+    MemoFlag,
+    RuleName,
+    Rule,
+    RuleList,
+    MetaTuple,
+    MetaList,
+    Grammar,
+    globalns=globals(),
+    localns=locals()
+)
 # resolve_types(Grammar, globalns=globals(), localns=locals())
 
-
-from structural_parser.behaviors.cast_string_as_dataclass import cast
+cast(tuple[Number], String("123"))
+cast(tuple[Number, NEWLINE, INDENT, Number, NEWLINE, DEDENT, Number], "123\n   123\n123")
+cast(Grammar, "rulename: abc\n")
+cast(Grammar, "rulename: ab | cd\n")
+cast(Grammar, "rulename: ab | cd\n |  ef\n | gh\n")

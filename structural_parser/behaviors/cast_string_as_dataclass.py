@@ -251,11 +251,12 @@ class CombinatorRegistry:
 
     methods: list[Type[Combinator]] = field(default_factory=list)
 
-    def register(self, combinator: Combinator):
+    def register(self, combinator: Combinator) -> Combinator:
         """
         Register a combinator.
         """
         self.methods.append(combinator)
+        return combinator
 
     def get(self, combinator: Type[Combinator]) -> Type[Combinator]:
         """
@@ -314,11 +315,12 @@ class TerminalRegistry:
         """
         return any(method.identify(terminal) for method in self.methods)
 
-    def register(self, terminal: Terminal):
+    def register(self, terminal: Terminal) -> Terminal:
         """
         Register a terminal.
         """
         self.methods.append(terminal)
+        return terminal
 
 
 combinators = CombinatorRegistry()
@@ -338,9 +340,9 @@ class LiteralLiteral(Terminal):
         # Get the literal type's value
         literal = typing.get_args(to)[0]
         # Yield the result if the value starts with the literal
-        if value.startswith(str(literal)):
+        if value.startswith(literal):
             yield Result(
-                value=literal, leftover=value[len(str(literal)):]
+                value=literal, leftover=value[len(literal):]
             )
 
 
@@ -358,7 +360,8 @@ class RegexLiteral(Terminal):
         match = to.match(value)
         if match:
             yield Result(
-                value=match.group(0), leftover=value[match.end():]
+                value=value[match.start() : match.end()],
+                leftover=value[match.end() :],
             )
 
 

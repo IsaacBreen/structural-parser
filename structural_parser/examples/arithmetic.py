@@ -5,6 +5,8 @@ from dataclasses import dataclass
 from typing import Literal
 
 from structural_parser.structures.dataclasses import field
+from structural_parser.useful.token import Token
+from structural_parser.useful.token import token
 
 
 @dataclass
@@ -15,14 +17,14 @@ class ArithmeticExpression:
 @dataclass
 class Sum:
     left: Term | Factor
-    operator: Literal["+", "-"]
+    operator: Token[Literal["+", "-"]]
     right: Term | Factor | Sum
 
 
 @dataclass
 class Term:
     left: Factor
-    operator: Literal["*", "/"]
+    operator: Token[Literal["*", "/"]]
     right: Term | Factor
 
 
@@ -33,11 +35,11 @@ class Factor:
 
 @dataclass
 class NestedExpression:
-    lbr: Literal["("] = field(repr=False)
+    lbr: Token[Literal["("]]
     expression: ArithmeticExpression = field()
-    rbr: Literal[")"] = field(repr=False)
+    rbr: Token[Literal[")"]]
 
 
 @dataclass
 class Number:
-    value: int = field(matcher=re.compile(r"\d+(?!\d)"), converter=int)
+    value: Token[int] = token(matcher=re.compile(r"[1-9]\d*(?!\d)"), converter=int)

@@ -7,7 +7,10 @@ from typing import Optional
 from typing import Union
 
 from structural_parser.structures.dataclasses import field
+from structural_parser.structures.dataclasses import resolve_types
 from structural_parser.useful.separated_list import SepList
+from structural_parser.useful.token import Token
+from structural_parser.useful.token import token
 
 
 @dataclass
@@ -17,23 +20,23 @@ class Json:
 
 @dataclass
 class JsonObject:
-    lbr: Literal["{"] = field(repr=False)
-    members: Optional[SepList[JsonMember, Literal[","]]] = field()
-    rbr: Literal["}"] = field(repr=False)
+    lbr: Token[Literal["{"]] = field(repr=False)
+    members: Optional[SepList[JsonMember, Token[Literal[","]]]] = field()
+    rbr: Token[Literal["}"]] = field(repr=False)
 
 
 @dataclass
 class JsonMember:
     key: JsonString = field()
-    colon: Literal[":"] = field(repr=False)
+    colon: Token[Literal[":"]] = field(repr=False)
     value: JsonValue = field()
 
 
 @dataclass
 class JsonArray:
-    lbr: Literal["["] = field(repr=False)
-    elements: Optional[SepList[JsonValue, Literal[","]]] = field()
-    rbr: Literal["]"] = field(repr=False)
+    lbr: Token[Literal["["]] = field(repr=False)
+    elements: Optional[SepList[JsonValue, Token[Literal[","]]]] = field()
+    rbr: Token[Literal["]"]] = field(repr=False)
 
 
 @dataclass
@@ -43,19 +46,21 @@ class JsonValue:
 
 @dataclass
 class JsonString:
-    value_with_quotes: str = field(matcher=re.compile(r'"[^"]*"'))
+    value_with_quotes: str = token(matcher=re.compile(r'"[^"]*"'))
 
 
 @dataclass
 class JsonNumber:
-    value: int = field(matcher=re.compile(r"\d+(?!\d)"), converter=int)
+    value: Token[int] = token(matcher=re.compile(r"[1-9]\d*(?!\d)"), converter=int)
 
 
 @dataclass
 class JsonBoolean:
-    value: Literal["true", "false"]
+    value: Token[Literal["true"]] | Token[Literal["false"]]
 
 
 @dataclass
 class JsonNull:
-    value: Literal["null"]
+    value: Token[Literal["null"]]
+
+resolve_types(JsonNull, JsonBoolean, JsonNumber, JsonString, JsonValue, JsonArray, JsonMember, JsonObject, Json, globalns=globals(), localns=locals())
