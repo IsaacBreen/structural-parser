@@ -7,10 +7,8 @@ from dataclasses import Field
 from dataclasses import dataclass
 from dataclasses import field
 from dataclasses import is_dataclass
-from functools import partial
 from types import NoneType
 from typing import Any
-from typing import Callable
 from typing import Generator
 from typing import List
 from typing import Literal
@@ -35,6 +33,7 @@ from structural_parser.structures.dataclasses import get_combinator
 from structural_parser.structures.result import Result
 from structural_parser.structures.state import ParseArgs
 from structural_parser.structures.state import State
+from structural_parser.utils.lru_cache_generator import lru_cache_generator
 
 T = TypeVar("T")
 U = TypeVar("U")
@@ -50,6 +49,7 @@ class DataclassProtocol(Protocol):
     __dataclass_fields__: dict[str, Field]
 
 
+# @lru_cache_generator(maxsize=1024, keyfn=lambda value, to, *, state, config: (value, to, state))
 def structural_string_cast_generator(
     value: Any, to: T, *, state: State, config: Config
 ) -> Generator[Result[T], None, None]:
@@ -243,7 +243,7 @@ class Terminal(Protocol):
         """
 
 
-@dataclass
+@dataclass(frozen=True)
 class CombinatorRegistry:
     """
     A registry of combinators.
@@ -292,7 +292,7 @@ class CombinatorRegistry:
         raise ValueError(f"Unsupported combinator: {combinator}")
 
 
-@dataclass
+@dataclass(frozen=True)
 class TerminalRegistry:
     """
     A registry of terminal.
@@ -356,8 +356,8 @@ class RegexLiteral(Terminal):
         match = to.match(str(value))
         if match:
             yield Result(
-                value=str(value[match.start() : match.end()]),
-                leftover=value[match.end() :],
+                value=str(value[match.start(): match.end()]),
+                leftover=value[match.end():],
             )
 
 

@@ -32,7 +32,7 @@ def execute_test_case(test_case: TestCase[T]):
 
 
 def test_recursive_b_ba_baa_etc():
-    @dataclass
+    @dataclass(frozen=True)
     class X:
         x: tuple[X, Literal["a"]] | Literal["b"]
 
@@ -54,7 +54,7 @@ def test_recursive_b_ba_baa_etc():
 
 
 def test_recursive_c_ca_cb_caa_cab_cba_cbb_etc():
-    @dataclass
+    @dataclass(frozen=True)
     class X:
         x: tuple[X, Literal["a"]] | tuple[X, Literal["b"]] | Literal["c"]
 
@@ -72,15 +72,15 @@ def test_recursive_c_ca_cb_caa_cab_cba_cbb_etc():
     execute_test_case(TestCase(cls=X, string="caaa", expected=X(x=(X(x=(X(x=(X(x="c"), "a")), "a")), "a"))))
 
 def test_recursive_c_ca_cb_caa_cab_cba_cbb_etc_with_forward_refs():
-    @dataclass
+    @dataclass(frozen=True)
     class X:
         x: tuple[Y, Literal["a"]] | tuple[Y, Literal["b"]] | Literal["c"]
 
-    @dataclass
+    @dataclass(frozen=True)
     class Y:
         x: Z
 
-    @dataclass
+    @dataclass(frozen=True)
     class Z:
         x: X
 
@@ -98,7 +98,7 @@ def test_recursive_c_ca_cb_caa_cab_cba_cbb_etc_with_forward_refs():
     )
 
 def test_abd_cd():
-    @dataclass
+    @dataclass(frozen=True)
     class X:
         x: tuple[tuple[Literal["a"], Literal["b"]] | Literal["c"], Literal["d"]]
 
@@ -107,7 +107,7 @@ def test_abd_cd():
 
 
 def test_recursive_nested_choice():
-    @dataclass
+    @dataclass(frozen=True)
     class X:
         x: tuple[X | Literal["a"], Literal["b"]] | Literal["c"]
 
@@ -125,7 +125,7 @@ def test_recursive_nested_choice():
 
 
 def test_recursive_double():
-    @dataclass
+    @dataclass(frozen=True)
     class X:
         x: tuple[X, X, Literal["a"]] | Literal["b"]
     #
@@ -143,15 +143,15 @@ def test_recursive_double():
 
 
 def test_recursive_with_absorbing_state():
-    @dataclass
+    @dataclass(frozen=True)
     class X:
         x: tuple[Y, Literal["a"]] | Literal["b"]
 
-    @dataclass
+    @dataclass(frozen=True)
     class Y:
         x: tuple[X, Literal["c"]] | tuple[Z, Literal["d"]] | Literal["e"]
 
-    @dataclass
+    @dataclass(frozen=True)
     class Z:
         x: tuple[Z, Literal["f"]] | Literal["g"]
 

@@ -1,23 +1,29 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Any
 
-from structural_parser.structures.dataclasses import field
+from immutabledict import immutabledict
+
+from attrs import define, field
 from structural_parser.structures.result import Result
 from structural_parser.utils.nothing import Nothing
 
 
-@dataclass(frozen=True)
+
+@define(frozen=True)
 class ParseArgs:
     value: Any
     tos: Any
 
 
-@dataclass(frozen=True)
+@define(frozen=True)
 class State:
     skip: tuple[ParseArgs, ...] = field(default=())
-    left_inject: dict[ParseArgs, Result] = field(default_factory=dict)
+    left_inject: immutabledict[ParseArgs, Result] = field(factory=immutabledict, converter=immutabledict)
+
+    def __post_init__(self):
+        hash(self.skip)
+        hash(self.left_inject)
 
     def replace(
         self,

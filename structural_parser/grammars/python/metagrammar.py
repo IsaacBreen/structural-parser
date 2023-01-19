@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from functools import partial
 from typing import Any
 from typing import Generator
 from typing import Literal
@@ -36,53 +37,53 @@ number[JsonNumber]: NUMBER { JsonNumber(number.string) }
 '''
 
 
-@dataclass
+@dataclass(frozen=True)
 class Json:
     value: Union[JsonObject, JsonArray]
 
 
-@dataclass
+@dataclass(frozen=True)
 class JsonObject:
     lbr: Token[Literal["{"]] = field(repr=False)
     members: Optional[SepList[JsonMember, Token[Literal[","]]]] = field()
     rbr: Token[Literal["}"]] = field(repr=False)
 
 
-@dataclass
+@dataclass(frozen=True)
 class JsonMember:
     key: JsonString = field()
     colon: Token[Literal[":"]] = field(repr=False)
     value: JsonValue = field()
 
 
-@dataclass
+@dataclass(frozen=True)
 class JsonArray:
     lbr: Token[Literal["["]] = field(repr=False)
     elements: Optional[SepList[JsonValue, Token[Literal[","]]]] = field()
     rbr: Token[Literal["]"]] = field(repr=False)
 
 
-@dataclass
+@dataclass(frozen=True)
 class JsonValue:
     value: Union[JsonObject, JsonArray, JsonString, JsonNumber, JsonBoolean, JsonNull]
 
 
-@dataclass
+@dataclass(frozen=True)
 class JsonString:
     value_with_quotes: str = field(matcher=re.compile(r'"[^"]*"'))
 
 
-@dataclass
+@dataclass(frozen=True)
 class JsonNumber:
     value: int = field(matcher=re.compile(r"\d+(?!\d)"), converter=int)
 
 
-@dataclass
+@dataclass(frozen=True)
 class JsonBoolean:
-    value: Literal["true", "false"]
+    value: Token[Literal["true", "false"]]
 
 
-@dataclass
+@dataclass(frozen=True)
 class JsonNull:
     value: Token[Literal["null"]]
 
@@ -222,18 +223,19 @@ target_atom[str]:
 '''
 
 
-@dataclass
+@dataclass(frozen=True)
 class Grammar:
+    leading_newlines: Optional[NEWLINE]
     rules: RuleList
     metas: MetaList
 
 
-@dataclass
+@dataclass(frozen=True)
 class MetaList:
-    metas: list[MetaTuple]
+    metas: tuple[MetaTuple, ...]
 
 
-@dataclass
+@dataclass(frozen=True)
 class MetaTuple:
     ampersand: Token[Literal["@"]]
     name: NameLeaf
@@ -241,12 +243,12 @@ class MetaTuple:
     newline: NEWLINE
 
 
-@dataclass
+@dataclass(frozen=True)
 class RuleList:
-    rules: list[Rule]
+    rules: tuple[Rule, ...]
 
 
-@dataclass
+@dataclass(frozen=True)
 class Rule:
     name: RuleName
     memoflag: Optional[MemoFlag]
@@ -254,20 +256,20 @@ class Rule:
     rhs: Rhs
 
 
-@dataclass
+@dataclass(frozen=True)
 class RuleName:
     name: NameLeaf
     annotation: Optional[Annotation]
 
 
-@dataclass
+@dataclass(frozen=True)
 class MemoFlag:
     lbr: Token[Literal["("]]
     memo: Token[Literal["memo"]]
     rbr: Token[Literal[")"]]
 
 
-@dataclass
+@dataclass(frozen=True)
 class Rhs:
     alts: Optional[Alts]
     newline: NEWLINE
@@ -277,40 +279,40 @@ class Rhs:
         return self.alts is not None or self.more_alts is not None
 
 
-@dataclass
+@dataclass(frozen=True)
 class Alts:
     alts: SepList[Alt, Token[Literal["|"]]]
 
 
-@dataclass
+@dataclass(frozen=True)
 class MoreAlts:
     first_line: tuple[Token[Literal["|"]], Alts, NEWLINE]
-    rest: list[tuple[DENT, Token[Literal["|"]], Alts, NEWLINE]]
+    rest: tuple[tuple[DENT, Token[Literal["|"]], Alts, NEWLINE], ...]
 
 
-@dataclass
+@dataclass(frozen=True)
 class Alt:
-    items: tuple[NamedItem, list[NamedItem]]
+    items: tuple[NamedItem, tuple[NamedItem, ...]]
     peso: Optional[Token[Literal["$"]]]
     action: Optional[Action]
 
 
-@dataclass
+@dataclass(frozen=True)
 class NamedItem:
     value: tuple[Optional[tuple[NameLeaf, Optional[Annotation], Token[Literal["="]]]], Item] | ForcedAtom | Lookahead
 
 
-@dataclass
+@dataclass(frozen=True)
 class ForcedAtom:
     forced: tuple[Token[Literal["&"]], Token[Literal["&"]], Atom]
 
 
-@dataclass
+@dataclass(frozen=True)
 class Lookahead:
-    lookahead: tuple[Literal["&", "!"], Atom] | tuple[Token[Literal["~"]]]
+    lookahead: tuple[Token[Literal["&", "!"]], Atom] | tuple[Token[Literal["~"]]]
 
 
-@dataclass
+@dataclass(frozen=True)
 class Item:
     value: Union[
         tuple[Token[Literal["["]], Alts, Token[Literal["]"]]],
@@ -322,10 +324,10 @@ class Item:
     ]
 
 
-@dataclass
+@dataclass(frozen=True)
 class Atom:
     value: Union[
-        tuple[Token[Literal["("]], Alts, Token[Literal[")"]]],
+        tuple[Token[Literal["("]], SepList[Alts, tuple[Optional[NEWLINE], Token[Literal["|"]], Optional[NEWLINE]]], Token[Literal[")"]]],
         NameLeaf,
         StringLeaf,
     ]
@@ -333,26 +335,26 @@ class Atom:
 
 # Mini-grammar for the actions and annotations
 
-@dataclass
+@dataclass(frozen=True)
 class Action:
     lbr: Token[Literal["{"]]
     target_atoms: TargetAtoms
     rbr: Token[Literal["}"]]
 
 
-@dataclass
+@dataclass(frozen=True)
 class Annotation:
     lbr: Token[Literal["["]]
     target_atoms: TargetAtoms
     rbr: Token[Literal["]"]]
 
 
-@dataclass
+@dataclass(frozen=True)
 class TargetAtoms:
     atoms: SepList[TargetAtom, Token[Literal[" "]]]
 
 
-@dataclass
+@dataclass(frozen=True)
 class TargetAtom:
     value: Union[
         tuple[Token[Literal["{"]], Optional[TargetAtoms], Token[Literal["}"]]],
@@ -367,22 +369,22 @@ class TargetAtom:
     ]
 
 
-@dataclass
+@dataclass(frozen=True)
 class NameLeaf:
     name: str = token(matcher=re.compile(r"[a-zA-Z_][a-zA-Z0-9_]*"))
 
 
-@dataclass
+@dataclass(frozen=True)
 class StringLeaf:
-    string: str = token(matcher=re.compile(r'"[^"]*"'))
+    string: str = token(matcher=re.compile(r"'[^']*'|\"[^\"]*\""))
 
 
-@dataclass
+@dataclass(frozen=True)
 class Number:
     number: int = token(matcher=re.compile(r"[1-9][0-9]*"), converter=int)
 
 
-@dataclass
+@dataclass(frozen=True)
 class Op:
     op: str = token(matcher=re.compile(r"[^\s\[\]{}]+"))
 
@@ -451,7 +453,7 @@ class DENT(Terminal):
             yield Result(value=str(indent), leftover=leftover)
 
 
-@dataclass
+@dataclass(frozen=True)
 class NEWLINE:
     """
     Matches blank lines and comments.
@@ -494,6 +496,8 @@ cast(tuple[Number, NEWLINE, INDENT, Number, NEWLINE, DEDENT, Number], "123\n   1
 cast(Grammar, "rulename: abc\n")
 cast(Grammar, "rulename: ab | cd\n")
 cast(Grammar, "rulename: ab | cd\n |  ef\n | gh\n")
+cast(Grammar, "x:z\n |y\n")
+cast(Grammar, "rulename:\n | cd\n |  ef\n | gh\n")
 
 python_grammar = open("python.gram", "r").read()
 cast(Grammar, python_grammar)

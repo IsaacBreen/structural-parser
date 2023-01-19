@@ -13,53 +13,53 @@ from structural_parser.useful.token import Token
 from structural_parser.useful.token import token
 
 
-@dataclass
+@dataclass(frozen=True)
 class Json:
     value: Union[JsonObject, JsonArray]
 
 
-@dataclass
+@dataclass(frozen=True)
 class JsonObject:
     lbr: Token[Literal["{"]] = field(repr=False)
     members: Optional[SepList[JsonMember, Token[Literal[","]]]] = field()
     rbr: Token[Literal["}"]] = field(repr=False)
 
 
-@dataclass
+@dataclass(frozen=True)
 class JsonMember:
     key: JsonString = field()
     colon: Token[Literal[":"]] = field(repr=False)
     value: JsonValue = field()
 
 
-@dataclass
+@dataclass(frozen=True)
 class JsonArray:
     lbr: Token[Literal["["]] = field(repr=False)
     elements: Optional[SepList[JsonValue, Token[Literal[","]]]] = field()
     rbr: Token[Literal["]"]] = field(repr=False)
 
 
-@dataclass
+@dataclass(frozen=True)
 class JsonValue:
     value: Union[JsonObject, JsonArray, JsonString, JsonNumber, JsonBoolean, JsonNull]
 
 
-@dataclass
+@dataclass(frozen=True)
 class JsonString:
     value_with_quotes: str = token(matcher=re.compile(r'"[^"]*"'))
 
 
-@dataclass
+@dataclass(frozen=True)
 class JsonNumber:
     value: Token[int] = token(matcher=re.compile(r"[1-9]\d*(?!\d)"), converter=int)
 
 
-@dataclass
+@dataclass(frozen=True)
 class JsonBoolean:
     value: Token[Literal["true"]] | Token[Literal["false"]]
 
 
-@dataclass
+@dataclass(frozen=True)
 class JsonNull:
     value: Token[Literal["null"]]
 

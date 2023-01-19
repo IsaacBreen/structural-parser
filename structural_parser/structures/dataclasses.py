@@ -1,5 +1,6 @@
 import dataclasses
 from copy import copy
+from functools import lru_cache
 from functools import partial
 from typing import Any
 from typing import Type
@@ -9,6 +10,7 @@ from typing import get_origin
 from typing import get_type_hints
 
 from delegatefn import delegate
+from immutabledict import immutabledict
 from typing_inspect import get_parameters
 from typing_inspect import is_generic_type
 from typing_inspect import is_typevar

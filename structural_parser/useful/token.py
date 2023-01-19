@@ -16,7 +16,7 @@ T = TypeVar("T")
 
 
 
-@dataclass
+@dataclass(frozen=True)
 class Token(Generic[T]):
     leading_space: str = field(matcher=re.compile(r"[^\S\n\r]*"), repr=False)
     value: T
@@ -25,7 +25,7 @@ class Token(Generic[T]):
 
 @delegate(field)
 def token(**kwargs) -> Field:
-    @dataclass
+    @dataclass(frozen=True)
     class Token(Generic[T]):
         leading_space: str = field(matcher=re.compile(r"[^\S\n\r]*"), repr=False)
         value: T = field(**kwargs)

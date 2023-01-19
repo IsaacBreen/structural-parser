@@ -18,17 +18,21 @@ def sep_list(
     **kwargs,
 ) -> Field:
     return field(
-        matcher=tuple[value, list[tuple[sep, value]]],
+        matcher=tuple[value, tuple[tuple[sep, value]], ...],
         converter=lambda x: (x[0], *(y[1] for y in x[1])),
         **kwargs,
     )
 
 
-@dataclass
+@dataclass(frozen=True)
 class SepList(Generic[T, Sep]):
     first: T
-    rest: list[tuple[Sep, T]]
+    rest: tuple[tuple[Sep, T], ...]
 
     @property
     def values(self) -> list[T]:
         return [self.first, *(y[1] for y in self.rest)]
+
+    def __post_init__(self):
+        if not isinstance(self.rest, tuple):
+            raise TypeError("rest must be a tuple")
