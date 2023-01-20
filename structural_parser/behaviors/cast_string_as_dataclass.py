@@ -78,6 +78,7 @@ def structural_string_cast_generator(
         for result in combinator.generate_casts(value, *combinator.get_args(to), state=state, config=config, session=session):
             for initialised_value in combinator.init(to, result.value):
                 yield result.replace(value=initialised_value)
+                session.register_partial_match(leftover=result.leftover, expected=to)
     else:
         # If no custom cast function is registered, raise an error
         raise TypeError(f"No cast function registered for type {to!r}")
@@ -106,19 +107,19 @@ def cast(to: T, value: str, *, state: State = State(), config: Config = Config()
     # If no result is yielded, raise an error.
 
     error = ValueError(f"Could not cast {textwrap.shorten(str(value), width=50, placeholder='...')!r} to {textwrap.shorten(str(to), width=50, placeholder='...')!r}")
-    if session.longest_mismatch is not None:
+    if session.longest_partial_match is not None:
         max_chars_before = 25
         max_chars_after = 50
-        leftover = session.longest_mismatch.leftover
+        leftover = session.longest_partial_match.leftover
         pos = len(value) - len(leftover)
-        mismatch_region_start = max(0, pos - max_chars_before)
-        mismatch_region_end = min(len(value), pos + max_chars_after)
-        mismatch_region = textwrap.shorten(value[mismatch_region_start:mismatch_region_end], width=max_chars_before + max_chars_after + 3, placeholder='...')
+        partial_match_region_start = max(0, pos - max_chars_before)
+        partial_match_region_end = min(len(value), pos + max_chars_after)
+        partial_match_region = textwrap.shorten(value[partial_match_region_start:partial_match_region_end], width=max_chars_before + max_chars_after + 3, placeholder='...')
         # Green text for the before part, red text for the after part.
-        mismatch_pos_in_region = pos - mismatch_region_start
-        mismatch_region = f"\033[32m{mismatch_region[:mismatch_pos_in_region]}\033[31m{mismatch_region[mismatch_pos_in_region:]}\033[0m"
-        error.add_note(f"Longest mismatch at position {pos}: {mismatch_region}")
-        error.add_note(f"Expected one of: {', '.join(textwrap.shorten(str(expected), width=20, placeholder='...') for expected in session.longest_mismatch.expected)}")
+        partial_match_pos_in_region = pos - partial_match_region_start
+        partial_match_region = f"\033[32m{partial_match_region[:partial_match_pos_in_region]}\033[31m{partial_match_region[partial_match_pos_in_region:]}\033[0m"
+        error.add_note(f"Longest partial match at position {pos}: {partial_match_region}")
+        error.add_note(f"Expected one of: {', '.join(textwrap.shorten(str(expected), width=20, placeholder='...') for expected in session.longest_partial_match.expected)}")
     raise error
 
 
@@ -376,9 +377,6 @@ class LiteralLiteral(Terminal):
                 value=str(value[: len(literal)]),
                 leftover=value[len(literal):],
             )
-        else:
-            # Register a mismatch
-            session.register_mismatch(leftover=value, expected=to)
 
 
 @terminals.register
@@ -401,9 +399,6 @@ class RegexLiteral(Terminal):
                 yield Result(
                     value=str(value[start:end]), leftover=value[end:],
                 )
-            else:
-                # Register a mismatch
-                session.register_mismatch(leftover=value, expected=to)
         else:
             assert isinstance(value, str)
             match = to.match(value)
@@ -412,10 +407,6 @@ class RegexLiteral(Terminal):
                 yield Result(
                     value=str(value[start:end]), leftover=value[end:],
                 )
-            else:
-                # Register a mismatch
-                session.register_mismatch(leftover=value, expected=to)
-
 
 
 @combinators.register
