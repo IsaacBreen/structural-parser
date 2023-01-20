@@ -75,7 +75,7 @@ def structural_string_cast_generator(
             yield from terminals.get(to).generate_casts(value, to, state=state, config=config, session=session)
     elif to in combinators:
         combinator: Type[Combinator] = combinators.get(to)
-        for result in combinator.generate_casts(value, *combinator.get_args(to), state=state, config=config, session=session):
+        for result in combinator.generate_casts(value, *combinators.get_args(to), state=state, config=config, session=session):
             for initialised_value in combinator.init(to, result.value):
                 yield result.replace(value=initialised_value)
     else:
@@ -299,20 +299,14 @@ class CombinatorRegistry:
         """
         Get the arguments of a combinator.
         """
-        for method in self.methods:
-            if method.identify(combinator):
-                return method.get_args(combinator)
-        raise ValueError(f"Unsupported combinator: {combinator}")
+        return self.get(combinator).get_args(combinator)
 
     @cached(cache={}, key=lambda self, *args: args)
     def evolve_type(self, combinator: Combinator, *new_args: Combinator) -> Combinator:
         """
         Evolve a combinator with new arguments.
         """
-        for method in self.methods:
-            if method.identify(combinator):
-                return method.evolve_type(combinator, *new_args)
-        raise ValueError(f"Unsupported combinator: {combinator}")
+        return self.get(combinator).evolve_type(combinator, *new_args)
 
     def register(self, combinator: Combinator) -> Combinator:
         """
@@ -320,10 +314,10 @@ class CombinatorRegistry:
         """
         self.methods.append(combinator)
         # Reset the caches
-        self.get.cache_clear()
-        self.__contains__.cache_clear()
-        self.get_args.cache_clear()
-        self.evolve_type.cache_clear()
+        # self.get.cache_clear()
+        # self.__contains__.cache_clear()
+        # self.get_args.cache_clear()
+        # self.evolve_type.cache_clear()
         return combinator
 
 
