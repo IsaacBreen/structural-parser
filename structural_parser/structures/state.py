@@ -30,12 +30,3 @@ class State:
             skip=skip if skip is not Nothing else self.skip,
             left_inject=left_inject if left_inject is not Nothing else self.left_inject,
         )
-        # new_self = copy(self)
-        # if skip is not Nothing:
-        #     new_self.skip = skip
-        # if left_inject is not Nothing:
-        #     new_self.left_inject = left_inject
-        # return new_self
-        #
-        #
-        #

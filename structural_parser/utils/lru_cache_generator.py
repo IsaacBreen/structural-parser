@@ -4,22 +4,53 @@ This module provides a decorator for caching the results of a generator. It is a
 
 import functools
 import logging
+from abc import abstractmethod
 from collections import deque
+from dataclasses import dataclass
+from dataclasses import field
+from types import TracebackType
 from typing import *
 
-from attrs import field
 from tinyparse.utils.class_constructs import define
 
+_T_co = TypeVar("_T_co", covariant=True)
+_T_contra = TypeVar("_T_contra", contravariant=True)
 T = TypeVar("T")
+U = TypeVar("U")
+V = TypeVar("V")
+P = ParamSpec("P")
 
 logger = logging.getLogger(__name__)
 
 
-@define
-class CachedGenerator:
-    generator: Generator[T, None, None] = field()
-    yielded: list[T] = field(factory=list)
+@dataclass(frozen=False)
+class CachedGenerator(Generator[T, U, V]):
+    generator: Generator[T, U, V] = field()
+    yielded: list[T] = field(default_factory=list)
     _stopped: bool = field(default=False)
+
+    def send(self, __value: _T_contra) -> _T_co:
+        raise NotImplementedError
+
+    @overload
+    @abstractmethod
+    def throw(
+        self, __typ: Type[BaseException], __val: BaseException | object = ..., __tb: TracebackType | None = ...
+    ) -> _T_co:
+        raise NotImplementedError
+
+    @overload
+    @abstractmethod
+    def throw(self, __typ: BaseException, __val: None = ..., __tb: TracebackType | None = ...) -> _T_co:
+        raise NotImplementedError
+
+    def throw(
+        self,
+        __typ: Type[BaseException],
+        __val: BaseException | object = ...,
+        __tb: TracebackType | None = ...
+    ) -> _T_co:
+        raise NotImplementedError
 
     def __iter__(self) -> Iterator[T]:
         i = 0
@@ -45,7 +76,7 @@ def lru_cache_generator(
     condition: Callable[[T], bool] = lambda *args, **kwargs: True,
     # A function that determines the key to use for caching the results.
     keyfn: Callable = lambda *args, **kwargs: (args, tuple(sorted(kwargs.items()))),
-) -> Callable[[Callable[[T], Iterable[T]]], Callable[[T], Iterable[T]]]:
+) -> Callable[[Callable[P, Generator[T, None, None]]], Callable[P, CachedGenerator[T]]]:
     """
     Cache the results of a generator.
 
@@ -60,13 +91,9 @@ def lru_cache_generator(
         A decorator that caches the results of a generator.
     """
 
-    def decorator(func: Callable[[T], Iterable[T]]) -> Callable[[T], Iterable[T]]:
+    def decorator(func: Callable[P, Generator[T, None, None]]) -> Callable[P, CachedGenerator[T]]:
         cache = {}
         keys = deque()
-
-        @functools.wraps(func)
-        def hit_dummy(*args, **kwargs):
-            pass
 
         @functools.wraps(func)
         def wrapper(*args, **kwargs):

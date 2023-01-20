@@ -47,8 +47,8 @@ class String(UserString):
                 raise ValueError("Start cannot be negative.")
             if item.stop is not None and item.stop < 0:
                 raise ValueError("Stop cannot be negative.")
-            start = self.index + (item.start or 0)
-            stop = self.index + (item.stop or len(self.actual_string))
+            start = self.index + (item.start if item.start is not None else 0)
+            stop = self.index + (item.stop if item.stop is not None else len(self.actual_string))
             if self.stop is not None:
                 stop = min(stop, self.stop)
             return self.replace(
@@ -77,3 +77,9 @@ class String(UserString):
 
     def startswith(self, prefix: str | tuple[str, ...], start: int | None = ..., end: int | None = ...) -> bool:
         return self.actual_string.startswith(prefix, self.index, self.stop)
+
+    def __eq__(self, other: object) -> bool:
+        if isinstance(other, str):
+            return self.actual_string[self.index: self.stop] == other
+        else:
+            return super().__eq__(other)

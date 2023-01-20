@@ -8,6 +8,7 @@ from typing import Union
 
 from structural_parser.structures.dataclasses import field
 from structural_parser.structures.dataclasses import resolve_types
+from structural_parser.useful import end_of_string
 from structural_parser.useful.separated_list import SepList
 from structural_parser.useful.token import Token
 from structural_parser.useful.token import token

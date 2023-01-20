@@ -16,7 +16,7 @@ T = TypeVar("T")
 @dataclass(frozen=True)
 class Token(Generic[T]):
     leading_space: str = field(matcher=re.compile(r"[^\S\n\r]*"), repr=False)
-    value: T
+    value: T = field()
     # trailing_space: str = field(matcher=re.compile(r"[^\S\n\r]*"), repr=False)
 
 

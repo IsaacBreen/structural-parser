@@ -1,3 +1,8 @@
+import pathlib
+
+import numpy as np
+import pytest
+
 from structural_parser.behaviors.cast_dataclass_as_string import cast_dataclass_instance_as_string
 from structural_parser.behaviors.cast_string_as_dataclass import cast
 from structural_parser.behaviors.utils.generate_random import generate_random_node
@@ -11,30 +16,53 @@ from structural_parser.grammars.json import JsonString
 from structural_parser.grammars.json import JsonValue
 
 
+@pytest.mark.parametrize("Start, string", [
+    (JsonNull, "null"),
+    (JsonNumber, "123"),
+    (JsonString, '"abc"'),
+    (JsonBoolean, "true"),
+    (JsonValue, '"abc"'),
+    (JsonValue, "123"),
+    (JsonValue, "true"),
+    (JsonValue, "null"),
+    (JsonArray, "[]"),
+    (JsonArray, "[123]"),
+    (JsonArray, "[123, 456]"),
+    (JsonArray, '[123, "abc", true, null]'),
+    (JsonObject, "{ }"),
+    (JsonObject, '{"a": 123}'),
+    (JsonObject, '{"a": 123 , "b" : 456}'),
+    (Json, ' {"a":[123, 456]}'),
+    (Json, '{"a": [123,456], "b": {"c":789}}'),
+    (JsonNull, " null"),  # Leading space OK
+])
+def test_json(Start, string):
+    value = cast(Start, string)
+    assert cast_dataclass_instance_as_string(value) == string
 
-def test_json():
-    cast(JsonNull, "null")
-    cast(JsonNumber, "123")
-    cast(JsonString, '"abc"')
-    cast(JsonBoolean, "true")
-    cast(JsonValue, '"abc"')
-    cast(JsonValue, "123")
-    cast(JsonValue, "true")
-    cast(JsonValue, "null")
-    cast(JsonArray, "[]")
-    cast(JsonArray, "[123]")
-    cast(JsonArray, "[123, 456]")
-    cast(JsonArray, '[123, "abc", true, null]')
-    cast(JsonObject, "{ }")
-    cast(JsonObject, '{"a": 123}')
-    cast(JsonObject, '{"a": 123 , "b" : 456} ')
-    cast(Json, ' {"a":[123, 456]}')
-    cast(Json, '{"a": [123,456], "b": {"c":789}}')
+
+# Test failure cases
+@pytest.mark.parametrize("Start, string", [
+    (JsonNull, "null "),  # Trailing space
+    (JsonNull, "nul"),  # Missing l
+    (JsonNumber, "1.2.3"),  # Two decimal points
+    (JsonNumber, "1.2e3.4"),  # Decimal point in exponent
+    (JsonNumber, "01"),  # Leading zero
+])
+def test_json_failure(Start, string):
+    with pytest.raises(ValueError):
+        cast(Start, string)
+
+@pytest.mark.parametrize("rng_seed", [[rng_seed] for rng_seed in range(100)])
+def test_json_random(rng_seed):
+    rng = np.random.default_rng(rng_seed)
+    node = generate_random_node(Json, max_depth=20, rng=rng)
+    string = cast_dataclass_instance_as_string(node)
+    cast_node = cast(Json, string)
+    assert node == cast_node
 
 
-def test_json_random():
-    for _ in range(100):
-        node = generate_random_node(Json, max_depth=20)
-        string = cast_dataclass_instance_as_string(node)
-        cast_node = cast(Json, string)
-        assert node == cast_node
+def test_json_file():
+    with open(pathlib.Path(__file__).parent / "data" / "json" / "generated_500.json") as f:
+        string = f.read()
+    cast(Json, string)

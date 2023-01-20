@@ -3,7 +3,6 @@ import string
 from dataclasses import is_dataclass
 from types import NoneType
 from typing import Any
-from typing import Callable
 from typing import get_origin
 
 import numpy as np
@@ -18,25 +17,31 @@ from structural_parser.structures.dataclasses import METADATA_KEY
 from structural_parser.structures.dataclasses import fields
 
 default_generators = {
-    int  : lambda: np.random.randint(0, 100),
-    float: lambda: np.random.random() * 100,
-    str  : lambda: '"' + "".join(np.random.choice(list(string.ascii_letters), size=np.random.randint(0, 10))) + '"',
-    bool : lambda: np.random.choice([True, False]),
+    int  : lambda rng: rng.integers(0, 100),
+    float: lambda rng: rng.random() * 100,
+    str  : lambda rng: '"' + "".join(rng.choice(list(string.ascii_letters), size=rng.integers(0, 10))) + '"',
+    bool : lambda rng: rng.choice([True, False]),
 }
 
 
 def generate_random_node(
     FromNode: type,
-    /,
-    probs: dict[type, float] = {},
-    generators: dict[type, Callable[[], ...]] = default_generators,
-    max_depth: int = 10
+    /, *,
+    probs: dict[type, float] = None,
+    generators: dict[type, callable] = None,
+    max_depth: int = 10,
+    rng: np.random.Generator
 ) -> Any:
+    if probs is None:
+        probs = {}
+    if generators is None:
+        generators = default_generators
+
     def generate_node_helper(FromNode: type, depth: int = 0) -> Any:
         if depth > max_depth:
             raise ValueError("Depth exceeded max depth")
         if FromNode in generators:
-            return generators[FromNode]()
+            return generators[FromNode](rng)
         if is_dataclass(FromNode) or is_generic_type(FromNode) and is_dataclass(get_origin(FromNode)):
             field_values = []
             for field in fields(FromNode):
@@ -67,7 +72,7 @@ def generate_random_node(
                 # Choose a type
                 p = np.array(list(args_probs.values()))
                 p /= p.sum()
-                arg = np.random.choice(list(args_probs.keys()), p=p)
+                arg = rng.choice(list(args_probs.keys()), p=p)
                 # Try to generate a node
                 try:
                     return generate_node_helper(arg, depth=depth + 1)
@@ -79,11 +84,11 @@ def generate_random_node(
             return tuple(generate_node_helper(arg, depth=depth + 1) for arg in get_args(FromNode))
         if is_tuple_type and Ellipsis in get_args(FromNode) or get_origin(FromNode) is list:
             values = [generate_node_helper(get_args(FromNode)[0], depth=depth + 1) for _ in
-                      range(np.random.randint(0, 4))]
+                      range(rng.integers(0, 4))]
             return tuple(values) if is_tuple_type(FromNode) else values
         if is_literal_type(FromNode):
             # Choose a random value from the literal
-            return np.random.choice(get_args(FromNode))
+            return rng.choice(get_args(FromNode))
         if FromNode is NoneType:
             return None
         if isinstance(FromNode, re.Pattern):
