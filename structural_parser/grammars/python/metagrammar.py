@@ -383,7 +383,7 @@ class StringLeaf:
 
 @dataclass(frozen=True)
 class Number:
-    number: int = token(matcher=re.compile(r"[1-9][0-9]*"), converter=int)
+    value: Token[float] = token(matcher=re.compile(r"-?(([1-9]\d*)|0)(\.\d+)?(e[+-]?\d+)?"), converter=float)
 
 
 @dataclass(frozen=True)
@@ -402,7 +402,7 @@ class INDENT(Terminal):
             value = String(value)
         assert isinstance(value, String)
         # Split the string into the indentation and the leftover
-        num_spaces = len(re.compile(r"[^\S\n\r]*").match(value.actual_string, pos=value.index).group())
+        num_spaces = len(re.compile(r"[^\S\n\r]*").match(value.actual_string, pos=value.start).group())
         indent = value[:num_spaces]
         leftover = value[num_spaces:]
         # The number of spaces in the current line must be greater than the previous indent.
@@ -424,7 +424,7 @@ class DEDENT(Terminal):
             value = String(value)
         assert isinstance(value, String)
         # Split the string into the indentation and the leftover
-        num_spaces = len(re.compile(r"[^\S\n\r]*").match(value.actual_string, pos=value.index).group())
+        num_spaces = len(re.compile(r"[^\S\n\r]*").match(value.actual_string, pos=value.start).group())
         indent = value[:num_spaces]
         leftover = value[num_spaces:]
         # The number of spaces in the current line must be equal to the second-to-last indent.
@@ -446,7 +446,7 @@ class DENT(Terminal):
             value = String(value)
         assert isinstance(value, String)
         # Split the string into the newline/indent and the leftover
-        num_spaces = len(re.compile(r"[^\S\n\r]*").match(value.actual_string, pos=value.index).group())
+        num_spaces = len(re.compile(r"[^\S\n\r]*").match(value.actual_string, pos=value.start).group())
         indent = value[:num_spaces]
         leftover = value[num_spaces:]
         # The number of spaces in the current line must be equal to the last indent.

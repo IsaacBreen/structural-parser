@@ -15,6 +15,7 @@ from typing_inspect import is_union_type
 
 from structural_parser.structures.dataclasses import METADATA_KEY
 from structural_parser.structures.dataclasses import fields
+from structural_parser.utils.dotdict import dotdict
 
 default_generators = {
     int  : lambda rng: rng.integers(0, 100),
@@ -92,7 +93,10 @@ def generate_random_node(
         if FromNode is NoneType:
             return None
         if isinstance(FromNode, re.Pattern):
-            return rstr.xeger(FromNode.pattern)
+            # rstr.Xeger needs a random number generator with choice and randint methods
+            # This is hacky, but it works (thanks copilot)
+            xeger_rng = dotdict(choice=rng.choice, randint=rng.integers)
+            return rstr.Xeger(xeger_rng).xeger(FromNode.pattern)  # type: ignore
         else:
             raise TypeError(f"Unrecognized type {FromNode}")
 

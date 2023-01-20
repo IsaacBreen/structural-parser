@@ -10,17 +10,17 @@ from structural_parser.utils.nothing import Nothing
 
 
 @define(frozen=False)
-class PartialMatchInfo:
+class MismatchInfo:
     leftover: str
     expected: list[Any]
 
 
 @define(frozen=False)
 class Session:
-    longest_partial_match: PartialMatchInfo = field(default=None)
+    longest_mismatch: MismatchInfo = field(default=None)
 
-    def register_partial_match(self, leftover: str, expected: Any) -> None:
-        if self.longest_partial_match is None or len(leftover) > len(self.longest_partial_match.leftover):
-            self.longest_partial_match = PartialMatchInfo(leftover, [expected])
-        elif len(leftover) == len(self.longest_partial_match.leftover):
-            self.longest_partial_match.expected.append(expected)
+    def register_mismatch(self, leftover: str, expected: Any) -> None:
+        if self.longest_mismatch is None or len(leftover) < len(self.longest_mismatch.leftover):
+            self.longest_mismatch = MismatchInfo(leftover, [expected])
+        elif len(leftover) == len(self.longest_mismatch.leftover):
+            self.longest_mismatch.expected.append(expected)

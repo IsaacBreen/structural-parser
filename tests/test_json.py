@@ -62,7 +62,13 @@ def test_json_random(rng_seed):
     assert node == cast_node
 
 
-def test_json_file():
-    with open(pathlib.Path(__file__).parent / "data" / "json" / "generated_500.json") as f:
+json_path = pathlib.Path(__file__).parent / "data" / "json"
+json_files = list(sorted(json_path.glob("*.json")))
+
+# @pytest.mark.timeout(60)
+@pytest.mark.parametrize("path", json_files, ids=[path.name for path in json_files])
+def test_json_file(path):
+    with open(path) as f:
         string = f.read()
-    cast(Json, string)
+    value = cast(Json, string)
+    assert cast_dataclass_instance_as_string(value) == string

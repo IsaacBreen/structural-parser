@@ -11,12 +11,12 @@ from structural_parser.utils.nothing import Nothing
 @dataclass(frozen=True)
 class String(UserString):
     actual_string: str = field()
-    index: int = field(default=0)
+    start: int = field(default=0)
     stop: Optional[int] = field(default=None)
     indent_stack: tuple[int, ...] = field(default=(0,))
 
     def __post_init__(self):
-        if self.index < 0:
+        if self.start < 0:
             raise ValueError("Index cannot be negative.")
         if self.stop is not None and self.stop < 0:
             raise ValueError("Stop cannot be negative.")
@@ -30,14 +30,24 @@ class String(UserString):
     ) -> String:
         return String(
             actual_string=_string if _string is not Nothing else self.actual_string,
-            index=index if index is not Nothing else self.index,
+            start=index if index is not Nothing else self.start,
             stop=stop if stop is not Nothing else self.stop,
             indent_stack=indent_stack if indent_stack is not Nothing else self.indent_stack,
         )
 
     @property
+    def bounds(self) -> tuple[int, int]:
+        """
+        Compute the bounds of the string, returning two positive integers.
+        """
+        start = self.start
+        stop = self.stop if self.stop is not None else len(self.actual_string)
+        return start, stop
+
+
+    @property
     def data(self) -> str:
-        return self.actual_string[self.index: self.stop]
+        return self.actual_string[self.start: self.stop]
 
     def __getitem__(self, item: int | slice) -> String:
         if isinstance(item, slice):
@@ -47,8 +57,8 @@ class String(UserString):
                 raise ValueError("Start cannot be negative.")
             if item.stop is not None and item.stop < 0:
                 raise ValueError("Stop cannot be negative.")
-            start = self.index + (item.start if item.start is not None else 0)
-            stop = self.index + (item.stop if item.stop is not None else len(self.actual_string))
+            start = self.start + (item.start if item.start is not None else 0)
+            stop = self.start + (item.stop if item.stop is not None else len(self.actual_string))
             if self.stop is not None:
                 stop = min(stop, self.stop)
             return self.replace(
@@ -58,7 +68,7 @@ class String(UserString):
         else:
             if item < 0:
                 raise ValueError("Index cannot be negative.")
-            index = self.index + item
+            index = self.start + item
             if self.stop is not None:
                 index = min(index, self.stop)
             return self.replace(
@@ -68,18 +78,26 @@ class String(UserString):
 
     def __len__(self) -> int:
         if self.stop is not None:
-            return self.stop - self.index
+            return self.stop - self.start
         else:
-            return len(self.actual_string) - self.index
+            return len(self.actual_string) - self.start
 
     def __str__(self, *args, **kwargs) -> str:
         return self.data.__str__(*args, **kwargs)
 
     def startswith(self, prefix: str | tuple[str, ...], start: int | None = ..., end: int | None = ...) -> bool:
-        return self.actual_string.startswith(prefix, self.index, self.stop)
+        return self.actual_string.startswith(prefix, self.start, self.stop)
 
     def __eq__(self, other: object) -> bool:
         if isinstance(other, str):
-            return self.actual_string[self.index: self.stop] == other
+            return self.actual_string[self.start: self.stop] == other
+        elif isinstance(other, String):
+            if self.actual_string is other.actual_string:
+                return self.bounds == other.bounds
+            else:
+                return self.actual_string[self.start: self.stop] == other.actual_string[other.start: other.stop]
         else:
-            return super().__eq__(other)
+            return False
+
+    def __req__(self, other: object) -> bool:
+        return self.__eq__(other)

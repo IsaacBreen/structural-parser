@@ -2,16 +2,19 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from functools import partial
 from typing import Literal
 from typing import Optional
 from typing import Union
 
 from structural_parser.structures.dataclasses import field
 from structural_parser.structures.dataclasses import resolve_types
-from structural_parser.useful import end_of_string
 from structural_parser.useful.separated_list import SepList
-from structural_parser.useful.token import Token
+from structural_parser.useful.token import make_token_class
 from structural_parser.useful.token import token
+
+Token = make_token_class(leading_space_matcher=re.compile(r"\s*"), repr=False)
+token = partial(token, leading_space_matcher=re.compile(r"\s*"))
 
 
 @dataclass(frozen=True)
@@ -52,7 +55,17 @@ class JsonString:
 
 @dataclass(frozen=True)
 class JsonNumber:
-    value: Token[int] = token(matcher=re.compile(r"[1-9]\d*(?!\d)"), converter=int)
+    value: JsonFloat | JsonInteger
+
+
+@dataclass(frozen=True)
+class JsonFloat:
+    value: Token[float] = token(matcher=re.compile(r"-?(([1-9]\d*|0)\.\d*|(\.\d+))(e[+-]?\d+)?|inf"), converter=float)
+
+
+@dataclass(frozen=True)
+class JsonInteger:
+    value: Token[int] = token(matcher=re.compile(r"-?((0|[1-9]\d*))"), converter=int)
 
 
 @dataclass(frozen=True)
@@ -76,5 +89,5 @@ resolve_types(
     JsonObject,
     Json,
     globalns=globals(),
-    localns=locals()
+    localns=locals(),
 )
