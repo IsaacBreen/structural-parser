@@ -2,6 +2,7 @@ import pathlib
 
 import numpy as np
 import pytest
+from line_profiler_pycharm import profile
 
 from structural_parser.behaviors.cast_dataclass_as_string import cast_dataclass_instance_as_string
 from structural_parser.behaviors.cast_string_as_dataclass import cast

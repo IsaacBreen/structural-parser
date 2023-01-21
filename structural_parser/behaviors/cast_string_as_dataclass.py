@@ -22,8 +22,9 @@ from typing import _LiteralSpecialForm  # type: ignore
 from typing import get_origin
 from typing import runtime_checkable
 
-from cachetools import cached
+import cachetools
 from immutabledict import immutabledict
+from line_profiler_pycharm import profile
 from typing_inspect import is_generic_type
 from typing_inspect import is_literal_type
 from typing_inspect import is_tuple_type
@@ -38,11 +39,17 @@ from structural_parser.structures.state import ParseArgs
 from structural_parser.structures.state import State
 from structural_parser.structures.session import Session
 from structural_parser.structures.string import String
+from structural_parser.utils.generator_profiler import profile_generator
 from structural_parser.utils.lru_cache_generator import lru_cache_generator
 
 T = TypeVar("T")
 U = TypeVar("U")
 Ts = TypeVarTuple("Ts")
+
+
+# Bypass cached
+# cached = lambda *_, **__: lambda f: f
+cached = lambda *args, **kwargs: cachetools.cached(*args, cache={}, **kwargs)
 
 
 @runtime_checkable
@@ -54,6 +61,7 @@ class DataclassProtocol(Protocol):
     __dataclass_fields__: dict[str, Field]
 
 
+@profile_generator
 def structural_string_cast_generator(
     value: Any, to: T, *, state: State, config: Config, session: Session
 ) -> Generator[Result[T], None, None]:
@@ -72,11 +80,10 @@ def structural_string_cast_generator(
             # If there are left injectors, they won't be happy if we don't use them. So, yield nothing and return.
             return
         else:
-            yield from terminals.get(to).generate_casts(value, to, state=state, config=config, session=session)
+            yield from terminals.generate_casts(value, to, state=state, config=config, session=session)
     elif to in combinators:
-        combinator: Type[Combinator] = combinators.get(to)
-        for result in combinator.generate_casts(value, *combinators.get_args(to), state=state, config=config, session=session):
-            for initialised_value in combinator.init(to, result.value):
+        for result in combinators.generate_casts(value, to, *combinators.get_args(to), state=state, config=config, session=session):
+            for initialised_value in combinators.init(to, result.value):
                 yield result.replace(value=initialised_value)
     else:
         # If no custom cast function is registered, raise an error
@@ -277,7 +284,7 @@ class CombinatorRegistry:
 
     methods: list[Type[Combinator]] = field(default_factory=list)
 
-    @cached(cache={}, key=lambda self, value: value)
+    @cached(key=lambda self, value: value)
     def get(self, combinator: Type[Combinator]) -> Type[Combinator]:
         """
         Get a combinator from the registry.
@@ -287,26 +294,41 @@ class CombinatorRegistry:
                 return method
         raise ValueError(f"Unsupported combinator: {combinator}")
 
-    @cached(cache={}, key=lambda self, combinator: combinator)
+    @cached(key=lambda self, combinator: combinator)
     def __contains__(self, combinator: Type[Combinator]) -> bool:
         """
         Check if a combinator is in the registry.
         """
         return any(method.identify(combinator) for method in self.methods)
 
-    @cached(cache={}, key=lambda self, value: value)
+    @cached(key=lambda self, value: value)
     def get_args(self, combinator: Combinator) -> tuple[Combinator, ...]:
         """
         Get the arguments of a combinator.
         """
         return self.get(combinator).get_args(combinator)
 
-    @cached(cache={}, key=lambda self, *args: args)
+    @cached(key=lambda self, *args: args)
     def evolve_type(self, combinator: Combinator, *new_args: Combinator) -> Combinator:
         """
         Evolve a combinator with new arguments.
         """
         return self.get(combinator).evolve_type(combinator, *new_args)
+
+    def init(self, combinator: Combinator, args) -> Generator:
+        """
+        Initialize a combinator.
+        """
+        return [None]
+        return self.get(combinator).init(combinator, args)
+
+    def generate_casts(
+        self, value: str, combinator: Combinator, *tos: Combinator, state: State = State(), config: Config = Config(), session: Session
+    ) -> Generator[Result[U], None, None]:
+        """
+        Generate casts for a combinator.
+        """
+        return self.get(combinator).generate_casts(value, *tos, state=state, config=config, session=session)
 
     def register(self, combinator: Combinator) -> Combinator:
         """
@@ -321,6 +343,7 @@ class CombinatorRegistry:
         return combinator
 
 
+
 @dataclass(frozen=True, slots=True)
 class TerminalRegistry:
     """
@@ -329,7 +352,7 @@ class TerminalRegistry:
 
     methods: list[Type[Terminal]] = field(default_factory=list)
 
-    @cached(cache={}, key=lambda self, value: value)
+    @cached(key=lambda self, value: value)
     def get(self, terminal: Type[Terminal]) -> Type[Terminal]:
         """
         Get a terminal from the registry.
@@ -339,12 +362,20 @@ class TerminalRegistry:
                 return method
         raise ValueError(f"Unsupported terminal: {terminal}")
 
-    @cached(cache={}, key=lambda self, terminal: terminal)
+    @cached(key=lambda self, terminal: terminal)
     def __contains__(self, terminal: Type[Terminal]) -> bool:
         """
         Check if a terminal is in the registry.
         """
         return any(method.identify(terminal) for method in self.methods)
+
+    def generate_casts(
+        self, value: str, terminal: Terminal, *, state: State = State(), config: Config = Config(), session: Session
+    ) -> Generator[Result[U], None, None]:
+        """
+        Generate casts for a terminal.
+        """
+        return self.get(terminal).generate_casts(value, terminal, state=state, config=config, session=session)
 
     def register(self, terminal: Terminal) -> Terminal:
         """
@@ -352,8 +383,8 @@ class TerminalRegistry:
         """
         self.methods.append(terminal)
         # Reset the caches
-        self.get.cache_clear()
-        self.__contains__.cache_clear()
+        # self.get.cache_clear()
+        # self.__contains__.cache_clear()
         return terminal
 
 
