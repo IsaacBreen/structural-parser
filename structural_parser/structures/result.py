@@ -10,7 +10,7 @@ from structural_parser.utils.nothing import Nothing
 T = TypeVar("T")
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Result(Generic[T]):
     value: T
     leftover: str | String

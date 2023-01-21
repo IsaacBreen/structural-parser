@@ -269,7 +269,7 @@ class Terminal(Protocol):
         """
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class CombinatorRegistry:
     """
     A registry of combinators.
@@ -321,7 +321,7 @@ class CombinatorRegistry:
         return combinator
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class TerminalRegistry:
     """
     A registry of terminal.

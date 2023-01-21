@@ -8,7 +8,7 @@ from structural_parser.structures.dataclasses import field
 from structural_parser.utils.nothing import Nothing
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class String(UserString):
     actual_string: str = field()
     start: int = field(default=0)
