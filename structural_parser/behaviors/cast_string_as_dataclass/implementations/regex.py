@@ -4,7 +4,6 @@ import re
 from typing import Any
 from typing import Generator
 
-
 from structural_parser.behaviors.cast_string_as_dataclass.friendly import terminals
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
@@ -12,6 +11,7 @@ from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
+from structural_parser.utils.typing import U
 
 
 @terminals.register
