@@ -59,4 +59,4 @@ class DataclassSequence(Combinator, Impl):
         config: Config = Config(),
         session: Session,
     ) -> Generator[Result, None, None]:
-        return sequential_cast(value, *self.get_args(), state=state, config=config, session=session)
+        return sequential_cast(value, *DataclassSequence.get_args(self), state=state, config=config, session=session)

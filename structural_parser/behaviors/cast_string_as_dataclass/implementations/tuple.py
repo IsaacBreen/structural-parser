@@ -43,7 +43,7 @@ class TupleSequence(Combinator, Impl):
         config: Config = Config(),
         session: Session,
     ) -> Generator[Result, None, None]:
-        return sequential_cast(value, *self.get_args(), state=state, config=config, session=session)
+        return sequential_cast(value, *TupleSequence.get_args(self), state=state, config=config, session=session)
 
 
 @combinators.register
@@ -70,4 +70,4 @@ class TupleRepeat(Combinator, Impl):
         config: Config = Config(),
         session: Session,
     ) -> Generator[Result, None, None]:
-        return repeat_cast(value, *self.get_args(), state=state, config=config, session=session)
+        return repeat_cast(value, *TupleRepeat.get_args(self), state=state, config=config, session=session)

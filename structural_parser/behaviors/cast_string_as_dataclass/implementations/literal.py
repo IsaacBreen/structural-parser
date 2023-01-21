@@ -71,4 +71,4 @@ class LiteralChoice(Combinator, Impl):
         config: Config = Config(),
         session: Session,
     ) -> Generator[Result, None, None]:
-        return choice_cast(value, *self.get_args(), state=state, config=config, session=session)
+        return choice_cast(value, *LiteralChoice.get_args(self), state=state, config=config, session=session)

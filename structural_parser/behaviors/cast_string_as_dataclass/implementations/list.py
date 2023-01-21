@@ -41,4 +41,4 @@ class ListRepeat(Combinator, Impl):
         config: Config = Config(),
         session: Session,
     ) -> Generator[Result, None, None]:
-        return repeat_cast(value, *self.get_args(), state=state, config=config, session=session)
+        return repeat_cast(value, *ListRepeat.get_args(self), state=state, config=config, session=session)
