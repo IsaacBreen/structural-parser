@@ -10,9 +10,9 @@ from typing_inspect import is_tuple_type
 from structural_parser.behaviors.cast_string_as_dataclass.generators.repeat import repeat_cast
 from structural_parser.behaviors.cast_string_as_dataclass.generators.sequential import sequential_cast
 from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import combinators
+from structural_parser.behaviors.cast_string_as_dataclass.implementations.typing import RegisteredNode
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Impl
-from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
@@ -26,23 +26,24 @@ class TupleSequence(Combinator, Impl):
     def __target_check__(self: Any) -> bool:
         return is_tuple_type(self) and Ellipsis not in typing.get_args(self)
 
-    def get_args(self: tuple[Combinator, ...]) -> tuple[Combinator, ...]:
+    def get_args(self) -> tuple[Combinator, ...]:
         return typing.get_args(self)
 
-    def evolve_type(self, *arguments: Combinator) -> Type[tuple[Combinator, ...]]:
+    def evolve_type(self, *arguments: Combinator | RegisteredNode) -> Type[tuple[Combinator, ...]]:
         return tuple[arguments]
 
     def init(self, arguments) -> Generator[tuple[U, ...], None, None]:
         yield tuple(arguments)
 
     def generate_casts(
-        self: str | String,
-        *tos: Combinator | Terminal,
+        self,
+        value: str | String,
+        *,
         state: State = State(),
         config: Config = Config(),
         session: Session,
     ) -> Generator[Result, None, None]:
-        return sequential_cast(self, *tos, state=state, config=config, session=session)
+        return sequential_cast(value, *self.get_args(), state=state, config=config, session=session)
 
 
 @combinators.register
@@ -54,7 +55,7 @@ class TupleRepeat(Combinator, Impl):
     def get_args(self) -> tuple[Combinator]:
         return typing.get_args(self)[0],
 
-    def evolve_type(self, *arguments: Combinator):
+    def evolve_type(self, *arguments: Combinator | RegisteredNode):
         assert len(arguments) == 1
         return tuple[arguments[0], ...]
 
@@ -62,11 +63,11 @@ class TupleRepeat(Combinator, Impl):
         yield tuple(arguments)
 
     def generate_casts(
-        self: str | String,
-        *tos: Combinator | Terminal,
+        self,
+        value: str | String,
+        *,
         state: State = State(),
         config: Config = Config(),
         session: Session,
     ) -> Generator[Result, None, None]:
-        assert len(tos) == 1
-        return repeat_cast(self, *tos, state=state, config=config, session=session)
+        return repeat_cast(value, *self.get_args(), state=state, config=config, session=session)

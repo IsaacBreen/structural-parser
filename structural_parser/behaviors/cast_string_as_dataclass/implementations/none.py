@@ -5,9 +5,9 @@ from typing import Generator
 from typing import Type
 
 from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import combinators
+from structural_parser.behaviors.cast_string_as_dataclass.implementations.typing import RegisteredNode
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Impl
-from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
@@ -21,20 +21,21 @@ class NoneTypeCombinator(Combinator, Impl):
     def __target_check__(cls: type) -> bool:
         return cls is NoneType
 
-    def get_args(self: Type[NoneType]) -> tuple[()]:
+    def get_args(self) -> tuple[()]:
         return ()
 
-    def evolve_type(self, *arguments: Combinator) -> Type[NoneType]:
+    def evolve_type(self, *arguments: Combinator | RegisteredNode) -> Type[NoneType]:
         return NoneType
 
     def init(self, arguments):
         yield None
 
     def generate_casts(
-        self: str | String,
-        *tos: Combinator | Terminal,
+        self,
+        value: str | String,
+        *,
         state: State = State(),
         config: Config = Config(),
         session: Session,
     ) -> Generator[Result, None, None]:
-        yield Result(value=None, leftover=self)
+        yield Result(value=None, leftover=value)

@@ -3,23 +3,24 @@ from __future__ import annotations
 import textwrap
 
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
+from structural_parser.behaviors.cast_string_as_dataclass.implementations.typing import RegisteredNode
+from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
+from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
-from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
-from structural_parser.utils.typing import T
 
 
 def cast(
-    to: T,
+    to: Combinator | Terminal | RegisteredNode,
     value: str | String,
     *,
     state: State = State(),
     config: Config = Config(),
     session: Session = None,
     allow_partial_match: bool = False,
-) -> Result[T]:
+) -> Combinator | Terminal | RegisteredNode:
     """
     Casts a string to a target type using a provided configuration.
 

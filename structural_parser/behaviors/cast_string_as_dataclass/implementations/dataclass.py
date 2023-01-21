@@ -2,17 +2,15 @@ from __future__ import annotations
 
 from dataclasses import is_dataclass
 from typing import Generator
-from typing import Type
-from typing import TypeVar
 from typing import get_origin
 
 from typing_inspect import is_generic_type
 
 from structural_parser.behaviors.cast_string_as_dataclass.generators.sequential import sequential_cast
 from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import combinators
+from structural_parser.behaviors.cast_string_as_dataclass.implementations.typing import RegisteredNode
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Impl
-from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.dataclasses import METADATA_KEY
 from structural_parser.structures.dataclasses import get_matcher
@@ -20,7 +18,6 @@ from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
-from structural_parser.utils.dataclass_protocol import DataclassProtocol
 from structural_parser.utils.resolve_types import fields
 
 
@@ -35,7 +32,7 @@ class DataclassSequence(Combinator, Impl):
     def get_args(self) -> tuple[Combinator, ...]:
         return tuple(get_matcher(field) for field in fields(self))
 
-    def evolve_type(self, *arguments: Combinator):
+    def evolve_type(self, *arguments: Combinator | RegisteredNode):
         raise TypeError("Dataclasses cannot be evolved")
 
     def init(self, arguments):
@@ -54,10 +51,11 @@ class DataclassSequence(Combinator, Impl):
         yield value
 
     def generate_casts(
-        self: str | String,
-        *tos: Combinator | Terminal,
+        self,
+        value: str | String,
+        *,
         state: State = State(),
         config: Config = Config(),
         session: Session,
     ) -> Generator[Result, None, None]:
-        return sequential_cast(self, *tos, state=state, config=config, session=session)
+        return sequential_cast(value, *self.get_args(), state=state, config=config, session=session)

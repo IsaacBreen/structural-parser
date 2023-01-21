@@ -20,40 +20,40 @@ class RegexLiteral(Terminal, Impl):
         return isinstance(cls, re.Pattern)
 
     def generate_casts(
-        self: str | String,
-        to: re.Pattern,
+        self,
+        value: str | String,
         *,
         state: State = State(),
         config: Config = Config(),
         session: Session,
     ) -> Generator[Result, None, None]:
-        # Yield the result if the value matches the regex
-        if isinstance(self, String):
-            if self.stop is not None:
-                match = to.match(
-                    self.actual_string, pos=self.start, endpos=self.stop
+        # Yield the result if the self matches the regex
+        if isinstance(value, String):
+            if value.stop is not None:
+                match = self.match(
+                    value.actual_string, pos=value.start, endpos=value.stop
                 )
             else:
-                match = to.match(self.actual_string, pos=self.start)
+                match = self.match(value.actual_string, pos=value.start)
             if match:
                 start, end = match.span()
-                start, end = start - self.start, end - self.start
+                start, end = start - value.start, end - value.start
                 yield Result(
-                    value=str(self[start:end]),
-                    leftover=self[end:],
+                    value=str(value[start:end]),
+                    leftover=value[end:],
                 )
             else:
                 # Register a mismatch
-                session.register_mismatch(leftover=self, expected=to)
+                session.register_mismatch(leftover=value, expected=self)
         else:
-            assert isinstance(self, str)
-            match = to.match(self)
+            assert isinstance(value, str)
+            match = self.match(value)
             if match:
                 start, end = match.span()
                 yield Result(
-                    value=str(self[start:end]),
-                    leftover=self[end:],
+                    value=str(value[start:end]),
+                    leftover=value[end:],
                 )
             else:
                 # Register a mismatch
-                session.register_mismatch(leftover=self, expected=to)
+                session.register_mismatch(leftover=value, expected=self)

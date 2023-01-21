@@ -14,21 +14,19 @@ from structural_parser.structures.string import String
 
 
 def structural_string_cast_generator(
-    value: str | String, to: Combinator | Terminal, *, state: State, config: Config, session: Session
-) -> Generator[Result[Combinator | Terminal], None, None]:
+    value: str | String, to: Combinator | Terminal | RegisteredNode, *, state: State, config: Config, session: Session
+) -> Generator[Result[Combinator | Terminal | RegisteredNode], None, None]:
     if to in terminals:
         if len(state.left_inject) > 0:
             # If there are left injectors, they won't be happy if we don't use them. So, yield nothing and return.
             return
         else:
-            yield from terminals.generate_casts(
-                value, to, state=state, config=config, session=session
+            yield from to.generate_casts(
+                value, state=state, config=config, session=session
             )
     elif to in combinators:
-        for result in combinators.generate_casts(
+        for result in to.generate_casts(
                 value,
-                to,
-                *combinators.get_args(to),
                 state=state,
                 config=config,
                 session=session,

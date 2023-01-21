@@ -15,11 +15,11 @@ from structural_parser.structures.string import String
 
 def choice_cast(
     value: str | String,
-    *choices: Combinator | Terminal,
+    *choices: Combinator | Terminal | RegisteredNode,
     state: State = State(),
     config: Config = Config(),
     session: Session,
-) -> Generator[Result[Combinator | Terminal], None, None]:
+) -> Generator[Result[Combinator | Terminal | RegisteredNode], None, None]:
     if ParseArgs(value, choices) in state.skip:
         return
     elif ParseArgs(value, choices) in state.left_inject:
@@ -40,8 +40,12 @@ def choice_cast(
 
 
 def choice_cast_recursive(
-    value: str | String, *choices: Combinator | Terminal, state: State, config: Config, session: Session
-) -> Generator[Result[Combinator | Terminal], None, None]:
+    value: str | String,
+    *choices: Combinator | Terminal | RegisteredNode,
+    state: State,
+    config: Config,
+    session: Session
+) -> Generator[Result[Combinator | Terminal | RegisteredNode], None, None]:
     for result in choice_cast_naive(
             value, *choices, state=state, config=config, session=session
     ):
@@ -59,11 +63,11 @@ def choice_cast_recursive(
 
 def choice_cast_naive(
     value: str | String,
-    *choices: Combinator | Terminal,
+    *choices: Combinator | Terminal | RegisteredNode,
     state: State = State(),
     config: Config = Config(),
     session: Session,
-) -> Generator[Result[Combinator | Terminal], None, None]:
+) -> Generator[Result[Combinator | Terminal | RegisteredNode], None, None]:
     for choice in choices:
         yield from structural_string_cast_generator(
             value, choice, state=state, config=config, session=session

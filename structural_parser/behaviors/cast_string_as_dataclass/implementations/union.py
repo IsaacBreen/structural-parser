@@ -8,9 +8,9 @@ from typing_inspect import is_union_type
 
 from structural_parser.behaviors.cast_string_as_dataclass.generators.choice import choice_cast
 from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import combinators
+from structural_parser.behaviors.cast_string_as_dataclass.implementations.typing import RegisteredNode
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Impl
-from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
@@ -27,17 +27,18 @@ class UnionChoice(Combinator, Impl):
     def get_args(self) -> tuple[Combinator, ...]:
         return typing.get_args(self)
 
-    def evolve_type(self, *arguments: Combinator):
+    def evolve_type(self, *arguments: Combinator | RegisteredNode):
         return Union[arguments]
 
     def init(self, arguments):
         yield arguments
 
     def generate_casts(
-        self: str | String,
-        *tos: Combinator | Terminal,
+        self,
+        value: str | String,
+        *,
         state: State = State(),
         config: Config = Config(),
         session: Session,
     ) -> Generator[Result, None, None]:
-        return choice_cast(self, *tos, state=state, config=config, session=session)
+        return choice_cast(value, *self.get_args(), state=state, config=config, session=session)

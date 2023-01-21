@@ -10,8 +10,6 @@ from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
-from structural_parser.utils.typing import T
-from structural_parser.utils.typing import U
 
 
 @runtime_checkable
@@ -21,13 +19,13 @@ class Combinator(Protocol):
     """
 
     @abstractmethod
-    def get_args(self: T) -> tuple[Combinator, ...]:
+    def get_args(self) -> tuple[Combinator, ...]:
         """
         Extract a value from the combinator.
         """
 
     @abstractmethod
-    def evolve_type(self, *args: Combinator) -> T:
+    def evolve_type(self, *args: Combinator | RegisteredNode):
         """
         Make a copy of the combinator with the given arguments.
         """
@@ -40,12 +38,13 @@ class Combinator(Protocol):
 
     @abstractmethod
     def generate_casts(
+        self,
         value: str | String,
-        *tos: T,
+        *,
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Generator[Result[U], None, None]:
+    ) -> Generator[Result, None, None]:
         """
         Cast a value to the combinator type.
         """
@@ -59,13 +58,13 @@ class Terminal(Protocol):
 
     @abstractmethod
     def generate_casts(
+        self,
         value: str | String,
-        to: T,
         *,
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Generator[Result[U], None, None]:
+    ) -> Generator[Result, None, None]:
         """
         Cast a value to the terminal type.
         """
@@ -78,3 +77,11 @@ class Impl(Protocol):
         """
         Check if the given type is a target of this implementation.
         """
+
+
+class CombinatorImpl(Combinator, Impl, Protocol):
+    pass
+
+
+class TerminalImpl(Terminal, Impl, Protocol):
+    pass

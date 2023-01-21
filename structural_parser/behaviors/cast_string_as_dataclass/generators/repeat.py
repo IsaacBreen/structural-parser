@@ -16,7 +16,7 @@ from structural_parser.structures.string import String
 
 def repeat_cast(
     value: str | String,
-    to_repeat: Combinator | Terminal,
+    to_repeat: Combinator | Terminal | RegisteredNode,
     *,
     state: State = State(),
     config: Config = Config(),

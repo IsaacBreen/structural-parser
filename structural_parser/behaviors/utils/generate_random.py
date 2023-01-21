@@ -109,7 +109,7 @@ def generate_random_node(
         if FromNode is NoneType:
             return None
         if isinstance(FromNode, re.Pattern):
-            # rstr.Xeger needs a random number generator with choice and randint methods
+            # rstr.Xeger needs a random number generator with choice and randint implementations
             # This is hacky, but it works (thanks copilot)
             xeger_rng = dotdict(choice=rng.choice, randint=rng.integers)
             return rstr.Xeger(xeger_rng).xeger(FromNode.pattern)  # type: ignore
