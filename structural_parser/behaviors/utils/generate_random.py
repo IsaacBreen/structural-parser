@@ -14,8 +14,8 @@ from typing_inspect import is_tuple_type
 from typing_inspect import is_union_type
 
 from structural_parser.structures.dataclasses import METADATA_KEY
-from structural_parser.structures.dataclasses import fields
 from structural_parser.utils.dotdict import dotdict
+from structural_parser.utils.resolve_types import fields
 
 default_generators = {
     int  : lambda rng: rng.integers(0, 100),

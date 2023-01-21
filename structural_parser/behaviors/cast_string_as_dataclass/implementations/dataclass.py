@@ -13,13 +13,13 @@ from structural_parser.behaviors.cast_string_as_dataclass.implementation_registr
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.structures.config import Config
 from structural_parser.structures.dataclasses import METADATA_KEY
-from structural_parser.structures.dataclasses import fields
-from structural_parser.structures.dataclasses import get_combinator
+from structural_parser.structures.dataclasses import get_matcher
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
 from structural_parser.utils.dataclass_protocol import DataclassProtocol
+from structural_parser.utils.resolve_types import fields
 from structural_parser.utils.typing import T
 from structural_parser.utils.typing import U
 
@@ -32,7 +32,7 @@ class DataclassSequence(Combinator):
         return is_dataclass(cls) or is_generic_type(cls) and is_dataclass(get_origin(cls))
 
     def get_args(cls: Type[T_Dataclass]) -> tuple[Combinator, ...]:
-        return tuple(get_combinator(field) for field in fields(cls))
+        return tuple(get_matcher(field) for field in fields(cls))
 
     def evolve_type(cls: Type[T_Dataclass], *arguments: Combinator) -> T_Dataclass:
         raise TypeError("Dataclasses cannot be evolved")

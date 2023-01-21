@@ -8,10 +8,10 @@ from typing import Optional
 from typing import Union
 
 from structural_parser.structures.dataclasses import field
-from structural_parser.structures.dataclasses import resolve_types
 from structural_parser.useful.separated_list import SepList
 from structural_parser.useful.token import make_token_class
 from structural_parser.useful.token import token
+from structural_parser.utils.resolve_types import resolve_types
 
 Token = make_token_class(leading_space_matcher=re.compile(r"\s*"), repr=False)
 token = partial(token, leading_space_matcher=re.compile(r"\s*"))
