@@ -12,8 +12,8 @@ from typing import Union
 from structural_parser.behaviors.cast_string_as_dataclass import T
 from structural_parser.behaviors.cast_string_as_dataclass import Terminal
 from structural_parser.behaviors.cast_string_as_dataclass import U
+from structural_parser.behaviors.cast_string_as_dataclass import cast
 from structural_parser.behaviors.cast_string_as_dataclass import terminals
-from structural_parser.behaviors.cast_string_as_dataclass.friendly import cast
 from structural_parser.structures.config import Config
 from structural_parser.structures.dataclasses import field
 from structural_parser.structures.dataclasses import resolve_types

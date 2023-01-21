@@ -1,12 +1,15 @@
 from __future__ import annotations
 from __future__ import annotations
+from __future__ import annotations
+from __future__ import annotations
 
 from dataclasses import dataclass
 from dataclasses import field
 from typing import Generator
 from typing import Type
 
-from structural_parser.behaviors.cast_string_as_dataclass.friendly import cached
+from cachetools import cached
+
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
@@ -137,3 +140,7 @@ class TerminalRegistry:
         # self.get.cache_clear()
         # self.__contains__.cache_clear()
         return terminal
+
+
+combinators = CombinatorRegistry()
+terminals = TerminalRegistry()

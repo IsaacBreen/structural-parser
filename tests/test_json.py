@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from structural_parser.behaviors.cast_dataclass_as_string import cast_dataclass_instance_as_string
-from structural_parser.behaviors.cast_string_as_dataclass.friendly import cast
+from structural_parser.behaviors.cast_string_as_dataclass import cast
 from structural_parser.behaviors.utils.generate_random import generate_random_node
 from structural_parser.grammars.json import Json
 from structural_parser.grammars.json import JsonArray

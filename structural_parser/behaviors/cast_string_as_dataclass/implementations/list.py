@@ -6,9 +6,8 @@ from typing import Generator
 from typing import List
 from typing import get_origin
 
-from structural_parser.behaviors.cast_string_as_dataclass.core_casters import repeat_cast
-
-from structural_parser.behaviors.cast_string_as_dataclass.friendly import combinators
+from structural_parser.behaviors.cast_string_as_dataclass.generators.repeat import repeat_cast
+from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import combinators
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.structures.config import Config
 from structural_parser.structures.result import Result

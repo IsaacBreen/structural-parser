@@ -6,11 +6,11 @@ from typing import Any
 from typing import Generator
 from typing import Literal
 
-from structural_parser.behaviors.cast_string_as_dataclass.core_casters import choice_cast
 from typing_inspect import is_literal_type
 
-from structural_parser.behaviors.cast_string_as_dataclass.friendly import combinators
-from structural_parser.behaviors.cast_string_as_dataclass.friendly import terminals
+from structural_parser.behaviors.cast_string_as_dataclass.generators.choice import choice_cast
+from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import combinators
+from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import terminals
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config

@@ -8,8 +8,6 @@ from __future__ import annotations
 import textwrap
 
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
-from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import CombinatorRegistry
-from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import TerminalRegistry
 from structural_parser.structures.config import Config
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
@@ -71,7 +69,3 @@ def cast(
             f"Got: {str(session.longest_mismatch.leftover[:max_chars_after]) + '...' if len(session.longest_mismatch.leftover) > max_chars_after else ''!r}"
         )
     raise error
-
-
-combinators = CombinatorRegistry()
-terminals = TerminalRegistry()

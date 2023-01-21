@@ -8,7 +8,7 @@ from typing import Type
 
 import pytest
 
-from structural_parser.behaviors.cast_string_as_dataclass.friendly import cast
+from structural_parser.behaviors.cast_string_as_dataclass import cast
 from structural_parser.structures.dataclasses import resolve_types
 from structural_parser.utils.typing import T
 

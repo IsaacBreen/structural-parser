@@ -6,10 +6,10 @@ from typing import Type
 from typing import TypeVar
 from typing import get_origin
 
-from structural_parser.behaviors.cast_string_as_dataclass.core_casters import sequential_cast
 from typing_inspect import is_generic_type
 
-from structural_parser.behaviors.cast_string_as_dataclass.friendly import combinators
+from structural_parser.behaviors.cast_string_as_dataclass.generators.sequential import sequential_cast
+from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import combinators
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.structures.config import Config
 from structural_parser.structures.dataclasses import METADATA_KEY
