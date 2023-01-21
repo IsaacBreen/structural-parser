@@ -7,15 +7,9 @@ from typing import Type
 
 from typing_inspect import is_tuple_type
 
-from structural_parser.behaviors.cast_string_as_dataclass.generators.repeat import (
-    repeat_cast,
-)
-from structural_parser.behaviors.cast_string_as_dataclass.generators.sequential import (
-    sequential_cast,
-)
-from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import (
-    combinators,
-)
+from structural_parser.behaviors.cast_string_as_dataclass.generators.repeat import repeat_cast
+from structural_parser.behaviors.cast_string_as_dataclass.generators.sequential import sequential_cast
+from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import combinators
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.structures.config import Config
 from structural_parser.structures.result import Result

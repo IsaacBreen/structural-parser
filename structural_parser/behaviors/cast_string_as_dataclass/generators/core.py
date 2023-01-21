@@ -2,12 +2,8 @@ from __future__ import annotations
 
 from typing import Generator
 
-from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import (
-    combinators,
-)
-from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import (
-    terminals,
-)
+from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import combinators
+from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import terminals
 from structural_parser.structures.config import Config
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
