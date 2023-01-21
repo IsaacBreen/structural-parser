@@ -4,13 +4,13 @@ Utilities for recording useful statistics from generators.
 
 from __future__ import annotations
 
+import atexit
 import time
 from dataclasses import dataclass
 from dataclasses import field
 from functools import partial
 from types import TracebackType
 from typing import *
-import atexit
 
 import numpy as np
 from scipy.stats import stats
@@ -99,7 +99,9 @@ class GeneratorProfile:
         print("  Mean yield times:")
         print(stats.describe(mean_yield_times))
 
-def profile_generator(function: Optional[Callable[..., Generator]] = None) -> GeneratorProfile | Callable[..., Generator]:
+
+def profile_generator(function: Optional[Callable[..., Generator]] = None) -> GeneratorProfile | Callable[
+    ..., Generator]:
     """
     Decorator for recording statistics about generators.
     """

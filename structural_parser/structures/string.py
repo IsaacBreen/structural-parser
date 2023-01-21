@@ -44,7 +44,6 @@ class String(UserString):
         stop = self.stop if self.stop is not None else len(self.actual_string)
         return start, stop
 
-
     @property
     def data(self) -> str:
         return self.actual_string[self.start: self.stop]

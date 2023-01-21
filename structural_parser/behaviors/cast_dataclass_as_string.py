@@ -1,8 +1,8 @@
 from dataclasses import is_dataclass
 from typing import Any
 
-from structural_parser.behaviors.cast_string_as_dataclass import DataclassProtocol
 from structural_parser.structures.dataclasses import fields
+from structural_parser.utils.dataclass_protocol import DataclassProtocol
 
 
 def cast_dataclass_instance_as_string(obj: DataclassProtocol) -> str:

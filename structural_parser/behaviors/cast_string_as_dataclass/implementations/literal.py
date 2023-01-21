@@ -1,0 +1,61 @@
+from __future__ import annotations
+from __future__ import annotations
+
+import typing
+from typing import Any
+from typing import Generator
+from typing import Literal
+
+from structural_parser.behaviors.cast_string_as_dataclass.core_casters import choice_cast
+from typing_inspect import is_literal_type
+
+from structural_parser.behaviors.cast_string_as_dataclass.friendly import combinators
+from structural_parser.behaviors.cast_string_as_dataclass.friendly import terminals
+from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
+from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
+from structural_parser.structures.config import Config
+from structural_parser.structures.result import Result
+from structural_parser.structures.session import Session
+from structural_parser.structures.state import State
+from structural_parser.structures.string import String
+
+
+@terminals.register
+class LiteralLiteral(Terminal):
+    def identify(value: Any) -> bool:
+        return is_literal_type(value) and len(typing.get_args(value)) == 1
+
+    def generate_casts(
+        value: str | String, to: Terminal, *, state: State = State(), config: Config = Config(), session: Session
+    ) -> Generator[Result[U], None, None]:
+        # Get the literal type's value
+        literal = typing.get_args(to)[0]
+        # Yield the result if the value starts with the literal
+        if value.startswith(literal):
+            yield Result(
+                value=str(value[: len(literal)]),
+                leftover=value[len(literal):],
+            )
+        else:
+            # Register a mismatch
+            session.register_mismatch(leftover=value, expected=to)
+
+
+@combinators.register
+class LiteralChoice(Combinator):
+    def identify(value: Any) -> bool:
+        return is_literal_type(value) and len(typing.get_args(value)) > 1
+
+    def get_args(self) -> tuple[Combinator, ...]:
+        return tuple(Literal[argument] for argument in typing.get_args(self))  # type: ignore
+
+    def evolve_type(self, *arguments: Combinator):
+        return Literal[arguments]  # type: ignore
+
+    def init(self, argument):
+        yield argument
+
+    def generate_casts(
+        value: str | String, *tos: T, state: State = State(), config: Config = Config(), session: Session
+    ) -> Generator[Result[U], None, None]:
+        return choice_cast(value, *tos, state=state, config=config, session=session)

@@ -11,14 +11,12 @@ from dataclasses import field
 from types import TracebackType
 from typing import *
 
-from tinyparse.utils.class_constructs import define
-
 _T_co = TypeVar("_T_co", covariant=True)
 _T_contra = TypeVar("_T_contra", contravariant=True)
-T = TypeVar("T")
-U = TypeVar("U")
-V = TypeVar("V")
-P = ParamSpec("P")
+from structural_parser.utils.typing import T
+from structural_parser.utils.typing import U
+from structural_parser.utils.typing import V
+from structural_parser.utils.typing import P
 
 logger = logging.getLogger(__name__)
 

@@ -6,8 +6,8 @@ from typing import TypeVar
 from delegatefn import delegate
 
 from structural_parser.structures.dataclasses import field
+from structural_parser.utils.typing import T
 
-T = TypeVar("T")
 Sep = TypeVar("Sep")
 
 

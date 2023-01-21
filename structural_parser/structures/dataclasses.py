@@ -3,7 +3,6 @@ from copy import copy
 from functools import partial
 from typing import Any
 from typing import Type
-from typing import TypeVar
 from typing import get_args
 from typing import get_origin
 from typing import get_type_hints
@@ -19,7 +18,7 @@ from structural_parser.utils.singleton import singleton
 
 METADATA_KEY, _ = singleton("METADATA_KEY")
 
-T = TypeVar("T")
+from structural_parser.utils.typing import T
 
 
 @delegate(dataclasses.field)

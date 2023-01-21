@@ -3,10 +3,9 @@ from typing import Type
 
 import numpy as np
 import pytest
-from typing_inspect import *
 
 from structural_parser.behaviors.cast_dataclass_as_string import cast_dataclass_instance_as_string
-from structural_parser.behaviors.cast_string_as_dataclass import cast
+from structural_parser.behaviors.cast_string_as_dataclass.friendly import cast
 from structural_parser.behaviors.utils.generate_random import generate_random_node
 from structural_parser.grammars.arithmetic import ArithmeticExpression
 from structural_parser.grammars.arithmetic import Factor
@@ -17,7 +16,7 @@ from structural_parser.grammars.arithmetic import Term
 
 Node = ArithmeticExpression | Sum | Term | Factor | NestedExpression | Number
 
-T = TypeVar("T")
+from structural_parser.utils.typing import T
 
 
 class TestCase(NamedTuple):
@@ -33,4 +32,3 @@ def test_random(rng_seed):
     string = cast_dataclass_instance_as_string(node)
     cast_node = cast(ArithmeticExpression, string)
     assert node == cast_node
-
