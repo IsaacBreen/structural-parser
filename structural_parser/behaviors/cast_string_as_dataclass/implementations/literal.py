@@ -9,7 +9,7 @@ from typing_inspect import is_literal_type
 from structural_parser.behaviors.cast_string_as_dataclass.generators.choice import choice_cast
 from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import combinators
 from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import terminals
-from structural_parser.behaviors.cast_string_as_dataclass.implementations.typing import RegisteredNode
+from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Impl
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
@@ -53,13 +53,13 @@ class LiteralChoice(Combinator, Impl):
     def __target_check__(cls: type) -> bool:
         return is_literal_type(cls) and len(typing.get_args(cls)) > 1
 
-    def get_args(value) -> tuple[Combinator, ...]:
-        return tuple(Literal[argument] for argument in typing.get_args(value))  # type: ignore
+    def get_args(self) -> tuple[Combinator, ...]:
+        return tuple(Literal[argument] for argument in typing.get_args(self))  # type: ignore
 
-    def evolve_type(value, *arguments: typing.Type[Combinator | RegisteredNode]):
+    def evolve_type(self, *arguments: typing.Type[Combinator | RegisteredNode]):
         return Literal[arguments]  # type: ignore
 
-    def init(value, arguments):
+    def init(self, arguments):
         assert len(arguments) == 1
         yield arguments[0]
 

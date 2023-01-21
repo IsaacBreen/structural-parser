@@ -3,8 +3,10 @@ from __future__ import annotations
 from abc import abstractmethod
 from typing import Generator
 from typing import Protocol
+from typing import Type
 from typing import runtime_checkable
 
+from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode
 from structural_parser.structures.config import Config
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session

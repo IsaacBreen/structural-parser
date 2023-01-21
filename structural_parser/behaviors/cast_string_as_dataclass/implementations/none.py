@@ -5,7 +5,7 @@ from typing import Generator
 from typing import Type
 
 from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import combinators
-from structural_parser.behaviors.cast_string_as_dataclass.implementations.typing import RegisteredNode
+from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Impl
 from structural_parser.structures.config import Config

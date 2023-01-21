@@ -5,7 +5,7 @@ from typing import Type
 
 from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import combinators
 from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import terminals
-from structural_parser.behaviors.cast_string_as_dataclass.implementations.typing import RegisteredNode
+from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
@@ -16,7 +16,12 @@ from structural_parser.structures.string import String
 
 
 def structural_string_cast_generator(
-    value: str | String, to: Type[Combinator | Terminal | RegisteredNode], *, state: State, config: Config, session: Session
+    value: str | String,
+    to: Type[Combinator | Terminal | RegisteredNode],
+    *,
+    state: State,
+    config: Config,
+    session: Session
 ) -> Generator[Result, None, None]:
     if isinstance(to, RegisteredNode):
         if to in combinators:
