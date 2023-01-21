@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import is_dataclass
 from typing import Generator
+from typing import Type
 from typing import get_origin
 
 from typing_inspect import is_generic_type
@@ -32,7 +33,7 @@ class DataclassSequence(Combinator, Impl):
     def get_args(self) -> tuple[Combinator, ...]:
         return tuple(get_matcher(field) for field in fields(self))
 
-    def evolve_type(self, *arguments: Combinator | RegisteredNode):
+    def evolve_type(self, *arguments: Type[Combinator | RegisteredNode]):
         raise TypeError("Dataclasses cannot be evolved")
 
     def init(self, arguments):

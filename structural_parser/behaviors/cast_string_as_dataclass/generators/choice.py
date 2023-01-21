@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 from typing import Generator
+from typing import Type
 
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
+from structural_parser.behaviors.cast_string_as_dataclass.implementations.typing import RegisteredNode
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
@@ -15,11 +17,11 @@ from structural_parser.structures.string import String
 
 def choice_cast(
     value: str | String,
-    *choices: Combinator | Terminal | RegisteredNode,
+    *choices: Type[Combinator | Terminal | RegisteredNode],
     state: State = State(),
     config: Config = Config(),
     session: Session,
-) -> Generator[Result[Combinator | Terminal | RegisteredNode], None, None]:
+) -> Generator[Result, None, None]:
     if ParseArgs(value, choices) in state.skip:
         return
     elif ParseArgs(value, choices) in state.left_inject:
@@ -41,11 +43,11 @@ def choice_cast(
 
 def choice_cast_recursive(
     value: str | String,
-    *choices: Combinator | Terminal | RegisteredNode,
+    *choices: Type[Combinator | Terminal | RegisteredNode],
     state: State,
     config: Config,
     session: Session
-) -> Generator[Result[Combinator | Terminal | RegisteredNode], None, None]:
+) -> Generator[Result, None, None]:
     for result in choice_cast_naive(
             value, *choices, state=state, config=config, session=session
     ):
@@ -63,11 +65,11 @@ def choice_cast_recursive(
 
 def choice_cast_naive(
     value: str | String,
-    *choices: Combinator | Terminal | RegisteredNode,
+    *choices: Type[Combinator | Terminal | RegisteredNode],
     state: State = State(),
     config: Config = Config(),
     session: Session,
-) -> Generator[Result[Combinator | Terminal | RegisteredNode], None, None]:
+) -> Generator[Result, None, None]:
     for choice in choices:
         yield from structural_string_cast_generator(
             value, choice, state=state, config=config, session=session

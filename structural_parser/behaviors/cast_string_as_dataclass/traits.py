@@ -25,7 +25,7 @@ class Combinator(Protocol):
         """
 
     @abstractmethod
-    def evolve_type(self, *args: Combinator | RegisteredNode):
+    def evolve_type(self, *args: Type[Combinator | RegisteredNode]):
         """
         Make a copy of the combinator with the given arguments.
         """

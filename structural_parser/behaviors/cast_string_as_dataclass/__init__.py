@@ -6,9 +6,7 @@ from structural_parser.behaviors.cast_string_as_dataclass.generators.repeat impo
 from structural_parser.behaviors.cast_string_as_dataclass.generators.sequential import sequential_cast
 
 pyximport.install(
-    # pyimport=True,
     pyimport=True,
-    pyximport=True,
     language_level="3str",
 )
 

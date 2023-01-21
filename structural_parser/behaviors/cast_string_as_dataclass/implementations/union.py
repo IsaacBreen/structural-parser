@@ -27,7 +27,7 @@ class UnionChoice(Combinator, Impl):
     def get_args(self) -> tuple[Combinator, ...]:
         return typing.get_args(self)
 
-    def evolve_type(self, *arguments: Combinator | RegisteredNode):
+    def evolve_type(self, *arguments: Type[Combinator | RegisteredNode]):
         return Union[arguments]
 
     def init(self, arguments):

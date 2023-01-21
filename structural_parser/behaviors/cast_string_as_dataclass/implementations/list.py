@@ -26,7 +26,7 @@ class ListRepeat(Combinator, Impl):
     def get_args(self) -> tuple[Combinator]:
         return typing.get_args(self)[0],
 
-    def evolve_type(self, *arguments: Combinator | RegisteredNode):
+    def evolve_type(self, *arguments: typing.Type[Combinator | RegisteredNode]):
         assert len(arguments) == 0
         return list[arguments[0]]
 

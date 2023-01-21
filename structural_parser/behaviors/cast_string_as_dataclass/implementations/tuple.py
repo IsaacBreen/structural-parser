@@ -29,7 +29,7 @@ class TupleSequence(Combinator, Impl):
     def get_args(self) -> tuple[Combinator, ...]:
         return typing.get_args(self)
 
-    def evolve_type(self, *arguments: Combinator | RegisteredNode) -> Type[tuple[Combinator, ...]]:
+    def evolve_type(self, *arguments: Type[Combinator | RegisteredNode]) -> Type[tuple[Combinator, ...]]:
         return tuple[arguments]
 
     def init(self, arguments) -> Generator[tuple[U, ...], None, None]:
@@ -55,7 +55,7 @@ class TupleRepeat(Combinator, Impl):
     def get_args(self) -> tuple[Combinator]:
         return typing.get_args(self)[0],
 
-    def evolve_type(self, *arguments: Combinator | RegisteredNode):
+    def evolve_type(self, *arguments: Type[Combinator | RegisteredNode]):
         assert len(arguments) == 1
         return tuple[arguments[0], ...]
 

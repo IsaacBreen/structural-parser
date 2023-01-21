@@ -13,14 +13,14 @@ from structural_parser.structures.string import String
 
 
 def cast(
-    to: Combinator | Terminal | RegisteredNode,
+    to: Type[Combinator | Terminal | RegisteredNode],
     value: str | String,
     *,
     state: State = State(),
     config: Config = Config(),
     session: Session = None,
     allow_partial_match: bool = False,
-) -> Combinator | Terminal | RegisteredNode:
+) -> Type[Combinator | Terminal | RegisteredNode]:
     """
     Casts a string to a target type using a provided configuration.
 

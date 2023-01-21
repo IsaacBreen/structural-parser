@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 from typing import Generator
+from typing import Type
 
 from immutabledict import immutabledict
 
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
+from structural_parser.behaviors.cast_string_as_dataclass.implementations.typing import RegisteredNode
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
@@ -16,7 +18,7 @@ from structural_parser.structures.string import String
 
 def repeat_cast(
     value: str | String,
-    to_repeat: Combinator | Terminal | RegisteredNode,
+    to_repeat: Type[Combinator | Terminal | RegisteredNode],
     *,
     state: State = State(),
     config: Config = Config(),

@@ -56,7 +56,7 @@ class LiteralChoice(Combinator, Impl):
     def get_args(value) -> tuple[Combinator, ...]:
         return tuple(Literal[argument] for argument in typing.get_args(value))  # type: ignore
 
-    def evolve_type(value, *arguments: Combinator | RegisteredNode):
+    def evolve_type(value, *arguments: typing.Type[Combinator | RegisteredNode]):
         return Literal[arguments]  # type: ignore
 
     def init(value, arguments):
