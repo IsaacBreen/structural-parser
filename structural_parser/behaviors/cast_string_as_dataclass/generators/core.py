@@ -49,6 +49,6 @@ def structural_string_cast_generator(
             yield from what_name_lol.generate_casts(
                 to, value, state=state, config=config, session=session
             )
-        # If no custom cast function is registered, raise an error
     else:
+        # If no custom cast function is registered, raise an error
         raise TypeError(f"No cast function registered for type {what_name_lol!r}")

@@ -4,4 +4,6 @@ import typing
 
 from structural_parser.utils.dataclass_protocol import DataclassProtocol
 
-RegisteredNode = types.GenericAlias | typing._GenericAlias | DataclassProtocol | types.UnionType | type(types.NoneType) | re.Pattern
+RegisteredNode = types.GenericAlias | typing._GenericAlias | DataclassProtocol | types.UnionType | type(
+    types.NoneType
+) | re.Pattern
