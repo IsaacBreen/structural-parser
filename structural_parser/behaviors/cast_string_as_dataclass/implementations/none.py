@@ -24,7 +24,7 @@ class NoneTypeCombinator(Combinator, Impl):
     def get_args(self) -> tuple[()]:
         return ()
 
-    def evolve_type(self, *arguments: Type[Combinator | RegisteredNode]) -> Type[NoneType]:
+    def evolve_type(self, *arguments: Type[Combinator | RegisteredNode]):
         return NoneType
 
     def init(self, arguments):
