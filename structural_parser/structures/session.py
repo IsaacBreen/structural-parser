@@ -5,6 +5,8 @@ from typing import Any
 from attrs import define
 from attrs import field
 
+from structural_parser.structures.string import String
+
 
 @define(frozen=False)
 class MismatchInfo:

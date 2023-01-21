@@ -395,7 +395,7 @@ class INDENT(Terminal):
     def identify(value: Any, /) -> bool:
         return value is __class__
 
-    def generate_casts(value: str, *tos: T, state: State = State(), config: Config = Config()) -> Generator[
+    def generate_casts(value: str | String, to: T, *, state: State = State(), config: Config = Config()) -> Generator[
         Result[U], None, None]:
         if not isinstance(value, String):
             value = String(value)
