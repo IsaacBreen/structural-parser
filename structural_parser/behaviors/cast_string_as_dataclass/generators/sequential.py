@@ -5,30 +5,22 @@ from typing import Generator
 from immutabledict import immutabledict
 
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
+from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
+from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
-from structural_parser.utils.typing import T
 
 
 def sequential_cast(
     value: str | String,
-    *tos: T,
+    *tos: Combinator | Terminal,
     state: State = State(),
     config: Config = Config(),
     session: Session,
 ) -> Generator[Result[tuple], None, None]:
-    """
-    This function applies the casting process sequentially on the input value using the provided objects and configuration.
-
-    :param value: The input string to be cast.
-    :param tos: The objects to cast the input to, in sequence.
-    :param state: The parent state.
-    :param config: The configuration to use for the casting process.
-    :return: A generator yielding a Result containing the cast value and leftover string.
-    """
     if not tos:
         # Return an empty tuple if no types are provided
         yield Result(value=(), leftover=value)

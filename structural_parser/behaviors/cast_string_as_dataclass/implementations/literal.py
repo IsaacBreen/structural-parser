@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import typing
-from typing import Any
 from typing import Generator
 from typing import Literal
 
@@ -11,46 +10,47 @@ from structural_parser.behaviors.cast_string_as_dataclass.generators.choice impo
 from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import combinators
 from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import terminals
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
+from structural_parser.behaviors.cast_string_as_dataclass.traits import Impl
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
-from structural_parser.utils.typing import T
-from structural_parser.utils.typing import U
 
 
 @terminals.register
-class LiteralLiteral(Terminal):
-    def identify(value: Any) -> bool:
-        return is_literal_type(value) and len(typing.get_args(value)) == 1
+class LiteralLiteral(Terminal, Impl):
+    @staticmethod
+    def __target_check__(cls: type) -> bool:
+        return is_literal_type(cls) and len(typing.get_args(cls)) == 1
 
     def generate_casts(
-        value: str | String,
+        self: str | String,
         to: Terminal,
         *,
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Generator[Result[U], None, None]:
+    ) -> Generator[Result, None, None]:
         # Get the literal type's value
         literal = typing.get_args(to)[0]
         # Yield the result if the value starts with the literal
-        if value.startswith(literal):
+        if self.startswith(literal):
             yield Result(
-                value=str(value[: len(literal)]),
-                leftover=value[len(literal):],
+                value=str(self[: len(literal)]),
+                leftover=self[len(literal):],
             )
         else:
             # Register a mismatch
-            session.register_mismatch(leftover=value, expected=to)
+            session.register_mismatch(leftover=self, expected=to)
 
 
 @combinators.register
-class LiteralChoice(Combinator):
-    def identify(value: Any) -> bool:
-        return is_literal_type(value) and len(typing.get_args(value)) > 1
+class LiteralChoice(Combinator, Impl):
+    @staticmethod
+    def __target_check__(cls: type) -> bool:
+        return is_literal_type(cls) and len(typing.get_args(cls)) > 1
 
     def get_args(self) -> tuple[Combinator, ...]:
         return tuple(Literal[argument] for argument in typing.get_args(self))  # type: ignore
@@ -58,14 +58,15 @@ class LiteralChoice(Combinator):
     def evolve_type(self, *arguments: Combinator):
         return Literal[arguments]  # type: ignore
 
-    def init(self, argument):
-        yield argument
+    def init(self, arguments):
+        assert len(arguments) == 1
+        yield arguments[0]
 
     def generate_casts(
-        value: str | String,
-        *tos: T,
+        self: str | String,
+        *tos: Combinator | Terminal,
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Generator[Result[U], None, None]:
-        return choice_cast(value, *tos, state=state, config=config, session=session)
+    ) -> Generator[Result, None, None]:
+        return choice_cast(self, *tos, state=state, config=config, session=session)

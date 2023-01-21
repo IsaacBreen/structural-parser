@@ -3,22 +3,23 @@ from __future__ import annotations
 from typing import Generator
 
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
+from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
+from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import ParseArgs
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
-from structural_parser.utils.typing import T
 
 
 def choice_cast(
     value: str | String,
-    *choices: T,
+    *choices: Combinator | Terminal,
     state: State = State(),
     config: Config = Config(),
     session: Session,
-) -> Generator[Result[T], None, None]:
+) -> Generator[Result[Combinator | Terminal], None, None]:
     if ParseArgs(value, choices) in state.skip:
         return
     elif ParseArgs(value, choices) in state.left_inject:
@@ -39,8 +40,8 @@ def choice_cast(
 
 
 def choice_cast_recursive(
-    value: str | String, *choices: T, state: State, config: Config, session: Session
-) -> Generator[Result[T], None, None]:
+    value: str | String, *choices: Combinator | Terminal, state: State, config: Config, session: Session
+) -> Generator[Result[Combinator | Terminal], None, None]:
     for result in choice_cast_naive(
             value, *choices, state=state, config=config, session=session
     ):
@@ -58,11 +59,11 @@ def choice_cast_recursive(
 
 def choice_cast_naive(
     value: str | String,
-    *choices: T,
+    *choices: Combinator | Terminal,
     state: State = State(),
     config: Config = Config(),
     session: Session,
-) -> Generator[Result[T], None, None]:
+) -> Generator[Result[Combinator | Terminal], None, None]:
     for choice in choices:
         yield from structural_string_cast_generator(
             value, choice, state=state, config=config, session=session

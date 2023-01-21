@@ -18,7 +18,7 @@ from structural_parser.utils.typing import U
 
 
 @dataclass(frozen=True, slots=True)
-class CombinatorRegistry:
+class CombinatorRegistry(Combinator):
     """
     A registry of combinators.
     """
@@ -31,7 +31,7 @@ class CombinatorRegistry:
         Get a combinator from the registry.
         """
         for method in self.methods:
-            if method.identify(combinator):
+            if method.__target_check__(combinator):
                 return method
         raise ValueError(f"Unsupported combinator: {combinator}")
 
@@ -40,7 +40,7 @@ class CombinatorRegistry:
         """
         Check if a combinator is in the registry.
         """
-        return any(method.identify(combinator) for method in self.methods)
+        return any(method.__target_check__(combinator) for method in self.methods)
 
     @cached(cache={}, key=lambda self, value: value)
     def get_args(self, combinator: Combinator) -> tuple[Combinator, ...]:
@@ -92,7 +92,7 @@ class CombinatorRegistry:
 
 
 @dataclass(frozen=True, slots=True)
-class TerminalRegistry:
+class TerminalRegistry(Terminal):
     """
     A registry of terminal.
     """
@@ -105,7 +105,7 @@ class TerminalRegistry:
         Get a terminal from the registry.
         """
         for method in self.methods:
-            if method.identify(terminal):
+            if method.__target_check__(terminal):
                 return method
         raise ValueError(f"Unsupported terminal: {terminal}")
 
@@ -114,7 +114,7 @@ class TerminalRegistry:
         """
         Check if a terminal is in the registry.
         """
-        return any(method.identify(terminal) for method in self.methods)
+        return any(method.__target_check__(terminal) for method in self.methods)
 
     def generate_casts(
         self,

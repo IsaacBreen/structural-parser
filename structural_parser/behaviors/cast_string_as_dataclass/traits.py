@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from abc import abstractmethod
-from typing import Any
 from typing import Generator
 from typing import Protocol
 from typing import runtime_checkable
@@ -20,12 +19,6 @@ class Combinator(Protocol):
     """
     A protocol for combinator types.
     """
-
-    @abstractmethod
-    def identify(value: Any) -> bool:
-        """
-        Check if a value is an instance of the combinator.
-        """
 
     @abstractmethod
     def get_args(self: T) -> tuple[Combinator, ...]:
@@ -65,12 +58,6 @@ class Terminal(Protocol):
     """
 
     @abstractmethod
-    def identify(self: Any) -> bool:
-        """
-        Identify the terminal.
-        """
-
-    @abstractmethod
     def generate_casts(
         value: str | String,
         to: T,
@@ -81,4 +68,13 @@ class Terminal(Protocol):
     ) -> Generator[Result[U], None, None]:
         """
         Cast a value to the terminal type.
+        """
+
+
+@runtime_checkable
+class Impl(Protocol):
+    @staticmethod
+    def __target_check__(cls: type) -> bool:
+        """
+        Check if the given type is a target of this implementation.
         """

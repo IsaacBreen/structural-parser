@@ -12,3 +12,6 @@ class DataclassProtocol(Protocol):
     """
 
     __dataclass_fields__: dict[str, Field]
+
+    def __init__(self, *args, **kwargs):
+        ...

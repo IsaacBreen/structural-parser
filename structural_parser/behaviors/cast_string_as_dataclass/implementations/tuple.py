@@ -11,19 +11,20 @@ from structural_parser.behaviors.cast_string_as_dataclass.generators.repeat impo
 from structural_parser.behaviors.cast_string_as_dataclass.generators.sequential import sequential_cast
 from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import combinators
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
+from structural_parser.behaviors.cast_string_as_dataclass.traits import Impl
+from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
-from structural_parser.utils.typing import T
 from structural_parser.utils.typing import U
 
 
 @combinators.register
-class TupleSequence(Combinator):
-    def identify(value: Any) -> bool:
-        return is_tuple_type(value) and Ellipsis not in typing.get_args(value)
+class TupleSequence(Combinator, Impl):
+    def __target_check__(self: Any) -> bool:
+        return is_tuple_type(self) and Ellipsis not in typing.get_args(self)
 
     def get_args(self: tuple[Combinator, ...]) -> tuple[Combinator, ...]:
         return typing.get_args(self)
@@ -35,22 +36,23 @@ class TupleSequence(Combinator):
         yield tuple(arguments)
 
     def generate_casts(
-        value: str | String,
-        *tos: T,
+        self: str | String,
+        *tos: Combinator | Terminal,
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Generator[Result[U], None, None]:
-        return sequential_cast(value, *tos, state=state, config=config, session=session)
+    ) -> Generator[Result, None, None]:
+        return sequential_cast(self, *tos, state=state, config=config, session=session)
 
 
 @combinators.register
-class TupleRepeat(Combinator):
-    def identify(value: Any) -> bool:
-        return is_tuple_type(value) and Ellipsis in typing.get_args(value)
+class TupleRepeat(Combinator, Impl):
+    @staticmethod
+    def __target_check__(cls: type) -> bool:
+        return is_tuple_type(cls) and Ellipsis in typing.get_args(cls)
 
     def get_args(self) -> tuple[Combinator]:
-        return (typing.get_args(self)[0],)
+        return typing.get_args(self)[0],
 
     def evolve_type(self, *arguments: Combinator):
         assert len(arguments) == 1
@@ -60,11 +62,11 @@ class TupleRepeat(Combinator):
         yield tuple(arguments)
 
     def generate_casts(
-        value: str | String,
-        *tos: T,
+        self: str | String,
+        *tos: Combinator | Terminal,
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Generator[Result[U], None, None]:
+    ) -> Generator[Result, None, None]:
         assert len(tos) == 1
-        return repeat_cast(value, *tos, state=state, config=config, session=session)
+        return repeat_cast(self, *tos, state=state, config=config, session=session)

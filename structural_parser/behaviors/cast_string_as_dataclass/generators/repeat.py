@@ -5,31 +5,23 @@ from typing import Generator
 from immutabledict import immutabledict
 
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
+from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
+from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
-from structural_parser.utils.typing import T
 
 
 def repeat_cast(
     value: str | String,
-    to_repeat: T,
+    to_repeat: Combinator | Terminal,
     *,
     state: State = State(),
     config: Config = Config(),
     session: Session,
 ) -> Generator[Result[tuple], None, None]:
-    """
-    This function applies the casting process repeatedly on the input value using the provided object to repeat and configuration.
-
-    :param value: The input string to be cast.
-    :param to_repeat: The object to repeat the casting process on.
-    :param state: The parent state.
-    :param config: The configuration to use for the casting process.
-    :return: A generator yielding a Result containing the cast value and leftover string.
-    """
     for result_first in structural_string_cast_generator(
             value, to_repeat, state=state, config=config, session=session
     ):

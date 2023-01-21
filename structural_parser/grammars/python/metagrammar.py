@@ -401,7 +401,7 @@ class Op:
 
 @terminals.register
 class INDENT(Terminal):
-    def identify(value: Any, /) -> bool:
+    def __target_check__(value: Any, /) -> bool:
         return value is __class__
 
     def generate_casts(
@@ -430,7 +430,7 @@ class INDENT(Terminal):
 
 @terminals.register
 class DEDENT(Terminal):
-    def identify(value: Any, /) -> bool:
+    def __target_check__(value: Any, /) -> bool:
         return value is __class__
 
     def generate_casts(
@@ -457,7 +457,7 @@ class DEDENT(Terminal):
 
 @terminals.register
 class DENT(Terminal):
-    def identify(value: Any, /) -> bool:
+    def __target_check__(value: Any, /) -> bool:
         return value is __class__
 
     def generate_casts(

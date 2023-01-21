@@ -13,6 +13,7 @@ delegatefn = "*"
 attrs = "^22.2.0"
 setuptools = "^66.1.1"
 cython = "^0.29.33"
+immutabledict = "^2.2.3"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^7.2.0"
