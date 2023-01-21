@@ -28,11 +28,11 @@ def choice_cast(
         return
     state_nonrecursive = state.replace(skip=(*state.skip, ParseArgs(value, choices)))
     for result_nonrecursive in choice_cast_naive(
-        value, *choices, state=state_nonrecursive, config=config, session=session
+            value, *choices, state=state_nonrecursive, config=config, session=session
     ):
         state_recursive = state.replace(
             left_inject=state.left_inject
-            | {ParseArgs(value, choices): result_nonrecursive}
+                        | {ParseArgs(value, choices): result_nonrecursive}
         )
         yield from choice_cast_recursive(
             value, *choices, state=state_recursive, config=config, session=session
@@ -44,7 +44,7 @@ def choice_cast_recursive(
     value: str | String, *choices: T, state: State, config: Config, session: Session
 ) -> Generator[Result[T], None, None]:
     for result in choice_cast_naive(
-        value, *choices, state=state, config=config, session=session
+            value, *choices, state=state, config=config, session=session
     ):
         # If the result is the same as the injected result, we don't need to yield it (the caller will do so).
         if result.leftover == state.left_inject[ParseArgs(value, choices)].leftover:

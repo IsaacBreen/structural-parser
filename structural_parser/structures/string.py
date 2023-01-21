@@ -48,7 +48,7 @@ class String(UserString):
 
     @property
     def data(self) -> str:
-        return self.actual_string[self.start : self.stop]
+        return self.actual_string[self.start: self.stop]
 
     def __getitem__(self, item: int | slice) -> String:
         if isinstance(item, slice):
@@ -98,14 +98,14 @@ class String(UserString):
 
     def __eq__(self, other: object) -> bool:
         if isinstance(other, str):
-            return self.actual_string[self.start : self.stop] == other
+            return self.actual_string[self.start: self.stop] == other
         elif isinstance(other, String):
             if self.actual_string is other.actual_string:
                 return self.bounds == other.bounds
             else:
                 return (
-                    self.actual_string[self.start : self.stop]
-                    == other.actual_string[other.start : other.stop]
+                        self.actual_string[self.start: self.stop]
+                        == other.actual_string[other.start: other.stop]
                 )
         else:
             return False

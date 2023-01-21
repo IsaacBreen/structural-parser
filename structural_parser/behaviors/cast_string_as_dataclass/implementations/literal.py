@@ -46,7 +46,7 @@ class LiteralLiteral(Terminal):
         if value.startswith(literal):
             yield Result(
                 value=str(value[: len(literal)]),
-                leftover=value[len(literal) :],
+                leftover=value[len(literal):],
             )
         else:
             # Register a mismatch

@@ -18,12 +18,12 @@ from structural_parser.utils.dotdict import dotdict
 from structural_parser.utils.resolve_types import fields
 
 default_generators = {
-    int: lambda rng: rng.integers(0, 100),
+    int  : lambda rng: rng.integers(0, 100),
     float: lambda rng: rng.random() * 100,
-    str: lambda rng: '"'
-    + "".join(rng.choice(list(string.ascii_letters), size=rng.integers(0, 10)))
-    + '"',
-    bool: lambda rng: rng.choice([True, False]),
+    str  : lambda rng: '"'
+                       + "".join(rng.choice(list(string.ascii_letters), size=rng.integers(0, 10)))
+                       + '"',
+    bool : lambda rng: rng.choice([True, False]),
 }
 
 
@@ -47,9 +47,9 @@ def generate_random_node(
         if FromNode in generators:
             return generators[FromNode](rng)
         if (
-            is_dataclass(FromNode)
-            or is_generic_type(FromNode)
-            and is_dataclass(get_origin(FromNode))
+                is_dataclass(FromNode)
+                or is_generic_type(FromNode)
+                and is_dataclass(get_origin(FromNode))
         ):
             field_values = []
             for field in fields(FromNode):
@@ -94,9 +94,9 @@ def generate_random_node(
                 generate_node_helper(arg, depth=depth + 1) for arg in get_args(FromNode)
             )
         if (
-            is_tuple_type
-            and Ellipsis in get_args(FromNode)
-            or get_origin(FromNode) is list
+                is_tuple_type
+                and Ellipsis in get_args(FromNode)
+                or get_origin(FromNode) is list
         ):
             values = [
                 generate_node_helper(get_args(FromNode)[0], depth=depth + 1)

@@ -58,14 +58,14 @@ def fields(
         raise e
     for field in fields_:
         if (
-            isinstance(field.type, str)
-            and field.name in annotations
-            and not isinstance(annotations[field.name], str)
+                isinstance(field.type, str)
+                and field.name in annotations
+                and not isinstance(annotations[field.name], str)
         ):
             field.type = annotations[field.name]
             cls.__annotations__[field.name] = annotations[field.name]
     if hasattr(class_or_instance, "__orig_class__") or is_generic_type(
-        class_or_instance
+            class_or_instance
     ):
         # Try to resolve TypeVars
         if hasattr(class_or_instance, "__orig_class__"):

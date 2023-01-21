@@ -37,7 +37,7 @@ def cast(
 
     string_obj = value if isinstance(value, String) else String(value)
     for result in structural_string_cast_generator(
-        string_obj, to, state=state, config=config, session=session
+            string_obj, to, state=state, config=config, session=session
     ):
         # If the leftover string is empty, return the cast value.
         if len(result.leftover) == 0 or allow_partial_match:

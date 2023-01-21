@@ -36,7 +36,7 @@ def sequential_cast(
         yield Result(value=(), leftover=value)
     else:
         for result_first in structural_string_cast_generator(
-            value, tos[0], state=state, config=config, session=session
+                value, tos[0], state=state, config=config, session=session
         ):
             if result_first.leftover != value:
                 # The input has advanced, so we can get rid of the left-recursion stuff.
@@ -44,11 +44,11 @@ def sequential_cast(
             else:
                 state_rest = state
             for result_rest in sequential_cast(
-                result_first.leftover,
-                *tos[1:],
-                state=state_rest,
-                config=config,
-                session=session,
+                    result_first.leftover,
+                    *tos[1:],
+                    state=state_rest,
+                    config=config,
+                    session=session,
             ):
                 yield Result(
                     value=(result_first.value, *result_rest.value),

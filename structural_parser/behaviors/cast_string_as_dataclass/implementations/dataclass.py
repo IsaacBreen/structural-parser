@@ -34,7 +34,7 @@ class DataclassSequence(Combinator):
 
     def identify(cls: Type[T_Dataclass]) -> bool:
         return (
-            is_dataclass(cls) or is_generic_type(cls) and is_dataclass(get_origin(cls))
+                is_dataclass(cls) or is_generic_type(cls) and is_dataclass(get_origin(cls))
         )
 
     def get_args(cls: Type[T_Dataclass]) -> tuple[Combinator, ...]:

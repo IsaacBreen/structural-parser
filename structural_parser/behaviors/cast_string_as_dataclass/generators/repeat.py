@@ -33,7 +33,7 @@ def repeat_cast(
     :return: A generator yielding a Result containing the cast value and leftover string.
     """
     for result_first in structural_string_cast_generator(
-        value, to_repeat, state=state, config=config, session=session
+            value, to_repeat, state=state, config=config, session=session
     ):
         if result_first.leftover == value:
             # If the leftover string is the same as the input string, there's no point in repeating.
@@ -42,11 +42,11 @@ def repeat_cast(
             # The input has advanced, so we can get rid of the left-recursion stuff.
             state_rest = state.replace(skip=(), left_inject=immutabledict())
             for result_rest in repeat_cast(
-                result_first.leftover,
-                to_repeat,
-                state=state_rest,
-                config=config,
-                session=session,
+                    result_first.leftover,
+                    to_repeat,
+                    state=state_rest,
+                    config=config,
+                    session=session,
             ):
                 yield Result(
                     value=(result_first.value, *result_rest.value),

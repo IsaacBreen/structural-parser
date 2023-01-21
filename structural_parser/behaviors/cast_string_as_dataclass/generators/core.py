@@ -39,12 +39,12 @@ def structural_string_cast_generator(
             )
     elif to in combinators:
         for result in combinators.generate_casts(
-            value,
-            to,
-            *combinators.get_args(to),
-            state=state,
-            config=config,
-            session=session,
+                value,
+                to,
+                *combinators.get_args(to),
+                state=state,
+                config=config,
+                session=session,
         ):
             for initialised_value in combinators.init(to, result.value):
                 yield result.replace(value=initialised_value)

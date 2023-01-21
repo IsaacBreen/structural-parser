@@ -37,10 +37,10 @@ def test_recursive_b_ba_baa_etc():
         def __post_init__(self):
             # Some extra validation to make sure the class is being initialized correctly
             assert (
-                isinstance(self.x, tuple)
-                and isinstance(self.x[0], X)
-                and self.x[1] == "a"
-                or self.x == "b"
+                    isinstance(self.x, tuple)
+                    and isinstance(self.x[0], X)
+                    and self.x[1] == "a"
+                    or self.x == "b"
             )
 
     def make_expected(num_a: int):
@@ -64,10 +64,10 @@ def test_recursive_c_ca_cb_caa_cab_cba_cbb_etc():
         def __post_init__(self):
             # Some extra validation to make sure the class is being initialized correctly
             assert (
-                isinstance(self.x, tuple)
-                and isinstance(self.x[0], X)
-                and self.x[1] in ("a", "b")
-                or self.x == "c"
+                    isinstance(self.x, tuple)
+                    and isinstance(self.x[0], X)
+                    and self.x[1] in ("a", "b")
+                    or self.x == "c"
             )
 
     execute_test_case(TestCase(cls=X, string="c", expected=X(x="c")))

@@ -301,8 +301,8 @@ class Alt:
 @dataclass(frozen=True)
 class NamedItem:
     value: tuple[
-        Optional[tuple[NameLeaf, Optional[Annotation], Token[Literal["="]]]], Item
-    ] | ForcedAtom | Lookahead
+               Optional[tuple[NameLeaf, Optional[Annotation], Token[Literal["="]]]], Item
+           ] | ForcedAtom | Lookahead
 
 
 @dataclass(frozen=True)
