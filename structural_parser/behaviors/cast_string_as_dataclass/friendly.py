@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import textwrap
 
-from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
+from structural_parser.behaviors.cast_string_as_dataclass.generators.core import (
+    structural_string_cast_generator,
+)
 from structural_parser.structures.config import Config
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
@@ -18,7 +20,7 @@ def cast(
     state: State = State(),
     config: Config = Config(),
     session: Session = None,
-    allow_partial_match: bool = False
+    allow_partial_match: bool = False,
 ) -> Result[T]:
     """
     Casts a string to a target type using a provided configuration.
@@ -34,7 +36,9 @@ def cast(
         session = Session()
 
     string_obj = value if isinstance(value, String) else String(value)
-    for result in structural_string_cast_generator(string_obj, to, state=state, config=config, session=session):
+    for result in structural_string_cast_generator(
+        string_obj, to, state=state, config=config, session=session
+    ):
         # If the leftover string is empty, return the cast value.
         if len(result.leftover) == 0 or allow_partial_match:
             return result.value  # Otherwise, continue to the next result.

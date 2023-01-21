@@ -7,9 +7,15 @@ from typing import Type
 
 from typing_inspect import is_tuple_type
 
-from structural_parser.behaviors.cast_string_as_dataclass.generators.repeat import repeat_cast
-from structural_parser.behaviors.cast_string_as_dataclass.generators.sequential import sequential_cast
-from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import combinators
+from structural_parser.behaviors.cast_string_as_dataclass.generators.repeat import (
+    repeat_cast,
+)
+from structural_parser.behaviors.cast_string_as_dataclass.generators.sequential import (
+    sequential_cast,
+)
+from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import (
+    combinators,
+)
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.structures.config import Config
 from structural_parser.structures.result import Result
@@ -35,7 +41,11 @@ class TupleSequence(Combinator):
         yield tuple(arguments)
 
     def generate_casts(
-        value: str | String, *tos: T, state: State = State(), config: Config = Config(), session: Session
+        value: str | String,
+        *tos: T,
+        state: State = State(),
+        config: Config = Config(),
+        session: Session,
     ) -> Generator[Result[U], None, None]:
         return sequential_cast(value, *tos, state=state, config=config, session=session)
 
@@ -56,7 +66,11 @@ class TupleRepeat(Combinator):
         yield tuple(arguments)
 
     def generate_casts(
-        value: str | String, *tos: T, state: State = State(), config: Config = Config(), session: Session
+        value: str | String,
+        *tos: T,
+        state: State = State(),
+        config: Config = Config(),
+        session: Session,
     ) -> Generator[Result[U], None, None]:
         assert len(tos) == 1
         return repeat_cast(value, *tos, state=state, config=config, session=session)

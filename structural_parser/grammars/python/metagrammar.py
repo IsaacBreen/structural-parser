@@ -9,7 +9,9 @@ from typing import Literal
 from typing import Optional
 from typing import Union
 
-from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import terminals
+from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import (
+    terminals,
+)
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.dataclasses import field
@@ -23,7 +25,7 @@ from structural_parser.utils.resolve_types import resolve_types
 from structural_parser.utils.typing import T
 from structural_parser.utils.typing import U
 
-'''
+"""
 json[JsonObject]: "{" ~ members? "}" { JsonObject(members or []) }
 members[JsonMembers]: member ~ ("," ~ member)* { JsonMembers([member] + members) }
 member[JsonMember]: string ":" ~ value { JsonMember(string, value) }
@@ -33,7 +35,7 @@ array[JsonArray]: "[" ~ elements? "]" { JsonArray(elements or []) }
 elements[JsonElements]: value ~ ("," ~ value)* { JsonElements([value] + elements) }
 string[JsonString]: '"' ~ chars:CHAR* '"' { JsonString('"' + chars + '"') }
 number[JsonNumber]: NUMBER { JsonNumber(number.string) }
-'''
+"""
 
 
 @dataclass(frozen=True)
@@ -298,7 +300,9 @@ class Alt:
 
 @dataclass(frozen=True)
 class NamedItem:
-    value: tuple[Optional[tuple[NameLeaf, Optional[Annotation], Token[Literal["="]]]], Item] | ForcedAtom | Lookahead
+    value: tuple[
+        Optional[tuple[NameLeaf, Optional[Annotation], Token[Literal["="]]]], Item
+    ] | ForcedAtom | Lookahead
 
 
 @dataclass(frozen=True)
@@ -327,14 +331,19 @@ class Item:
 class Atom:
     value: Union[
         tuple[
-            Token[Literal["("]], SepList[Alts, tuple[Optional[NEWLINE], Token[Literal["|"]], Optional[NEWLINE]]], Token[
-                Literal[")"]]],
+            Token[Literal["("]],
+            SepList[
+                Alts, tuple[Optional[NEWLINE], Token[Literal["|"]], Optional[NEWLINE]]
+            ],
+            Token[Literal[")"]],
+        ],
         NameLeaf,
         StringLeaf,
     ]
 
 
 # Mini-grammar for the actions and annotations
+
 
 @dataclass(frozen=True)
 class Action:
@@ -382,7 +391,9 @@ class StringLeaf:
 
 @dataclass(frozen=True)
 class Number:
-    value: Token[float] = token(matcher=re.compile(r"-?(([1-9]\d*)|0)(\.\d+)?(e[+-]?\d+)?"), converter=float)
+    value: Token[float] = token(
+        matcher=re.compile(r"-?(([1-9]\d*)|0)(\.\d+)?(e[+-]?\d+)?"), converter=float
+    )
 
 
 @dataclass(frozen=True)
@@ -395,19 +406,26 @@ class INDENT(Terminal):
     def identify(value: Any, /) -> bool:
         return value is __class__
 
-    def generate_casts(value: str | String, to: T, *, state: State = State(), config: Config = Config()) -> Generator[
-        Result[U], None, None]:
+    def generate_casts(
+        value: str | String, to: T, *, state: State = State(), config: Config = Config()
+    ) -> Generator[Result[U], None, None]:
         if not isinstance(value, String):
             value = String(value)
         assert isinstance(value, String)
         # Split the string into the indentation and the leftover
-        num_spaces = len(re.compile(r"[^\S\n\r]*").match(value.actual_string, pos=value.start).group())
+        num_spaces = len(
+            re.compile(r"[^\S\n\r]*")
+            .match(value.actual_string, pos=value.start)
+            .group()
+        )
         indent = value[:num_spaces]
         leftover = value[num_spaces:]
         # The number of spaces in the current line must be greater than the previous indent.
         if len(value.indent_stack) > 0 and num_spaces > value.indent_stack[-1]:
             # Push the new indent onto the stack
-            leftover = leftover.replace(indent_stack=(*leftover.indent_stack, num_spaces))
+            leftover = leftover.replace(
+                indent_stack=(*leftover.indent_stack, num_spaces)
+            )
             # Yield the new value
             yield Result(value=indent, leftover=leftover)
 
@@ -417,13 +435,18 @@ class DEDENT(Terminal):
     def identify(value: Any, /) -> bool:
         return value is __class__
 
-    def generate_casts(value: str, *tos: T, state: State = State(), config: Config = Config()) -> Generator[
-        Result[U], None, None]:
+    def generate_casts(
+        value: str, *tos: T, state: State = State(), config: Config = Config()
+    ) -> Generator[Result[U], None, None]:
         if not isinstance(value, String):
             value = String(value)
         assert isinstance(value, String)
         # Split the string into the indentation and the leftover
-        num_spaces = len(re.compile(r"[^\S\n\r]*").match(value.actual_string, pos=value.start).group())
+        num_spaces = len(
+            re.compile(r"[^\S\n\r]*")
+            .match(value.actual_string, pos=value.start)
+            .group()
+        )
         indent = value[:num_spaces]
         leftover = value[num_spaces:]
         # The number of spaces in the current line must be equal to the second-to-last indent.
@@ -439,13 +462,18 @@ class DENT(Terminal):
     def identify(value: Any, /) -> bool:
         return value is __class__
 
-    def generate_casts(value: str, *tos: T, state: State = State(), config: Config = Config()) -> Generator[
-        Result[U], None, None]:
+    def generate_casts(
+        value: str, *tos: T, state: State = State(), config: Config = Config()
+    ) -> Generator[Result[U], None, None]:
         if not isinstance(value, String):
             value = String(value)
         assert isinstance(value, String)
         # Split the string into the newline/indent and the leftover
-        num_spaces = len(re.compile(r"[^\S\n\r]*").match(value.actual_string, pos=value.start).group())
+        num_spaces = len(
+            re.compile(r"[^\S\n\r]*")
+            .match(value.actual_string, pos=value.start)
+            .group()
+        )
         indent = value[:num_spaces]
         leftover = value[num_spaces:]
         # The number of spaces in the current line must be equal to the last indent.
@@ -459,6 +487,7 @@ class NEWLINE:
     """
     Matches blank lines and comments.
     """
+
     value: str = field(matcher=re.compile(r"([^\S\n]*(#[^\n]*)?\n)+"))
 
 
@@ -489,7 +518,7 @@ resolve_types(
     MetaList,
     Grammar,
     globalns=globals(),
-    localns=locals()
+    localns=locals(),
 )
 #
 # cast(tuple[Number], String("123"))

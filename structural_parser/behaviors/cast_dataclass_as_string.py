@@ -8,8 +8,7 @@ from structural_parser.utils.resolve_types import fields
 def cast_dataclass_instance_as_string(obj: DataclassProtocol) -> str:
     """Cast a dataclass instance as a string."""
     return "".join(
-        cast_value_as_string(getattr(obj, field.name))
-        for field in fields(obj)
+        cast_value_as_string(getattr(obj, field.name)) for field in fields(obj)
     )
 
 

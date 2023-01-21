@@ -69,12 +69,14 @@ class CombinatorRegistry:
         *tos: Combinator,
         state: State = State(),
         config: Config = Config(),
-        session: Session
+        session: Session,
     ) -> Generator[Result[U], None, None]:
         """
         Generate casts for a combinator.
         """
-        return self.get(combinator).generate_casts(value, *tos, state=state, config=config, session=session)
+        return self.get(combinator).generate_casts(
+            value, *tos, state=state, config=config, session=session
+        )
 
     def register(self, combinator: Combinator) -> Combinator:
         """
@@ -121,12 +123,14 @@ class TerminalRegistry:
         *,
         state: State = State(),
         config: Config = Config(),
-        session: Session
+        session: Session,
     ) -> Generator[Result[U], None, None]:
         """
         Generate casts for a terminal.
         """
-        return self.get(terminal).generate_casts(value, terminal, state=state, config=config, session=session)
+        return self.get(terminal).generate_casts(
+            value, terminal, state=state, config=config, session=session
+        )
 
     def register(self, terminal: Terminal) -> Terminal:
         """

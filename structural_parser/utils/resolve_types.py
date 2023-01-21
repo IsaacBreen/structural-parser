@@ -45,7 +45,9 @@ def fields(
         if localns is None:
             localns = {}
         localns.setdefault(cls.__name__, cls)
-        annotations = get_type_hints(cls, include_extras=True, globalns=globalns, localns=localns)
+        annotations = get_type_hints(
+            cls, include_extras=True, globalns=globalns, localns=localns
+        )
     except NameError as e:
         e.add_note(
             "If you are using a string annotation, make sure the type is defined in the global or local namespace."
@@ -55,10 +57,16 @@ def fields(
         )
         raise e
     for field in fields_:
-        if isinstance(field.type, str) and field.name in annotations and not isinstance(annotations[field.name], str):
+        if (
+            isinstance(field.type, str)
+            and field.name in annotations
+            and not isinstance(annotations[field.name], str)
+        ):
             field.type = annotations[field.name]
             cls.__annotations__[field.name] = annotations[field.name]
-    if hasattr(class_or_instance, "__orig_class__") or is_generic_type(class_or_instance):
+    if hasattr(class_or_instance, "__orig_class__") or is_generic_type(
+        class_or_instance
+    ):
         # Try to resolve TypeVars
         if hasattr(class_or_instance, "__orig_class__"):
             generic_type = class_or_instance.__orig_class__
@@ -72,7 +80,9 @@ def fields(
             if is_typevar(t):
                 return typevar_map.get(t, t)
             if args := get_args(t):
-                return get_origin(t)[tuple(resolve_typevars(a, typevar_map) for a in args)]
+                return get_origin(t)[
+                    tuple(resolve_typevars(a, typevar_map) for a in args)
+                ]
             return t
 
         fields_ = [copy(field) for field in fields_]

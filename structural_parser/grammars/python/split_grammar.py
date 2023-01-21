@@ -3,17 +3,17 @@ import re
 
 
 def refractor_name(name: str) -> str:
-    return name.strip().lower().replace(' ', '_').replace("&", "and")
+    return name.strip().lower().replace(" ", "_").replace("&", "and")
 
 
-def split_file(file_path: str, output_dir: str = 'split'):
+def split_file(file_path: str, output_dir: str = "split"):
     # Regular expression pattern for a main heading
-    main_heading_pattern = re.compile(r'^# ([^\n]+)\n# =+\n', re.MULTILINE)
+    main_heading_pattern = re.compile(r"^# ([^\n]+)\n# =+\n", re.MULTILINE)
     # Regular expression pattern for a subheading
-    subheading_pattern = re.compile(r'^# ([^\n]+)\n# -+\n', re.MULTILINE)
+    subheading_pattern = re.compile(r"^# ([^\n]+)\n# -+\n", re.MULTILINE)
 
     # Open the file
-    with open(file_path, 'r') as file:
+    with open(file_path, "r") as file:
         # Read the entire file into a string
         file_contents = file.read()
 
@@ -41,17 +41,21 @@ def split_file(file_path: str, output_dir: str = 'split'):
             subheading_contents = subheadings[j + 1].strip()
 
             # If the file is blank, skip it
-            if subheading_contents == '':
+            if subheading_contents == "":
                 continue
 
             # Comment anything that isn't already commented
-            subheading_contents = re.sub(r'^(?!#)', '# ', subheading_contents, flags=re.MULTILINE)
+            subheading_contents = re.sub(
+                r"^(?!#)", "# ", subheading_contents, flags=re.MULTILINE
+            )
 
             # Create a file for the subheading
-            subheading_file_path = pathlib.Path(output_dir, main_heading, subheading + ".py")
-            with open(subheading_file_path, 'w') as subheading_file:
+            subheading_file_path = pathlib.Path(
+                output_dir, main_heading, subheading + ".py"
+            )
+            with open(subheading_file_path, "w") as subheading_file:
                 subheading_file.write(subheading_contents)
 
 
-if __name__ == '__main__':
-    split_file('python.gram')
+if __name__ == "__main__":
+    split_file("python.gram")

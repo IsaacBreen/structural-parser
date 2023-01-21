@@ -8,8 +8,12 @@ from typing import get_origin
 
 from typing_inspect import is_generic_type
 
-from structural_parser.behaviors.cast_string_as_dataclass.generators.sequential import sequential_cast
-from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import combinators
+from structural_parser.behaviors.cast_string_as_dataclass.generators.sequential import (
+    sequential_cast,
+)
+from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import (
+    combinators,
+)
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.structures.config import Config
 from structural_parser.structures.dataclasses import METADATA_KEY
@@ -29,7 +33,9 @@ class DataclassSequence(Combinator):
     T_Dataclass = TypeVar("T_Dataclass", bound=DataclassProtocol)
 
     def identify(cls: Type[T_Dataclass]) -> bool:
-        return is_dataclass(cls) or is_generic_type(cls) and is_dataclass(get_origin(cls))
+        return (
+            is_dataclass(cls) or is_generic_type(cls) and is_dataclass(get_origin(cls))
+        )
 
     def get_args(cls: Type[T_Dataclass]) -> tuple[Combinator, ...]:
         return tuple(get_matcher(field) for field in fields(cls))
@@ -54,6 +60,10 @@ class DataclassSequence(Combinator):
 
     # @lru_cache_generator(maxsize=1024, keyfn=lambda value, *tos, state, config, session: (value, tos, state))
     def generate_casts(
-        value: str | String, *tos: T, state: State = State(), config: Config = Config(), session: Session
+        value: str | String,
+        *tos: T,
+        state: State = State(),
+        config: Config = Config(),
+        session: Session,
     ) -> Generator[Result[U], None, None]:
         return sequential_cast(value, *tos, state=state, config=config, session=session)

@@ -4,7 +4,9 @@ from typing import Generator
 
 from immutabledict import immutabledict
 
-from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
+from structural_parser.behaviors.cast_string_as_dataclass.generators.core import (
+    structural_string_cast_generator,
+)
 from structural_parser.structures.config import Config
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
@@ -14,7 +16,11 @@ from structural_parser.utils.typing import T
 
 
 def sequential_cast(
-    value: str | String, *tos: T, state: State = State(), config: Config = Config(), session: Session
+    value: str | String,
+    *tos: T,
+    state: State = State(),
+    config: Config = Config(),
+    session: Session,
 ) -> Generator[Result[tuple], None, None]:
     """
     This function applies the casting process sequentially on the input value using the provided objects and configuration.
@@ -30,11 +36,7 @@ def sequential_cast(
         yield Result(value=(), leftover=value)
     else:
         for result_first in structural_string_cast_generator(
-                value,
-                tos[0],
-                state=state,
-                config=config,
-                session=session
+            value, tos[0], state=state, config=config, session=session
         ):
             if result_first.leftover != value:
                 # The input has advanced, so we can get rid of the left-recursion stuff.
@@ -42,10 +44,13 @@ def sequential_cast(
             else:
                 state_rest = state
             for result_rest in sequential_cast(
-                    result_first.leftover,
-                    *tos[1:],
-                    state=state_rest,
-                    config=config,
-                    session=session
+                result_first.leftover,
+                *tos[1:],
+                state=state_rest,
+                config=config,
+                session=session,
             ):
-                yield Result(value=(result_first.value, *result_rest.value), leftover=result_rest.leftover)
+                yield Result(
+                    value=(result_first.value, *result_rest.value),
+                    leftover=result_rest.leftover,
+                )

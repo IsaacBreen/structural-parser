@@ -2,8 +2,12 @@ from __future__ import annotations
 
 from typing import Generator
 
-from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import combinators
-from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import terminals
+from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import (
+    combinators,
+)
+from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import (
+    terminals,
+)
 from structural_parser.structures.config import Config
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
@@ -30,15 +34,17 @@ def structural_string_cast_generator(
             # If there are left injectors, they won't be happy if we don't use them. So, yield nothing and return.
             return
         else:
-            yield from terminals.generate_casts(value, to, state=state, config=config, session=session)
+            yield from terminals.generate_casts(
+                value, to, state=state, config=config, session=session
+            )
     elif to in combinators:
         for result in combinators.generate_casts(
-                value,
-                to,
-                *combinators.get_args(to),
-                state=state,
-                config=config,
-                session=session
+            value,
+            to,
+            *combinators.get_args(to),
+            state=state,
+            config=config,
+            session=session,
         ):
             for initialised_value in combinators.init(to, result.value):
                 yield result.replace(value=initialised_value)

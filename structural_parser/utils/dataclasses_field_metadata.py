@@ -7,8 +7,11 @@ from typing import Hashable
 
 @singledispatch
 def set_metadata(
-    metadata_or_field, module_key: Hashable, entry_key: Hashable, value: Any,
-    overwrite: bool = False
+    metadata_or_field,
+    module_key: Hashable,
+    entry_key: Hashable,
+    value: Any,
+    overwrite: bool = False,
 ) -> dict | Field:
     """
     Set `metadata[module_key][entry_key] = value`, where `metadata` is `metadata_or_field.metadata` if
@@ -26,23 +29,39 @@ def set_metadata(
 
 
 @set_metadata.register
-def _(metadata: MappingProxyType | dict, module_key, entry_key, value: Any, overwrite: bool = False) -> dict:
+def _(
+    metadata: MappingProxyType | dict,
+    module_key,
+    entry_key,
+    value: Any,
+    overwrite: bool = False,
+) -> dict:
     if not overwrite and entry_key in metadata.get(module_key, {}):
-        raise KeyError(f"Entry {entry_key} already exists in metadata for metadata key {module_key}")
+        raise KeyError(
+            f"Entry {entry_key} already exists in metadata for metadata key {module_key}"
+        )
     metadata = dict(metadata)
     metadata.setdefault(module_key, {}).update({entry_key: value})
     return metadata
 
 
 @set_metadata.register
-def _(field: Field, module_key, entry_key, value: Any, overwrite: bool = False) -> Field:
-    field.metadata = set_metadata(field.metadata, module_key, entry_key, value, overwrite=overwrite)
+def _(
+    field: Field, module_key, entry_key, value: Any, overwrite: bool = False
+) -> Field:
+    field.metadata = set_metadata(
+        field.metadata, module_key, entry_key, value, overwrite=overwrite
+    )
     return field
 
 
 @singledispatch
 def update_metadata(
-    metadata_or_field: MappingProxyType, module_key: Hashable, overwrite: bool = False, /, **kwargs: Any
+    metadata_or_field: MappingProxyType,
+    module_key: Hashable,
+    overwrite: bool = False,
+    /,
+    **kwargs: Any,
 ):
     """
     Update `metadata[module_key]` with `kwargs`, where `metadata` is `metadata_or_field.metadata` if
@@ -58,13 +77,23 @@ def update_metadata(
 
 
 @update_metadata.register
-def _(metadata: MappingProxyType, module_key: Hashable, overwrite: bool = False, /, **kwargs: Any):
+def _(
+    metadata: MappingProxyType,
+    module_key: Hashable,
+    overwrite: bool = False,
+    /,
+    **kwargs: Any,
+):
     for key, value in kwargs.items():
         metadata = set_metadata(metadata, module_key, key, value, overwrite=overwrite)
     return metadata
 
 
 @update_metadata.register
-def _(field: Field, module_key: Hashable, overwrite: bool = False, /, **kwargs: Any) -> Field:
-    field.metadata = update_metadata(field.metadata, module_key, overwrite=overwrite, **kwargs)
+def _(
+    field: Field, module_key: Hashable, overwrite: bool = False, /, **kwargs: Any
+) -> Field:
+    field.metadata = update_metadata(
+        field.metadata, module_key, overwrite=overwrite, **kwargs
+    )
     return field

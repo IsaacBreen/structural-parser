@@ -60,7 +60,10 @@ class JsonNumber:
 
 @dataclass(frozen=True, slots=True)
 class JsonFloat:
-    value: Token[float] = token(matcher=re.compile(r"-?(([1-9]\d*|0)\.\d*|(\.\d+))(e[+-]?\d+)?|inf"), converter=float)
+    value: Token[float] = token(
+        matcher=re.compile(r"-?(([1-9]\d*|0)\.\d*|(\.\d+))(e[+-]?\d+)?|inf"),
+        converter=float,
+    )
 
 
 @dataclass(frozen=True, slots=True)

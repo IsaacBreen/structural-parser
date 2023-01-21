@@ -19,7 +19,9 @@ class ParseArgs:
 @define(frozen=True)
 class State:
     skip: tuple[ParseArgs, ...] = field(default=())
-    left_inject: immutabledict[ParseArgs, Result] = field(factory=immutabledict, converter=immutabledict)
+    left_inject: immutabledict[ParseArgs, Result] = field(
+        factory=immutabledict, converter=immutabledict
+    )
 
     def replace(
         self,

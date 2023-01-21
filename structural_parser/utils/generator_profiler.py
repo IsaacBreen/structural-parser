@@ -89,7 +89,9 @@ class GeneratorProfile:
         print(f"  Total calls: {len(self.instances)}")
         # Gather statistics for fast access.
         yield_counts = np.array([instance.yield_count for instance in self.instances])
-        mean_yield_times = np.array([np.mean(instance.yield_times) for instance in self.instances])
+        mean_yield_times = np.array(
+            [np.mean(instance.yield_times) for instance in self.instances]
+        )
         # Remove nan values.
         yield_counts = yield_counts[~np.isnan(yield_counts)]
         mean_yield_times = mean_yield_times[~np.isnan(mean_yield_times)]
@@ -100,8 +102,9 @@ class GeneratorProfile:
         print(stats.describe(mean_yield_times))
 
 
-def profile_generator(function: Optional[Callable[..., Generator]] = None) -> GeneratorProfile | Callable[
-    ..., Generator]:
+def profile_generator(
+    function: Optional[Callable[..., Generator]] = None
+) -> GeneratorProfile | Callable[..., Generator]:
     """
     Decorator for recording statistics about generators.
     """

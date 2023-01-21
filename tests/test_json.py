@@ -3,7 +3,9 @@ import pathlib
 import numpy as np
 import pytest
 
-from structural_parser.behaviors.cast_dataclass_as_string import cast_dataclass_instance_as_string
+from structural_parser.behaviors.cast_dataclass_as_string import (
+    cast_dataclass_instance_as_string,
+)
 from structural_parser.behaviors.cast_string_as_dataclass import cast
 from structural_parser.behaviors.utils.generate_random import generate_random_node
 from structural_parser.grammars.json import Json
@@ -17,7 +19,8 @@ from structural_parser.grammars.json import JsonValue
 
 
 @pytest.mark.parametrize(
-    "Start, string", [
+    "Start, string",
+    [
         (JsonNull, "null"),
         (JsonNumber, "123"),
         (JsonString, '"abc"'),
@@ -36,7 +39,7 @@ from structural_parser.grammars.json import JsonValue
         (Json, ' {"a":[123, 456]}'),
         (Json, '{"a": [123,456], "b": {"c":789}}'),
         (JsonNull, " null"),  # Leading space OK
-    ]
+    ],
 )
 def test_json(Start, string):
     value = cast(Start, string)
@@ -45,13 +48,14 @@ def test_json(Start, string):
 
 # Test failure cases
 @pytest.mark.parametrize(
-    "Start, string", [
+    "Start, string",
+    [
         (JsonNull, "null "),  # Trailing space
         (JsonNull, "nul"),  # Missing l
         (JsonNumber, "1.2.3"),  # Two decimal points
         (JsonNumber, "1.2e3.4"),  # Decimal point in exponent
         (JsonNumber, "01"),  # Leading zero
-    ]
+    ],
 )
 def test_json_failure(Start, string):
     with pytest.raises(ValueError):

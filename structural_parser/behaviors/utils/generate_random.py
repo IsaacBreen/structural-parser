@@ -18,20 +18,23 @@ from structural_parser.utils.dotdict import dotdict
 from structural_parser.utils.resolve_types import fields
 
 default_generators = {
-    int  : lambda rng: rng.integers(0, 100),
+    int: lambda rng: rng.integers(0, 100),
     float: lambda rng: rng.random() * 100,
-    str  : lambda rng: '"' + "".join(rng.choice(list(string.ascii_letters), size=rng.integers(0, 10))) + '"',
-    bool : lambda rng: rng.choice([True, False]),
+    str: lambda rng: '"'
+    + "".join(rng.choice(list(string.ascii_letters), size=rng.integers(0, 10)))
+    + '"',
+    bool: lambda rng: rng.choice([True, False]),
 }
 
 
 def generate_random_node(
     FromNode: type,
-    /, *,
+    /,
+    *,
     probs: dict[type, float] = None,
     generators: dict[type, callable] = None,
     max_depth: int = 10,
-    rng: np.random.Generator
+    rng: np.random.Generator,
 ) -> Any:
     if probs is None:
         probs = {}
@@ -43,7 +46,11 @@ def generate_random_node(
             raise ValueError("Depth exceeded max depth")
         if FromNode in generators:
             return generators[FromNode](rng)
-        if is_dataclass(FromNode) or is_generic_type(FromNode) and is_dataclass(get_origin(FromNode)):
+        if (
+            is_dataclass(FromNode)
+            or is_generic_type(FromNode)
+            and is_dataclass(get_origin(FromNode))
+        ):
             field_values = []
             for field in fields(FromNode):
                 metadata = field.metadata.get(METADATA_KEY, {})
@@ -64,7 +71,8 @@ def generate_random_node(
             args_without_probs = [arg for arg in args if arg not in probs]
             # Assign probabilities to types for which probabilities are not specified
             args_without_probs_probs = {
-                arg: (1 - sum(args_with_probs.values())) / len(args_without_probs) for arg in args_without_probs
+                arg: (1 - sum(args_with_probs.values())) / len(args_without_probs)
+                for arg in args_without_probs
             }
             # Combine the two dictionaries
             args_probs = {**args_with_probs, **args_without_probs_probs}
@@ -82,10 +90,18 @@ def generate_random_node(
                     del args_probs[arg]
             raise ValueError("No valid types")
         if is_tuple_type(FromNode) and Ellipsis not in get_args(FromNode):
-            return tuple(generate_node_helper(arg, depth=depth + 1) for arg in get_args(FromNode))
-        if is_tuple_type and Ellipsis in get_args(FromNode) or get_origin(FromNode) is list:
-            values = [generate_node_helper(get_args(FromNode)[0], depth=depth + 1) for _ in
-                      range(rng.integers(0, 4))]
+            return tuple(
+                generate_node_helper(arg, depth=depth + 1) for arg in get_args(FromNode)
+            )
+        if (
+            is_tuple_type
+            and Ellipsis in get_args(FromNode)
+            or get_origin(FromNode) is list
+        ):
+            values = [
+                generate_node_helper(get_args(FromNode)[0], depth=depth + 1)
+                for _ in range(rng.integers(0, 4))
+            ]
             return tuple(values) if is_tuple_type(FromNode) else values
         if is_literal_type(FromNode):
             # Choose a random value from the literal

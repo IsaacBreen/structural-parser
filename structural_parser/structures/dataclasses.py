@@ -11,7 +11,9 @@ METADATA_KEY, _ = singleton("METADATA_KEY")
 
 
 @delegate(dataclasses.field)
-def field(matcher: Any = None, converter: callable = None, **kwargs: object) -> dataclasses.Field:
+def field(
+    matcher: Any = None, converter: callable = None, **kwargs: object
+) -> dataclasses.Field:
     """
     A wrapper around `dataclasses.field` that adds metadata to the field.
 
@@ -22,8 +24,16 @@ def field(matcher: Any = None, converter: callable = None, **kwargs: object) -> 
     :raises KeyError: If the metadatum already exists and `overwrite` is False.
     """
     field_ = dataclasses.field(**kwargs)
-    field_ = field_ if matcher is None else set_metadata(field_, METADATA_KEY, "matcher", matcher)
-    field_ = field_ if converter is None else set_metadata(field_, METADATA_KEY, "converter", converter)
+    field_ = (
+        field_
+        if matcher is None
+        else set_metadata(field_, METADATA_KEY, "matcher", matcher)
+    )
+    field_ = (
+        field_
+        if converter is None
+        else set_metadata(field_, METADATA_KEY, "converter", converter)
+    )
     return field_
 
 

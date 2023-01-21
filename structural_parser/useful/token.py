@@ -19,7 +19,9 @@ class Token(Generic[T]):
 
 
 @delegate(field)
-def make_token_class(leading_space_matcher: re.Pattern = re.compile(r"[^\S\n\r]*"), **kwargs) -> type:
+def make_token_class(
+    leading_space_matcher: re.Pattern = re.compile(r"[^\S\n\r]*"), **kwargs
+) -> type:
     @dataclass(frozen=True)
     class Token(Generic[T]):
         leading_space: str = field(matcher=leading_space_matcher, repr=False)
@@ -30,6 +32,8 @@ def make_token_class(leading_space_matcher: re.Pattern = re.compile(r"[^\S\n\r]*
 
 
 @delegate(field)
-def token(leading_space_matcher: re.Pattern = re.compile(r"[^\S\n\r]*"), **kwargs) -> Field:
+def token(
+    leading_space_matcher: re.Pattern = re.compile(r"[^\S\n\r]*"), **kwargs
+) -> Field:
     Token = make_token_class(leading_space_matcher=leading_space_matcher, **kwargs)
     return field(matcher=Token)

@@ -5,11 +5,11 @@ from setuptools import find_packages
 from setuptools import setup
 
 ext = Extension(
-    name='structural_parser.fbs',
+    name="structural_parser.fbs",
     # 'mypackage.mymodule'
-    sources=['structural_parser/lib/fbs.c'],
+    sources=["structural_parser/lib/fbs.c"],
     # list of source files (to compile)
-    include_dirs=['structural_parser/lib'],
+    include_dirs=["structural_parser/lib"],
     # list of directories to search for C/C++ header files (in Unix form for portability)
     py_limited_api=True
     # opt-in flag for the usage of Python's limited API <python:c-api/stable>.

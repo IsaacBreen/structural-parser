@@ -33,20 +33,25 @@ class CachedGenerator(Generator[T, U, V]):
     @overload
     @abstractmethod
     def throw(
-        self, __typ: Type[BaseException], __val: BaseException | object = ..., __tb: TracebackType | None = ...
+        self,
+        __typ: Type[BaseException],
+        __val: BaseException | object = ...,
+        __tb: TracebackType | None = ...,
     ) -> _T_co:
         raise NotImplementedError
 
     @overload
     @abstractmethod
-    def throw(self, __typ: BaseException, __val: None = ..., __tb: TracebackType | None = ...) -> _T_co:
+    def throw(
+        self, __typ: BaseException, __val: None = ..., __tb: TracebackType | None = ...
+    ) -> _T_co:
         raise NotImplementedError
 
     def throw(
         self,
         __typ: Type[BaseException],
         __val: BaseException | object = ...,
-        __tb: TracebackType | None = ...
+        __tb: TracebackType | None = ...,
     ) -> _T_co:
         raise NotImplementedError
 
@@ -89,7 +94,9 @@ def lru_cache_generator(
         A decorator that caches the results of a generator.
     """
 
-    def decorator(func: Callable[P, Generator[T, None, None]]) -> Callable[P, CachedGenerator[T]]:
+    def decorator(
+        func: Callable[P, Generator[T, None, None]]
+    ) -> Callable[P, CachedGenerator[T]]:
         cache = {}
         keys = deque()
 

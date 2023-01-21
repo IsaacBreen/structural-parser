@@ -7,9 +7,15 @@ from typing import Literal
 
 from typing_inspect import is_literal_type
 
-from structural_parser.behaviors.cast_string_as_dataclass.generators.choice import choice_cast
-from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import combinators
-from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import terminals
+from structural_parser.behaviors.cast_string_as_dataclass.generators.choice import (
+    choice_cast,
+)
+from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import (
+    combinators,
+)
+from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import (
+    terminals,
+)
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
@@ -27,7 +33,12 @@ class LiteralLiteral(Terminal):
         return is_literal_type(value) and len(typing.get_args(value)) == 1
 
     def generate_casts(
-        value: str | String, to: Terminal, *, state: State = State(), config: Config = Config(), session: Session
+        value: str | String,
+        to: Terminal,
+        *,
+        state: State = State(),
+        config: Config = Config(),
+        session: Session,
     ) -> Generator[Result[U], None, None]:
         # Get the literal type's value
         literal = typing.get_args(to)[0]
@@ -35,7 +46,7 @@ class LiteralLiteral(Terminal):
         if value.startswith(literal):
             yield Result(
                 value=str(value[: len(literal)]),
-                leftover=value[len(literal):],
+                leftover=value[len(literal) :],
             )
         else:
             # Register a mismatch
@@ -57,6 +68,10 @@ class LiteralChoice(Combinator):
         yield argument
 
     def generate_casts(
-        value: str | String, *tos: T, state: State = State(), config: Config = Config(), session: Session
+        value: str | String,
+        *tos: T,
+        state: State = State(),
+        config: Config = Config(),
+        session: Session,
     ) -> Generator[Result[U], None, None]:
         return choice_cast(value, *tos, state=state, config=config, session=session)
