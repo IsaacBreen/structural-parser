@@ -16,7 +16,7 @@ class MismatchInfo:
 class Session:
     longest_mismatch: MismatchInfo = field(default=None)
 
-    def register_mismatch(self, leftover: str, expected: Any) -> None:
+    def register_mismatch(self, leftover: str | String, expected: Any) -> None:
         if self.longest_mismatch is None or len(leftover) < len(self.longest_mismatch.leftover):
             self.longest_mismatch = MismatchInfo(leftover, [expected])
         elif len(leftover) == len(self.longest_mismatch.leftover):

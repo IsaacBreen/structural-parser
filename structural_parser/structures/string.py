@@ -82,7 +82,7 @@ class String(UserString):
             return len(self.actual_string) - self.start
 
     def __str__(self, *args, **kwargs) -> str:
-        return self.data.__str__(*args, **kwargs)
+        return self.data
 
     def startswith(self, prefix: str | tuple[str, ...], start: int | None = ..., end: int | None = ...) -> bool:
         return self.actual_string.startswith(prefix, self.start, self.stop)

@@ -9,11 +9,8 @@ from typing import Literal
 from typing import Optional
 from typing import Union
 
-from structural_parser.behaviors.cast_string_as_dataclass import T
-from structural_parser.behaviors.cast_string_as_dataclass import Terminal
-from structural_parser.behaviors.cast_string_as_dataclass import U
-from structural_parser.behaviors.cast_string_as_dataclass import cast
-from structural_parser.behaviors.cast_string_as_dataclass import terminals
+from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import terminals
+from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.dataclasses import field
 from structural_parser.structures.dataclasses import resolve_types
@@ -23,6 +20,8 @@ from structural_parser.structures.string import String
 from structural_parser.useful.separated_list import SepList
 from structural_parser.useful.token import Token
 from structural_parser.useful.token import token
+from structural_parser.utils.typing import T
+from structural_parser.utils.typing import U
 
 '''
 json[JsonObject]: "{" ~ members? "}" { JsonObject(members or []) }
@@ -502,4 +501,4 @@ resolve_types(
 # cast(Grammar, "rulename:\n | cd\n |  ef\n | gh\n")
 
 python_grammar = open(pathlib.Path(__file__).parent / "python.gram").read()
-cast(Grammar, python_grammar)
+# cast(Grammar, python_grammar)

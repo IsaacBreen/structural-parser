@@ -4,7 +4,6 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
-from structural_parser.structures.dataclasses import field
 from structural_parser.useful.token import Token
 from structural_parser.useful.token import token
 
@@ -36,7 +35,7 @@ class Factor:
 @dataclass(frozen=True, slots=True)
 class NestedExpression:
     lbr: Token[Literal["("]]
-    expression: ArithmeticExpression = field()
+    expression: ArithmeticExpression
     rbr: Token[Literal[")"]]
 
 

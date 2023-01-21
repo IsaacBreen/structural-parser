@@ -51,7 +51,6 @@ def cast(
         pos = len(value) - len(leftover)
         mismatch_region_start = max(0, pos - max_chars_before)
         mismatch_region_end = min(len(value), pos + max_chars_after)
-        # mismatch_region = textwrap.shorten(value[mismatch_region_start:mismatch_region_end], width=max_chars_before + max_chars_after + 3, placeholder='...')
         mismatch_region = value[mismatch_region_start:mismatch_region_end]
         # Green text for the before part, red text for the after part.
         mismatch_pos_in_region = pos - mismatch_region_start
