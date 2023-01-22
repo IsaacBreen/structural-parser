@@ -14,6 +14,7 @@ from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
+from structural_parser.utils.debug.profile.hit import hits
 
 
 def sequential_cast(
@@ -35,6 +36,7 @@ def sequential_cast(
                 state_rest = state.replace(skip=(), left_inject=immutabledict())
             else:
                 state_rest = state
+            hits["sequential_cast calls sequential_cast"] += 1
             for result_rest in sequential_cast(
                     result_first.leftover,
                     *tos[1:],

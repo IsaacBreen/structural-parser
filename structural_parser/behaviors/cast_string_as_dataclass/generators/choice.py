@@ -13,6 +13,7 @@ from structural_parser.structures.session import Session
 from structural_parser.structures.state import ParseArgs
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
+from structural_parser.utils.debug.profile.hit import hits
 
 
 def choice_cast(
@@ -71,6 +72,7 @@ def choice_cast_naive(
     session: Session,
 ) -> Generator[Result, None, None]:
     for choice in choices:
+        hits["choice_cast_naive calls structural_string_cast_generator"] += 1
         yield from structural_string_cast_generator(
             value, choice, state=state, config=config, session=session
         )

@@ -5,6 +5,7 @@ Utilities for recording useful statistics from generators.
 from __future__ import annotations
 
 import atexit
+import textwrap
 import time
 from dataclasses import dataclass
 from dataclasses import field
@@ -92,14 +93,13 @@ class GeneratorProfile:
         mean_yield_times = np.array(
             [np.mean(instance.yield_times) for instance in self.instances]
         )
-        # Remove nan values.
-        yield_counts = yield_counts[~np.isnan(yield_counts)]
-        mean_yield_times = mean_yield_times[~np.isnan(mean_yield_times)]
         # Print statistics.
-        print("  Yield counts:")
-        print(stats.describe(yield_counts))
-        print("  Mean yield times:")
-        print(stats.describe(mean_yield_times))
+        indented_print = lambda x: print(textwrap.indent(x))
+        print("stats.describe")
+        # indented_print(stats.describe(yield_counts, nan_policy="omit"))
+        print(f"Number of duds (non-yielding calls): {sum(yield_counts == 0)} out of {len(yield_counts)} ({sum(yield_counts == 0) / len(yield_counts) * 100:.2f}%)")
+        print("Mean yield times:")
+        # indented_print(stats.describe(mean_yield_times))
 
 
 def profile_generator(

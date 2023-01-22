@@ -18,6 +18,7 @@ from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
+from structural_parser.utils.debug.profile.hit import hits
 
 
 @terminals.register
@@ -39,6 +40,7 @@ class LiteralLiteral(Terminal, Impl):
         literal = typing.get_args(cls)[0]
         # Yield the result if the value starts with the literal
         if value.startswith(literal):
+            hits["literal match"] += 1
             yield Result(
                 value=str(value[: len(literal)]),
                 leftover=value[len(literal):],
@@ -46,7 +48,7 @@ class LiteralLiteral(Terminal, Impl):
         else:
             # Register a mismatch
             session.register_mismatch(leftover=value, expected=cls)
-
+            hits["literal mismatch"] += 1
 
 @combinators.register
 class LiteralChoice(Combinator, Impl):

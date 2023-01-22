@@ -14,6 +14,7 @@ from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
+from structural_parser.utils.debug.profile.hit import hits
 
 
 def repeat_cast(
@@ -29,10 +30,11 @@ def repeat_cast(
     ):
         if result_first.leftover == value:
             # If the leftover string is the same as the input string, there's no point in repeating.
-            continue
+            continues
         else:
             # The input has advanced, so we can get rid of the left-recursion stuff.
             state_rest = state.replace(skip=(), left_inject=immutabledict())
+            hits["repeat_cast calls repeat_cast"] += 1
             for result_rest in repeat_cast(
                     result_first.leftover,
                     to_repeat,
