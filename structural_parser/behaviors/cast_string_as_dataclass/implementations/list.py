@@ -4,6 +4,7 @@ import typing
 from typing import Any
 from typing import Generator
 from typing import List
+from typing import Optional
 from typing import get_origin
 
 from structural_parser.behaviors.cast_string_as_dataclass.generators.repeat import repeat_cast
@@ -47,5 +48,5 @@ class ListRepeat(Combinator, Impl):
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Result:
+    ) -> Optional[Result]:
         return repeat_cast(value, *ListRepeat.get_args(cls), state=state, config=config, session=session)

@@ -23,6 +23,33 @@ def choice_cast(
     config: Config = Config(),
     session: Session,
 ) -> Optional[Result]:
+    if len(state.choices_outcome_stack) > 0:
+        i = state.choices_outcome_stack[0]
+        new_state = state.replace(choices_outcome_stack=state.choices_outcome_stack[1:])
+        # We want to follow the path that was taken in the previous iteration, except for the last choice that was made.
+        if len(state.choices_outcome_stack) == 1:
+            # This is the last choice that was made, before the cast finished. We want to try the next choice.
+            result = choice_cast(value, *choices[i + 1:], state=new_state, config=config, session=session)
+            if result is None:
+                return
+            # We removed all choices prior to i + 1, so we need to add i + 1 to the top of the choices_outcome_stack to
+            # make up for it.
+            return result.replace(
+                choices_outcome_stack=(*result.choices_outcome_stack[:-1], result.choices_outcome_stack[-1] + i + 1)
+            )
+        else:
+            # This is not the last choice that was made. But there may have been choices remaining to be tried after
+            # this one. We want to try those too.
+            result = choice_cast(value, *choices[i:], state=new_state, config=config, session=session)
+            if result is None:
+                return
+            return result.replace(
+                choices_outcome_stack=(*result.choices_outcome_stack[:-1], result.choices_outcome_stack[-1] + i)
+            )
+
+    assert len(state.choices_outcome_stack) == 0
+    if len(choices) == 0:
+        return
     if ParseArgs(value, choices) in state.skip:
         return
     elif ParseArgs(value, choices) in state.left_inject:
@@ -33,7 +60,15 @@ def choice_cast(
         return
     state_recursive = state.replace(left_inject=state.left_inject | {ParseArgs(value, choices): result_nonrecursive})
     result_recursive = choice_cast_recursive(value, *choices, state=state_recursive, config=config, session=session)
-    return result_recursive
+    if result_recursive is None:
+        return result_nonrecursive
+    else:
+        # Add the choice outcome stacks, pretending that the recursive choices were made first (i.e. that the recursive
+        # calls were made last - if this confuses you, remember that a choice between children is made *after* calling
+        # the cast functions on those children (i.e. on the way back up the tree)).
+        return result_recursive.replace(
+            choices_outcome_stack=(*result_nonrecursive.choices_outcome_stack, *result_recursive.choices_outcome_stack)
+        )
 
 
 def choice_cast_recursive(
@@ -42,15 +77,19 @@ def choice_cast_recursive(
     state: State,
     config: Config,
     session: Session,
-) -> Result:
+) -> Optional[Result]:
     result = choice_cast_naive(value, *choices, state=state, config=config, session=session)
-    if result is None:
+    if result is None or len(result.leftover) == len(state.left_inject[ParseArgs(value, choices)].leftover):
         return
-    # If the result is the same as the injected result, we don't need to return it (the caller will do so).
-    if result.leftover == state.left_inject[ParseArgs(value, choices)].leftover:
-        return Result(value=(), leftover=value)
     state_recursive = state.replace(left_inject=state.left_inject | {ParseArgs(value, choices): result})
-    return choice_cast_recursive(value, *choices, state=state_recursive, config=config, session=session)
+    result_recursive = choice_cast_recursive(value, *choices, state=state_recursive, config=config, session=session)
+    if result_recursive is None:
+        return result
+    else:
+        # Add the choice outcome stacks, pretending, as above, that the recursive choices were made first.
+        return result_recursive.replace(
+            choices_outcome_stack=(*result.choices_outcome_stack, *result_recursive.choices_outcome_stack)
+        )
 
 
 def choice_cast_naive(
@@ -59,9 +98,10 @@ def choice_cast_naive(
     state: State = State(),
     config: Config = Config(),
     session: Session,
-) -> Result:
-    for choice in choices:
+) -> Optional[Result]:
+    for i, choice in enumerate(choices):
         hits["choice_cast_naive calls structural_string_cast_generator"] += 1
         result = structural_string_cast_generator(value, choice, state=state, config=config, session=session)
         if result is not None:
-            return result
+            # Record the choice that was made.
+            return result.replace(choices_outcome_stack=(*result.choices_outcome_stack, i))

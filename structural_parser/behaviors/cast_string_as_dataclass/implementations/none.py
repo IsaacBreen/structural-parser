@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from types import NoneType
+from typing import Optional
 
 from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import terminals
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Impl
@@ -26,5 +27,5 @@ class NoneTypeCombinator(Terminal, Impl):
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Result:
-        return Result(value=None, leftover=value)
+    ) -> Optional[Result]:
+        return Result(value=None, leftover=value, choices_outcome_stack=state.choices_outcome_stack)

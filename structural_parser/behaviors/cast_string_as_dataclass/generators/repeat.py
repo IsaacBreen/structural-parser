@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from typing import Optional
 from typing import Type
 
 from immutabledict import immutabledict
@@ -23,27 +24,33 @@ def repeat_cast(
     state: State = State(),
     config: Config = Config(),
     session: Session,
-) -> Result:
+) -> Optional[Result]:
     result_first = structural_string_cast_generator(value, to_repeat, state=state, config=config, session=session)
 
     # If the leftover string is the same as the input string, there's no point in repeating.
     if result_first is None or result_first.leftover == value:
-        return Result(value=(), leftover=value)
+        return Result(value=(), leftover=value, choices_outcome_stack=state.choices_outcome_stack)
 
-    # The input has advanced, so we can get rid of the left-recursion stuff.
-    state_rest = state.replace(skip=(), left_inject=immutabledict())
+    state = state.replace(choices_outcome_stack=result_first.choices_outcome_stack)
+
+    if result_first.leftover != value:
+        # The input has advanced, so we can get rid of the left-recursion stuff.
+        state_next = state.replace(skip=(), left_inject=immutabledict())
+    else:
+        state_next = state
+
+
     hits["repeat_cast calls repeat_cast"] += 1
     result_rest = repeat_cast(
         result_first.leftover,
         to_repeat,
-        state=state_rest,
+        state=state_next,
         config=config,
         session=session,
     )
     if result_rest is None:
-        return Result(value=(), leftover=value)
+        return result_first
     else:
-        return Result(
+        return result_rest.replace(
             value=(result_first.value, *result_rest.value),
-            leftover=result_rest.leftover,
         )

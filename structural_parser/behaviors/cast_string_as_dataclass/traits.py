@@ -3,6 +3,7 @@ from __future__ import annotations
 from abc import abstractmethod
 from typing import Any
 from typing import Generator
+from typing import Optional
 from typing import Protocol
 from typing import Type
 from typing import runtime_checkable
@@ -51,7 +52,7 @@ class Combinator(Protocol):
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Result:
+    ) -> Optional[Result]:
         """
         Cast a value to the combinator type.
         """
@@ -72,7 +73,7 @@ class Terminal(Protocol):
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Result:
+    ) -> Optional[Result]:
         """
         Cast a value to the terminal type.
         """

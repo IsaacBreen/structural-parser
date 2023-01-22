@@ -4,6 +4,7 @@ import typing
 from typing import Any
 from typing import Generator
 from typing import Literal
+from typing import Optional
 
 from typing_inspect import is_literal_type
 
@@ -36,7 +37,7 @@ class LiteralLiteral(Terminal, Impl):
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Result:
+    ) -> Optional[Result]:
         # Get the literal type's value
         literal = typing.get_args(cls)[0]
         # Return the result if the value starts with the literal
@@ -45,6 +46,7 @@ class LiteralLiteral(Terminal, Impl):
             return Result(
                 value=str(value[: len(literal)]),
                 leftover=value[len(literal):],
+                choices_outcome_stack=state.choices_outcome_stack,
             )
         else:
             # Register a mismatch
@@ -81,5 +83,5 @@ class LiteralChoice(Combinator, Impl):
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Result:
+    ) -> Optional[Result]:
         return choice_cast(value, *LiteralChoice.get_args(cls), state=state, config=config, session=session)

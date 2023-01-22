@@ -3,6 +3,7 @@ from __future__ import annotations
 import typing
 from typing import Any
 from typing import Generator
+from typing import Optional
 from typing import Type
 
 from typing_inspect import is_tuple_type
@@ -48,7 +49,7 @@ class TupleSequence(Combinator, Impl):
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Result:
+    ) -> Optional[Result]:
         return sequential_cast(value, *TupleSequence.get_args(cls), state=state, config=config, session=session)
 
 
@@ -80,5 +81,5 @@ class TupleRepeat(Combinator, Impl):
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Result:
+    ) -> Optional[Result]:
         return repeat_cast(value, *TupleRepeat.get_args(cls), state=state, config=config, session=session)

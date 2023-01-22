@@ -46,7 +46,7 @@ def structural_string_cast_generator(
     *,
     state: State,
     config: Config,
-    session: Session
+    session: Session,
 ) -> Optional[Result]:
     cls_or_impl: Type[Combinator | Terminal] = resolve_class(to)
     if issubclass(cls_or_impl, Combinator):
@@ -65,9 +65,7 @@ def structural_string_cast_generator(
             # If there are left injectors,s they won't be happy if we don't use them. So, return nothing.
             return
         else:
-            result = cls_or_impl.generate_casts(
-                to, value, state=state, config=config, session=session
-            )
+            result = cls_or_impl.generate_casts(to, value, state=state, config=config, session=session)
             if result is None:
                 return
             return result

@@ -17,11 +17,28 @@ from structural_parser.structures.dataclasses import METADATA_KEY
 from structural_parser.utils.dotdict import dotdict
 from structural_parser.utils.resolve_types import fields
 
+# Monkey-patch rstr.xeger to reduce the number maximum number of repetitions generated from regex. This is a bit hacky,
+# but sadly there doesn't seem to be any way to modify the STAR_PLUS_LIMIT module defined in rstr.xeger. (rstr.xeger
+# gets overwritten in the __init__.py file, so we can't just import it and modify it.)
+STAR_PLUS_LIMIT = 5
+
+def _handle_repeat(self, start_range: int, end_range: int, value: str) -> str:
+    result = []
+    end_range = min((end_range, STAR_PLUS_LIMIT))
+    times = self._random.randint(start_range, end_range)
+    for i in range(times):
+        result.append(''.join(self._handle_state(i) for i in value))
+    return ''.join(result)
+
+
+rstr.Xeger._handle_repeat = _handle_repeat
+
+
 default_generators = {
     int  : lambda rng: rng.integers(0, 100),
     float: lambda rng: rng.random() * 100,
     str  : lambda rng: '"'
-                       + "".join(rng.choice(list(string.ascii_letters), size=rng.integers(0, 10)))
+                       + "".join(rng.choice(list(string.ascii_letters), size=rng.integers(0, 5)))
                        + '"',
     bool : lambda rng: rng.choice([True, False]),
 }

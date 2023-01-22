@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from typing import Optional
 
 from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import terminals
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Impl
@@ -27,7 +28,7 @@ class RegexLiteral(Terminal, Impl):
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Result:
+    ) -> Optional[Result]:
         # Return the result if the cls matches the regex
         if isinstance(value, String):
             if value.stop is not None:
@@ -43,6 +44,7 @@ class RegexLiteral(Terminal, Impl):
                 return Result(
                     value=str(value[start:end]),
                     leftover=value[end:],
+                    choices_outcome_stack=state.choices_outcome_stack,
                 )
         else:
             assert isinstance(value, str)
@@ -53,6 +55,7 @@ class RegexLiteral(Terminal, Impl):
                 return Result(
                     value=str(value[start:end]),
                     leftover=value[end:],
+                    choices_outcome_stack=state.choices_outcome_stack,
                 )
         # Register a mismatch
         session.register_mismatch(leftover=value, expected=cls)

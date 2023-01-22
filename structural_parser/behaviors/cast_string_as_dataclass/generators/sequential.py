@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from typing import Optional
 from typing import Type
 
 from immutabledict import immutabledict
@@ -22,36 +23,42 @@ def sequential_cast(
     state: State = State(),
     config: Config = Config(),
     session: Session,
-) -> Result:
+) -> Optional[Result]:
     if not tos:
         # Return an empty tuple if no types are provided
-        return Result(value=(), leftover=value)
+        return Result(value=(), leftover=value, choices_outcome_stack=state.choices_outcome_stack)
     else:
-        result_first = structural_string_cast_generator(
-            value, tos[0], state=state, config=config, session=session
-        )
+        result_first = structural_string_cast_generator(value, tos[0], state=state, config=config, session=session)
 
         if result_first is None:
             return
 
+        # TODO: there should be another field that is runs through the parse, even consecutive sequents,
+        #  and gets updated when a sequent returns as wells
+        state = state.replace(choices_outcome_stack=result_first.choices_outcome_stack)
+
         if result_first.leftover != value:
             # The input has advanced, so we relax about of the left-recursion avoidance stuff.
-            state_rest = state.replace(skip=(), left_inject=immutabledict())
+            state_next = state.replace(skip=(), left_inject=immutabledict())
         else:
-            state_rest = state
+            state_next = state
 
         hits["sequential_cast calls sequential_cast"] += 1
         result_rest = sequential_cast(
             result_first.leftover,
             *tos[1:],
-            state=state_rest,
+            state=state_next,
             config=config,
             session=session,
         )
+
         if result_rest is None:
-            return
+            if state.choices_outcome_stack:
+                # Try to backtrack
+                return sequential_cast(value, *tos, state=state, config=config, session=session)
+            else:
+                return
         else:
-            return Result(
+            return result_rest.replace(
                 value=(result_first.value, *result_rest.value),
-                leftover=result_rest.leftover,
             )

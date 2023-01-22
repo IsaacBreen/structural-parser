@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import is_dataclass
 from typing import Any
 from typing import Generator
+from typing import Optional
 from typing import Type
 from typing import get_origin
 
@@ -67,5 +68,5 @@ class DataclassSequence(Combinator, Impl):
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Result:
+    ) -> Optional[Result]:
         return sequential_cast(value, *DataclassSequence.get_args(cls), state=state, config=config, session=session)

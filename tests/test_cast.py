@@ -29,6 +29,85 @@ def execute_test_case(test_case: TestCase[T]):
     assert actual == expected
 
 
+def test_literal():
+    X = Literal["a"]
+
+    case = TestCase(cls=X, string="a", expected="a")
+    execute_test_case(case)
+
+
+def test_regex():
+    X = Literal["a"]
+
+    case = TestCase(cls=X, string="a", expected="a")
+    execute_test_case(case)
+
+
+def test_variadic_literal():
+    X = Literal["a", "b"]
+
+    cases = [
+        TestCase(cls=X, string="a", expected="a"),
+        TestCase(cls=X, string="b", expected="b"),
+    ]
+    for case in cases:
+        execute_test_case(case)
+
+
+def test_union():
+    X = Literal["a"] | Literal["b"]
+
+    cases = [
+        TestCase(cls=X, string="a", expected="a"),
+        TestCase(cls=X, string="b", expected="b"),
+    ]
+    for case in cases:
+        execute_test_case(case)
+
+
+def test_tuple_without_ellipsis():
+    X = tuple[Literal["a"], Literal["b"]]
+
+    case = TestCase(cls=X, string="ab", expected=("a", "b"))
+    execute_test_case(case)
+
+
+def test_tuple_with_ellipsis():
+    X = tuple[Literal["a"], ...]
+
+    cases = [TestCase(cls=X, string="a" * i, expected=("a",) * i) for i in range(10)]
+    for case in cases:
+        execute_test_case(case)
+
+
+def test_list():
+    X = list[Literal["a"]]
+
+    cases = [TestCase(cls=X, string="a" * i, expected=["a"] * i) for i in range(10)]
+    for case in cases:
+        execute_test_case(case)
+
+
+def test_dataclass():
+    @dataclass(frozen=True)
+    class X:
+        x: Literal["a"]
+        y: Literal["b"]
+
+    case = TestCase(cls=X, string="ab", expected=X(x="a", y="b"))
+    execute_test_case(case)
+
+
+def test_backtracking():
+    @dataclass(frozen=True)
+    class X:
+        x: Literal["a"] | Literal["aa"]
+        y: Literal["b"]
+
+    case = TestCase(cls=X, string="aab", expected=X(x="aa", y="b"))
+    execute_test_case(case)
+
+
 def test_recursive_b_ba_baa_etc():
     @dataclass(frozen=True)
     class X:
@@ -36,12 +115,7 @@ def test_recursive_b_ba_baa_etc():
 
         def __post_init__(self):
             # Some extra validation to make sure the class is being initialized correctly
-            assert (
-                    isinstance(self.x, tuple)
-                    and isinstance(self.x[0], X)
-                    and self.x[1] == "a"
-                    or self.x == "b"
-            )
+            assert (isinstance(self.x, tuple) and isinstance(self.x[0], X) and self.x[1] == "a" or self.x == "b")
 
     def make_expected(num_a: int):
         return X(x="b") if num_a == 0 else X(x=(make_expected(num_a - 1), "a"))

@@ -3,6 +3,7 @@ from __future__ import annotations
 import typing
 from typing import Any
 from typing import Generator
+from typing import Optional
 from typing import Union
 
 from typing_inspect import is_union_type
@@ -47,5 +48,5 @@ class UnionChoice(Combinator, Impl):
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Result:
+    ) -> Optional[Result]:
         return choice_cast(value, *UnionChoice.get_args(cls), state=state, config=config, session=session)
