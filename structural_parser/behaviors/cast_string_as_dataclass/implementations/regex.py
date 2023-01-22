@@ -6,7 +6,6 @@ from structural_parser.behaviors.cast_string_as_dataclass.implementation_registr
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Impl
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
-from structural_parser.structures.exceptions import MismatchException
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
@@ -28,7 +27,7 @@ class RegexLiteral(Terminal, Impl):
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Result | MismatchException:
+    ) -> Result:
         # Return the result if the cls matches the regex
         if isinstance(value, String):
             if value.stop is not None:
@@ -58,4 +57,4 @@ class RegexLiteral(Terminal, Impl):
         # Register a mismatch
         session.register_mismatch(leftover=value, expected=cls)
         hits["regex mismatch"] += 1
-        return MismatchException(value, cls)
+        return

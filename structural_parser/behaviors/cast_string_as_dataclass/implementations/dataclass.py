@@ -47,7 +47,7 @@ class DataclassSequence(Combinator, Impl):
     def init(cls, args) -> ~Generator[Any, Any, Any]:
         # Zip the arguments with the dataclass field names
         kwargs = {}
-        for field, argument in zip(fields(cls), arguments):
+        for field, argument in zip(fields(cls), args):
             # Apply a converter if one is defined
             if converter := field.metadata.get(METADATA_KEY, {}).get("converter"):
                 argument = converter(argument)
@@ -56,8 +56,8 @@ class DataclassSequence(Combinator, Impl):
         # If the dataclass has a validator defined, ensure it passes
         if hasattr(value, "__validator__") and not value.__validator__():
             return
-        # Yield the dataclass
-        yield value
+        # Return the dataclass
+        return value
 
     @staticmethod
     def generate_casts(

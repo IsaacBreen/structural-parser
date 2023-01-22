@@ -37,7 +37,7 @@ class ListRepeat(Combinator, Impl):
 
     @staticmethod
     def init(cls, args) -> ~Generator[Any, Any, Any]:
-        yield list(arguments)
+        return list(args)
 
     @staticmethod
     def generate_casts(

@@ -38,7 +38,7 @@ class TupleSequence(Combinator, Impl):
 
     @staticmethod
     def init(cls, args) -> ~Generator[Any, Any, Any]:
-        yield tuple(arguments)
+        return tuple(args)
 
     @staticmethod
     def generate_casts(
@@ -70,7 +70,7 @@ class TupleRepeat(Combinator, Impl):
 
     @staticmethod
     def init(cls, args) -> ~Generator[Any, Any, Any]:
-        yield tuple(arguments)
+        return tuple(args)
 
     @staticmethod
     def generate_casts(

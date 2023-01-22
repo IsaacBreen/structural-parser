@@ -25,25 +25,33 @@ def sequential_cast(
 ) -> Result:
     if not tos:
         # Return an empty tuple if no types are provided
-        yield Result(value=(), leftover=value)
+        return Result(value=(), leftover=value)
     else:
-        for result_first in structural_string_cast_generator(
-                value, tos[0], state=state, config=config, session=session
-        ):
-            if result_first.leftover != value:
-                # The input has advanced, so we can get rid of the left-recursion stuff.
-                state_rest = state.replace(skip=(), left_inject=immutabledict())
-            else:
-                state_rest = state
-            hits["sequential_cast calls sequential_cast"] += 1
-            for result_rest in sequential_cast(
-                    result_first.leftover,
-                    *tos[1:],
-                    state=state_rest,
-                    config=config,
-                    session=session,
-            ):
-                yield Result(
-                    value=(result_first.value, *result_rest.value),
-                    leftover=result_rest.leftover,
-                )
+        result_first = structural_string_cast_generator(
+            value, tos[0], state=state, config=config, session=session
+        )
+
+        if result_first is None:
+            return
+
+        if result_first.leftover != value:
+            # The input has advanced, so we relax about of the left-recursion avoidance stuff.
+            state_rest = state.replace(skip=(), left_inject=immutabledict())
+        else:
+            state_rest = state
+
+        hits["sequential_cast calls sequential_cast"] += 1
+        result_rest = sequential_cast(
+            result_first.leftover,
+            *tos[1:],
+            state=state_rest,
+            config=config,
+            session=session,
+        )
+        if result_rest is None:
+            return
+        else:
+            return Result(
+                value=(result_first.value, *result_rest.value),
+                leftover=result_rest.leftover,
+            )

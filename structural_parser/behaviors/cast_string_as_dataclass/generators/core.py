@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from typing import Optional
 from typing import Type
 from typing import overload
 
@@ -11,12 +12,10 @@ from structural_parser.behaviors.cast_string_as_dataclass.special_types import R
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
-from structural_parser.structures.exceptions import MismatchException
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
-from structural_parser.utils.debug.profile.generator import profile_generator
 
 
 @overload
@@ -41,7 +40,6 @@ def resolve_class(cls: Type[RegisteredNode | Combinator | Terminal]) -> Type[Com
         return cls
 
 
-@profile_generator
 def structural_string_cast_generator(
     value: str | String,
     to: Type[Combinator | Terminal | RegisteredNode],
@@ -49,28 +47,30 @@ def structural_string_cast_generator(
     state: State,
     config: Config,
     session: Session
-) -> Result:
+) -> Optional[Result]:
     cls_or_impl: Type[Combinator | Terminal] = resolve_class(to)
     if issubclass(cls_or_impl, Combinator):
-        for result in cls_or_impl.generate_casts(
-                to,
-                value,
-                state=state,
-                config=config,
-                session=session,
-        ):
-            for initialised_value in cls_or_impl.init(to, result.value):
-                yield result.replace(value=initialised_value)
+        result = cls_or_impl.generate_casts(
+            to,
+            value,
+            state=state,
+            config=config,
+            session=session,
+        )
+        if result is None:
+            return
+        return result.replace(value=cls_or_impl.init(to, result.value))
     elif issubclass(cls_or_impl, Terminal):
         if len(state.left_inject) > 0:
-            # If there are left injectors,s they won't be happy if we don't use them. So, yield nothing and return.
+            # If there are left injectors,s they won't be happy if we don't use them. So, return nothing.
             return
         else:
             result = cls_or_impl.generate_casts(
                 to, value, state=state, config=config, session=session
             )
-            if not isinstance(result, MismatchException):
-                yield result
+            if result is None:
+                return
+            return result
     else:
         # If no custom cast function is registered, raise an error
         raise TypeError(f"No cast function registered for type {cls_or_impl!r}")

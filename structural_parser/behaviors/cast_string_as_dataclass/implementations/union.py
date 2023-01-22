@@ -37,7 +37,7 @@ class UnionChoice(Combinator, Impl):
 
     @staticmethod
     def init(cls, args) -> ~Generator[Any, Any, Any]:
-        yield arguments
+        return args
 
     @staticmethod
     def generate_casts(

@@ -24,25 +24,26 @@ def repeat_cast(
     config: Config = Config(),
     session: Session,
 ) -> Result:
-    for result_first in structural_string_cast_generator(
-            value, to_repeat, state=state, config=config, session=session
-    ):
-        if result_first.leftover == value:
-            # If the leftover string is the same as the input string, there's no point in repeating.
-            continue
-        else:
-            # The input has advanced, so we can get rid of the left-recursion stuff.
-            state_rest = state.replace(skip=(), left_inject=immutabledict())
-            hits["repeat_cast calls repeat_cast"] += 1
-            for result_rest in repeat_cast(
-                    result_first.leftover,
-                    to_repeat,
-                    state=state_rest,
-                    config=config,
-                    session=session,
-            ):
-                yield Result(
-                    value=(result_first.value, *result_rest.value),
-                    leftover=result_rest.leftover,
-                )
-    yield Result(value=(), leftover=value)
+    result_first = structural_string_cast_generator(value, to_repeat, state=state, config=config, session=session)
+
+    # If the leftover string is the same as the input string, there's no point in repeating.
+    if result_first is None or result_first.leftover == value:
+        return Result(value=(), leftover=value)
+
+    # The input has advanced, so we can get rid of the left-recursion stuff.
+    state_rest = state.replace(skip=(), left_inject=immutabledict())
+    hits["repeat_cast calls repeat_cast"] += 1
+    result_rest = repeat_cast(
+        result_first.leftover,
+        to_repeat,
+        state=state_rest,
+        config=config,
+        session=session,
+    )
+    if result_rest is None:
+        return Result(value=(), leftover=value)
+    else:
+        return Result(
+            value=(result_first.value, *result_rest.value),
+            leftover=result_rest.leftover,
+        )

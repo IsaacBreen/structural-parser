@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from typing import Optional
 from typing import Type
 
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
@@ -21,24 +22,18 @@ def choice_cast(
     state: State = State(),
     config: Config = Config(),
     session: Session,
-) -> Result:
+) -> Optional[Result]:
     if ParseArgs(value, choices) in state.skip:
         return
     elif ParseArgs(value, choices) in state.left_inject:
-        yield state.left_inject[ParseArgs(value, choices)]
-        return
+        return state.left_inject[ParseArgs(value, choices)]
     state_nonrecursive = state.replace(skip=(*state.skip, ParseArgs(value, choices)))
-    for result_nonrecursive in choice_cast_naive(
-            value, *choices, state=state_nonrecursive, config=config, session=session
-    ):
-        state_recursive = state.replace(
-            left_inject=state.left_inject
-                        | {ParseArgs(value, choices): result_nonrecursive}
-        )
-        yield from choice_cast_recursive(
-            value, *choices, state=state_recursive, config=config, session=session
-        )
-        yield result_nonrecursive
+    result_nonrecursive = choice_cast_naive(value, *choices, state=state_nonrecursive, config=config, session=session)
+    if result_nonrecursive is None:
+        return
+    state_recursive = state.replace(left_inject=state.left_inject | {ParseArgs(value, choices): result_nonrecursive})
+    result_recursive = choice_cast_recursive(value, *choices, state=state_recursive, config=config, session=session)
+    return result_recursive
 
 
 def choice_cast_recursive(
@@ -46,21 +41,16 @@ def choice_cast_recursive(
     *choices: Type[Combinator | Terminal | RegisteredNode],
     state: State,
     config: Config,
-    session: Session
+    session: Session,
 ) -> Result:
-    for result in choice_cast_naive(
-            value, *choices, state=state, config=config, session=session
-    ):
-        # If the result is the same as the injected result, we don't need to yield it (the caller will do so).
-        if result.leftover == state.left_inject[ParseArgs(value, choices)].leftover:
-            continue
-        state_recursive = state.replace(
-            left_inject=state.left_inject | {ParseArgs(value, choices): result}
-        )
-        yield from choice_cast_recursive(
-            value, *choices, state=state_recursive, config=config, session=session
-        )
-        yield result
+    result = choice_cast_naive(value, *choices, state=state, config=config, session=session)
+    if result is None:
+        return
+    # If the result is the same as the injected result, we don't need to return it (the caller will do so).
+    if result.leftover == state.left_inject[ParseArgs(value, choices)].leftover:
+        return Result(value=(), leftover=value)
+    state_recursive = state.replace(left_inject=state.left_inject | {ParseArgs(value, choices): result})
+    return choice_cast_recursive(value, *choices, state=state_recursive, config=config, session=session)
 
 
 def choice_cast_naive(
@@ -72,6 +62,6 @@ def choice_cast_naive(
 ) -> Result:
     for choice in choices:
         hits["choice_cast_naive calls structural_string_cast_generator"] += 1
-        yield from structural_string_cast_generator(
-            value, choice, state=state, config=config, session=session
-        )
+        result = structural_string_cast_generator(value, choice, state=state, config=config, session=session)
+        if result is not None:
+            return result
