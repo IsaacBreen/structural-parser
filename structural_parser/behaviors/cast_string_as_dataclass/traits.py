@@ -20,24 +20,28 @@ class Combinator(Protocol):
     A protocol for combinator types.
     """
 
+    @staticmethod
     @abstractmethod
     def get_args(self) -> tuple[Combinator, ...]:
         """
         Extract a value from the combinator.
         """
 
+    @staticmethod
     @abstractmethod
     def evolve_type(self, *args: Type[Combinator | RegisteredNode]):
         """
         Make a copy of the combinator with the given arguments.
         """
 
+    @staticmethod
     @abstractmethod
     def init(self, args) -> Generator:
         """
         Initialize a combinator with the given arguments.
         """
 
+    @staticmethod
     @abstractmethod
     def generate_casts(
         self,
@@ -58,6 +62,7 @@ class Terminal(Protocol):
     A protocol for terminal combinators.
     """
 
+    @staticmethod
     @abstractmethod
     def generate_casts(
         self,

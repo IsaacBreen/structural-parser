@@ -23,27 +23,32 @@ from structural_parser.utils.typing import U
 
 @combinators.register
 class TupleSequence(Combinator, Impl):
-    def __target_check__(self: Any) -> bool:
-        return is_tuple_type(self) and Ellipsis not in typing.get_args(self)
+    @staticmethod
+    def __target_check__(cls: Any) -> bool:
+        return is_tuple_type(cls) and Ellipsis not in typing.get_args(cls)
 
-    def get_args(self) -> tuple[Combinator, ...]:
-        return typing.get_args(self)
+    @staticmethod
+    def get_args(cls) -> tuple[Combinator, ...]:
+        return typing.get_args(cls)
 
-    def evolve_type(self, *arguments: Type[Combinator | RegisteredNode]):
+    @staticmethod
+    def evolve_type(cls, *arguments: Type[Combinator | RegisteredNode]):
         return tuple[arguments]
 
-    def init(self, arguments) -> Generator[tuple[U, ...], None, None]:
+    @staticmethod
+    def init(cls, arguments) -> Generator[tuple[U, ...], None, None]:
         yield tuple(arguments)
 
+    @staticmethod
     def generate_casts(
-        self,
+        cls,
         value: str | String,
         *,
         state: State = State(),
         config: Config = Config(),
         session: Session,
     ) -> Generator[Result, None, None]:
-        return sequential_cast(value, *TupleSequence.get_args(self), state=state, config=config, session=session)
+        return sequential_cast(value, *TupleSequence.get_args(cls), state=state, config=config, session=session)
 
 
 @combinators.register
@@ -52,22 +57,26 @@ class TupleRepeat(Combinator, Impl):
     def __target_check__(cls: type) -> bool:
         return is_tuple_type(cls) and Ellipsis in typing.get_args(cls)
 
-    def get_args(self) -> tuple[Combinator]:
-        return typing.get_args(self)[0],
+    @staticmethod
+    def get_args(cls) -> tuple[Combinator]:
+        return typing.get_args(cls)[0],
 
-    def evolve_type(self, *arguments: Type[Combinator | RegisteredNode]):
+    @staticmethod
+    def evolve_type(cls, *arguments: Type[Combinator | RegisteredNode]):
         assert len(arguments) == 1
         return tuple[arguments[0], ...]
 
-    def init(self, arguments):
+    @staticmethod
+    def init(cls, arguments):
         yield tuple(arguments)
 
+    @staticmethod
     def generate_casts(
-        self,
+        cls,
         value: str | String,
         *,
         state: State = State(),
         config: Config = Config(),
         session: Session,
     ) -> Generator[Result, None, None]:
-        return repeat_cast(value, *TupleRepeat.get_args(self), state=state, config=config, session=session)
+        return repeat_cast(value, *TupleRepeat.get_args(cls), state=state, config=config, session=session)

@@ -21,17 +21,21 @@ class NoneTypeCombinator(Combinator, Impl):
     def __target_check__(cls: type) -> bool:
         return cls is NoneType
 
-    def get_args(self) -> tuple[()]:
+    @staticmethod
+    def get_args(cls) -> tuple[()]:
         return ()
 
-    def evolve_type(self, *arguments: Type[Combinator | RegisteredNode]):
+    @staticmethod
+    def evolve_type(cls, *arguments: Type[Combinator | RegisteredNode]):
         return NoneType
 
-    def init(self, arguments):
+    @staticmethod
+    def init(cls, arguments):
         yield None
 
+    @staticmethod
     def generate_casts(
-        self,
+        cls,
         value: str | String,
         *,
         state: State = State(),

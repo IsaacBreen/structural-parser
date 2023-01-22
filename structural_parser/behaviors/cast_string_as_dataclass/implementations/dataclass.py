@@ -30,33 +30,37 @@ class DataclassSequence(Combinator, Impl):
                 is_dataclass(cls) or is_generic_type(cls) and is_dataclass(get_origin(cls))
         )
 
-    def get_args(self) -> tuple[Combinator, ...]:
-        return tuple(get_matcher(field) for field in fields(self))
+    @staticmethod
+    def get_args(cls) -> tuple[Combinator, ...]:
+        return tuple(get_matcher(field) for field in fields(cls))
 
-    def evolve_type(self, *arguments: Type[Combinator | RegisteredNode]):
+    @staticmethod
+    def evolve_type(cls, *arguments: Type[Combinator | RegisteredNode]):
         raise TypeError("Dataclasses cannot be evolved")
 
-    def init(self, arguments):
+    @staticmethod
+    def init(cls, arguments):
         # Zip the arguments with the dataclass field names
         kwargs = {}
-        for field, argument in zip(fields(self), arguments):
+        for field, argument in zip(fields(cls), arguments):
             # Apply a converter if one is defined
             if converter := field.metadata.get(METADATA_KEY, {}).get("converter"):
                 argument = converter(argument)
             kwargs[field.name] = argument
-        value = self(**kwargs)
+        value = cls(**kwargs)
         # If the dataclass has a validator defined, ensure it passes
         if hasattr(value, "__validator__") and not value.__validator__():
             return
         # Yield the dataclass
         yield value
 
+    @staticmethod
     def generate_casts(
-        self,
+        cls,
         value: str | String,
         *,
         state: State = State(),
         config: Config = Config(),
         session: Session,
     ) -> Generator[Result, None, None]:
-        return sequential_cast(value, *DataclassSequence.get_args(self), state=state, config=config, session=session)
+        return sequential_cast(value, *DataclassSequence.get_args(cls), state=state, config=config, session=session)

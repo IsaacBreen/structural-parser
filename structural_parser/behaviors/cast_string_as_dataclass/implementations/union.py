@@ -24,21 +24,25 @@ class UnionChoice(Combinator, Impl):
     def __target_check__(cls: type) -> bool:
         return is_union_type(cls)
 
-    def get_args(self) -> tuple[Combinator, ...]:
-        return typing.get_args(self)
+    @staticmethod
+    def get_args(cls) -> tuple[Combinator, ...]:
+        return typing.get_args(cls)
 
-    def evolve_type(self, *arguments: typing.Type[Combinator | RegisteredNode]):
+    @staticmethod
+    def evolve_type(cls, *arguments: typing.Type[Combinator | RegisteredNode]):
         return Union[arguments]
 
-    def init(self, arguments):
+    @staticmethod
+    def init(cls, arguments):
         yield arguments
 
+    @staticmethod
     def generate_casts(
-        self,
+        cls,
         value: str | String,
         *,
         state: State = State(),
         config: Config = Config(),
         session: Session,
     ) -> Generator[Result, None, None]:
-        return choice_cast(value, *UnionChoice.get_args(self), state=state, config=config, session=session)
+        return choice_cast(value, *UnionChoice.get_args(cls), state=state, config=config, session=session)

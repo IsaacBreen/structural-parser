@@ -26,8 +26,9 @@ class LiteralLiteral(Terminal, Impl):
     def __target_check__(cls: type) -> bool:
         return is_literal_type(cls) and len(typing.get_args(cls)) == 1
 
+    @staticmethod
     def generate_casts(
-        self,
+        cls,
         value: str | String,
         *,
         state: State = State(),
@@ -35,7 +36,7 @@ class LiteralLiteral(Terminal, Impl):
         session: Session,
     ) -> Generator[Result, None, None]:
         # Get the literal type's value
-        literal = typing.get_args(self)[0]
+        literal = typing.get_args(cls)[0]
         # Yield the result if the value starts with the literal
         if value.startswith(literal):
             yield Result(
@@ -44,7 +45,7 @@ class LiteralLiteral(Terminal, Impl):
             )
         else:
             # Register a mismatch
-            session.register_mismatch(leftover=value, expected=self)
+            session.register_mismatch(leftover=value, expected=cls)
 
 
 @combinators.register
@@ -53,22 +54,26 @@ class LiteralChoice(Combinator, Impl):
     def __target_check__(cls: type) -> bool:
         return is_literal_type(cls) and len(typing.get_args(cls)) > 1
 
-    def get_args(self) -> tuple[Combinator, ...]:
-        return tuple(Literal[argument] for argument in typing.get_args(self))  # type: ignore
+    @staticmethod
+    def get_args(cls) -> tuple[Combinator, ...]:
+        return tuple(Literal[argument] for argument in typing.get_args(cls))  # type: ignore
 
-    def evolve_type(self, *arguments: typing.Type[Combinator | RegisteredNode]):
+    @staticmethod
+    def evolve_type(cls, *arguments: typing.Type[Combinator | RegisteredNode]):
         return Literal[arguments]  # type: ignore
 
-    def init(self, arguments):
+    @staticmethod
+    def init(cls, arguments):
         assert len(arguments) == 1
         yield arguments[0]
 
+    @staticmethod
     def generate_casts(
-        self,
+        cls,
         value: str | String,
         *,
         state: State = State(),
         config: Config = Config(),
         session: Session,
     ) -> Generator[Result, None, None]:
-        return choice_cast(value, *LiteralChoice.get_args(self), state=state, config=config, session=session)
+        return choice_cast(value, *LiteralChoice.get_args(cls), state=state, config=config, session=session)

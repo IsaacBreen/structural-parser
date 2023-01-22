@@ -19,22 +19,23 @@ class RegexLiteral(Terminal, Impl):
     def __target_check__(cls: type) -> bool:
         return isinstance(cls, re.Pattern)
 
+    @staticmethod
     def generate_casts(
-        self,
+        cls,
         value: str | String,
         *,
         state: State = State(),
         config: Config = Config(),
         session: Session,
     ) -> Generator[Result, None, None]:
-        # Yield the result if the self matches the regex
+        # Yield the result if the cls matches the regex
         if isinstance(value, String):
             if value.stop is not None:
-                match = self.match(
+                match = cls.match(
                     value.actual_string, pos=value.start, endpos=value.stop
                 )
             else:
-                match = self.match(value.actual_string, pos=value.start)
+                match = cls.match(value.actual_string, pos=value.start)
             if match:
                 start, end = match.span()
                 start, end = start - value.start, end - value.start
@@ -44,10 +45,10 @@ class RegexLiteral(Terminal, Impl):
                 )
             else:
                 # Register a mismatch
-                session.register_mismatch(leftover=value, expected=self)
+                session.register_mismatch(leftover=value, expected=cls)
         else:
             assert isinstance(value, str)
-            match = self.match(value)
+            match = cls.match(value)
             if match:
                 start, end = match.span()
                 yield Result(
@@ -56,4 +57,4 @@ class RegexLiteral(Terminal, Impl):
                 )
             else:
                 # Register a mismatch
-                session.register_mismatch(leftover=value, expected=self)
+                session.register_mismatch(leftover=value, expected=cls)

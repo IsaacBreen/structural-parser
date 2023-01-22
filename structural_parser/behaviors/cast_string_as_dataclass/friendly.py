@@ -22,16 +22,6 @@ def cast(
     session: Session = None,
     allow_partial_match: bool = False,
 ) -> Type[Combinator | Terminal | RegisteredNode]:
-    """
-    Casts a string to a target type using a provided configuration.
-
-    :param to: The target type.
-    :param value: The string to be cast.
-    :param state: The parent state.
-    :param config: The configuration to use for the casting process.
-    :param allow_partial_match: Whether to allow partial matches.
-    :return: The cast values.
-    """
     if session is None:
         session = Session()
 

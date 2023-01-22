@@ -23,22 +23,26 @@ class ListRepeat(Combinator, Impl):
     def __target_check__(cls: type) -> bool:
         return get_origin(cls) in (list, List)
 
-    def get_args(self) -> tuple[Combinator]:
-        return typing.get_args(self)[0],
+    @staticmethod
+    def get_args(cls) -> tuple[Combinator]:
+        return typing.get_args(cls)[0],
 
-    def evolve_type(self, *arguments: typing.Type[Combinator | RegisteredNode]):
+    @staticmethod
+    def evolve_type(cls, *arguments: typing.Type[Combinator | RegisteredNode]):
         assert len(arguments) == 0
         return list[arguments[0]]
 
-    def init(self, arguments):
+    @staticmethod
+    def init(cls, arguments):
         yield list(arguments)
 
+    @staticmethod
     def generate_casts(
-        self,
+        cls,
         value: str | String,
         *,
         state: State = State(),
         config: Config = Config(),
         session: Session,
     ) -> Generator[Result, None, None]:
-        return repeat_cast(value, *ListRepeat.get_args(self), state=state, config=config, session=session)
+        return repeat_cast(value, *ListRepeat.get_args(cls), state=state, config=config, session=session)
