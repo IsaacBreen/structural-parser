@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import re
-from typing import Generator
 
 from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import terminals
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Impl
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
+from structural_parser.structures.exceptions import MismatchException
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
@@ -28,8 +28,8 @@ class RegexLiteral(Terminal, Impl):
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Generator[Result, None, None]:
-        # Yield the result if the cls matches the regex
+    ) -> Result | MismatchException:
+        # Return the result if the cls matches the regex
         if isinstance(value, String):
             if value.stop is not None:
                 match = cls.match(
@@ -41,25 +41,21 @@ class RegexLiteral(Terminal, Impl):
                 start, end = match.span()
                 start, end = start - value.start, end - value.start
                 hits["regex match"] += 1
-                yield Result(
+                return Result(
                     value=str(value[start:end]),
                     leftover=value[end:],
                 )
-            else:
-                # Register a mismatch
-                session.register_mismatch(leftover=value, expected=cls)
-                hits["regex mismatch"] += 1
         else:
             assert isinstance(value, str)
             match = cls.match(value)
             if match:
                 start, end = match.span()
                 hits["regex match"] += 1
-                yield Result(
+                return Result(
                     value=str(value[start:end]),
                     leftover=value[end:],
                 )
-            else:
-                # Register a mismatch
-                session.register_mismatch(leftover=value, expected=cls)
-                hits["regex mismatch"]
+        # Register a mismatch
+        session.register_mismatch(leftover=value, expected=cls)
+        hits["regex mismatch"] += 1
+        return MismatchException(value, cls)

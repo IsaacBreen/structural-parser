@@ -5,6 +5,7 @@ from typing import Generator
 from typing import Type
 from typing import get_origin
 
+from cachetools import cached
 from typing_inspect import is_generic_type
 
 from structural_parser.behaviors.cast_string_as_dataclass.generators.sequential import sequential_cast
@@ -32,6 +33,7 @@ class DataclassSequence(Combinator, Impl):
         )
 
     @staticmethod
+    @cached(cache={})
     def get_args(cls) -> tuple[Combinator, ...]:
         hits["get dataclass args"] += 1
         return tuple(get_matcher(field) for field in fields(cls))

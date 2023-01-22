@@ -12,10 +12,12 @@ from structural_parser.behaviors.cast_string_as_dataclass.special_types import R
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
+from structural_parser.structures.exceptions import MismatchException
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
+from structural_parser.utils.cache.non_yielding_generator_cache import cache_duds
 from structural_parser.utils.debug.profile.generator import profile_generator
 
 
@@ -63,12 +65,14 @@ def structural_string_cast_generator(
                 yield result.replace(value=initialised_value)
     elif issubclass(cls_or_impl, Terminal):
         if len(state.left_inject) > 0:
-            # If there are left injectors, they won't be happy if we don't use them. So, yield nothing and return.
+            # If there are left injectors,s they won't be happy if we don't use them. So, yield nothing and return.
             return
         else:
-            yield from cls_or_impl.generate_casts(
+            result = cls_or_impl.generate_casts(
                 to, value, state=state, config=config, session=session
             )
+            if not isinstance(result, MismatchException):
+                yield result
     else:
         # If no custom cast function is registered, raise an error
         raise TypeError(f"No cast function registered for type {cls_or_impl!r}")

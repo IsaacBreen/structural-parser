@@ -8,6 +8,7 @@ from typing import runtime_checkable
 
 from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode
 from structural_parser.structures.config import Config
+from structural_parser.structures.exceptions import MismatchException
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
@@ -71,7 +72,7 @@ class Terminal(Protocol):
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Generator[Result, None, None]:
+    ) -> Result | MismatchException:
         """
         Cast a value to the terminal type.
         """

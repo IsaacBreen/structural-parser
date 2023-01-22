@@ -8,14 +8,15 @@ from structural_parser.utils.debug.profile.hit import hits
 
 
 def cache_duds(
-    func: Optional[Callable] = None, /, keyfn: Callable = lambda *args, **kwargs: (args, tuple(sorted(kwargs.items())))
+    func: Optional[Callable] = None, /, key: Callable = lambda *args, **kwargs: (args, tuple(sorted(kwargs.items())))
 ):
     """
     A decorator that avoids constructing non-yielding generators.
     """
     if func is None:
-        return functools.partial(cache_duds, keyfn=keyfn)
+        return functools.partial(cache_duds, key=key)
 
+    keyfn = key   # Rename for clarity (other cache libraries use key as a parameter name, which is the only reason I did).
     generator_yields_when_called_with = {}
 
     @functools.wraps(func)

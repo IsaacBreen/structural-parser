@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 from types import NoneType
-from typing import Generator
 
 from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import terminals
-from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Impl
+from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
+from structural_parser.structures.exceptions import MismatchException
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
@@ -14,7 +14,7 @@ from structural_parser.structures.string import String
 
 
 @terminals.register
-class NoneTypeCombinator(Combinator, Impl):
+class NoneTypeCombinator(Terminal, Impl):
     @staticmethod
     def __target_check__(cls: type) -> bool:
         return cls is NoneType
@@ -27,5 +27,5 @@ class NoneTypeCombinator(Combinator, Impl):
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Generator[Result, None, None]:
-        yield Result(value=None, leftover=value)
+    ) -> Result | MismatchException:
+        return Result(value=None, leftover=value)

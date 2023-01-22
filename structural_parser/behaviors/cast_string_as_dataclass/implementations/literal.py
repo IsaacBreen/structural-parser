@@ -14,6 +14,7 @@ from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinat
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Impl
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
+from structural_parser.structures.exceptions import MismatchException
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
@@ -35,13 +36,13 @@ class LiteralLiteral(Terminal, Impl):
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Generator[Result, None, None]:
+    ) -> Result | MismatchException:
         # Get the literal type's value
         literal = typing.get_args(cls)[0]
         # Yield the result if the value starts with the literal
         if value.startswith(literal):
             hits["literal match"] += 1
-            yield Result(
+            return Result(
                 value=str(value[: len(literal)]),
                 leftover=value[len(literal):],
             )
@@ -49,6 +50,8 @@ class LiteralLiteral(Terminal, Impl):
             # Register a mismatch
             session.register_mismatch(leftover=value, expected=cls)
             hits["literal mismatch"] += 1
+            return MismatchException(value, cls)
+
 
 
 @combinators.register
