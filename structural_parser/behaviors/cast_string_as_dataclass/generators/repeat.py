@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from typing import Generator
 from typing import Type
 
 from immutabledict import immutabledict
@@ -24,7 +23,7 @@ def repeat_cast(
     state: State = State(),
     config: Config = Config(),
     session: Session,
-) -> Generator[Result[tuple], None, None]:
+) -> Result:
     for result_first in structural_string_cast_generator(
             value, to_repeat, state=state, config=config, session=session
     ):

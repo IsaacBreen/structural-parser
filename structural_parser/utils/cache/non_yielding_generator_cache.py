@@ -16,7 +16,7 @@ def cache_duds(
     if func is None:
         return functools.partial(cache_duds, key=key)
 
-    keyfn = key   # Rename for clarity (other cache libraries use key as a parameter name, which is the only reason I did).
+    keyfn = key  # Rename for clarity (other cache libraries use key as a parameter name, which is the only reason I did).
     generator_yields_when_called_with = {}
 
     @functools.wraps(func)

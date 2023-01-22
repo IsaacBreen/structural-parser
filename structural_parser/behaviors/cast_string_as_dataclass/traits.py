@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from abc import abstractmethod
+from typing import Any
 from typing import Generator
 from typing import Protocol
 from typing import Type
@@ -37,7 +38,7 @@ class Combinator(Protocol):
 
     @staticmethod
     @abstractmethod
-    def init(self, args) -> Generator:
+    def init(cls, args) -> ~Generator[Any, Any, Any]:
         """
         Initialize a combinator with the given arguments.
         """
@@ -51,7 +52,7 @@ class Combinator(Protocol):
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Generator[Result, None, None]:
+    ) -> Result:
         """
         Cast a value to the combinator type.
         """

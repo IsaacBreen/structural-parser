@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from typing import Generator
 from typing import Type
 
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
@@ -22,7 +21,7 @@ def choice_cast(
     state: State = State(),
     config: Config = Config(),
     session: Session,
-) -> Generator[Result, None, None]:
+) -> Result:
     if ParseArgs(value, choices) in state.skip:
         return
     elif ParseArgs(value, choices) in state.left_inject:
@@ -48,7 +47,7 @@ def choice_cast_recursive(
     state: State,
     config: Config,
     session: Session
-) -> Generator[Result, None, None]:
+) -> Result:
     for result in choice_cast_naive(
             value, *choices, state=state, config=config, session=session
     ):
@@ -70,7 +69,7 @@ def choice_cast_naive(
     state: State = State(),
     config: Config = Config(),
     session: Session,
-) -> Generator[Result, None, None]:
+) -> Result:
     for choice in choices:
         hits["choice_cast_naive calls structural_string_cast_generator"] += 1
         yield from structural_string_cast_generator(

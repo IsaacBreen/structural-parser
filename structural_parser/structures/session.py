@@ -6,7 +6,6 @@ from attrs import define
 from attrs import field
 
 from structural_parser.structures.string import String
-from structural_parser.utils.debug.profile.hit import hits
 
 
 @define(frozen=False)

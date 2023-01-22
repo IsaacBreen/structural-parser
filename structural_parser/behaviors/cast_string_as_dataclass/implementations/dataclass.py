@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import is_dataclass
+from typing import Any
 from typing import Generator
 from typing import Type
 from typing import get_origin
@@ -43,7 +44,7 @@ class DataclassSequence(Combinator, Impl):
         raise TypeError("Dataclasses cannot be evolved")
 
     @staticmethod
-    def init(cls, arguments):
+    def init(cls, args) -> ~Generator[Any, Any, Any]:
         # Zip the arguments with the dataclass field names
         kwargs = {}
         for field, argument in zip(fields(cls), arguments):
@@ -66,5 +67,5 @@ class DataclassSequence(Combinator, Impl):
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Generator[Result, None, None]:
+    ) -> Result:
         return sequential_cast(value, *DataclassSequence.get_args(cls), state=state, config=config, session=session)

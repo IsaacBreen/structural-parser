@@ -19,7 +19,6 @@ from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
 from structural_parser.utils.debug.profile.hit import hits
-from structural_parser.utils.typing import U
 
 
 @combinators.register
@@ -38,7 +37,7 @@ class TupleSequence(Combinator, Impl):
         return tuple[arguments]
 
     @staticmethod
-    def init(cls, arguments) -> Generator[tuple[U, ...], None, None]:
+    def init(cls, args) -> ~Generator[Any, Any, Any]:
         yield tuple(arguments)
 
     @staticmethod
@@ -49,7 +48,7 @@ class TupleSequence(Combinator, Impl):
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Generator[Result, None, None]:
+    ) -> Result:
         return sequential_cast(value, *TupleSequence.get_args(cls), state=state, config=config, session=session)
 
 
@@ -70,7 +69,7 @@ class TupleRepeat(Combinator, Impl):
         return tuple[arguments[0], ...]
 
     @staticmethod
-    def init(cls, arguments):
+    def init(cls, args) -> ~Generator[Any, Any, Any]:
         yield tuple(arguments)
 
     @staticmethod
@@ -81,5 +80,5 @@ class TupleRepeat(Combinator, Impl):
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Generator[Result, None, None]:
+    ) -> Result:
         return repeat_cast(value, *TupleRepeat.get_args(cls), state=state, config=config, session=session)

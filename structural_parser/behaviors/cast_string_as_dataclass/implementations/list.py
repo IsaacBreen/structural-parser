@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import typing
+from typing import Any
 from typing import Generator
 from typing import List
 from typing import get_origin
@@ -35,7 +36,7 @@ class ListRepeat(Combinator, Impl):
         return list[arguments[0]]
 
     @staticmethod
-    def init(cls, arguments):
+    def init(cls, args) -> ~Generator[Any, Any, Any]:
         yield list(arguments)
 
     @staticmethod
@@ -46,5 +47,5 @@ class ListRepeat(Combinator, Impl):
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Generator[Result, None, None]:
+    ) -> Result:
         return repeat_cast(value, *ListRepeat.get_args(cls), state=state, config=config, session=session)

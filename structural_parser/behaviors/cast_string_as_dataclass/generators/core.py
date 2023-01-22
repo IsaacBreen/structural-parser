@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from typing import Generator
 from typing import Type
 from typing import overload
 
@@ -17,7 +16,6 @@ from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
-from structural_parser.utils.cache.non_yielding_generator_cache import cache_duds
 from structural_parser.utils.debug.profile.generator import profile_generator
 
 
@@ -51,7 +49,7 @@ def structural_string_cast_generator(
     state: State,
     config: Config,
     session: Session
-) -> Generator[Result, None, None]:
+) -> Result:
     cls_or_impl: Type[Combinator | Terminal] = resolve_class(to)
     if issubclass(cls_or_impl, Combinator):
         for result in cls_or_impl.generate_casts(

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import typing
+from typing import Any
 from typing import Generator
 from typing import Literal
 
@@ -53,7 +54,6 @@ class LiteralLiteral(Terminal, Impl):
             return MismatchException(value, cls)
 
 
-
 @combinators.register
 class LiteralChoice(Combinator, Impl):
     @staticmethod
@@ -70,7 +70,7 @@ class LiteralChoice(Combinator, Impl):
         return Literal[arguments]  # type: ignore
 
     @staticmethod
-    def init(cls, arguments):
+    def init(cls, args) -> ~Generator[Any, Any, Any]:
         assert len(arguments) == 1
         yield arguments[0]
 
@@ -82,5 +82,5 @@ class LiteralChoice(Combinator, Impl):
         state: State = State(),
         config: Config = Config(),
         session: Session,
-    ) -> Generator[Result, None, None]:
+    ) -> Result:
         return choice_cast(value, *LiteralChoice.get_args(cls), state=state, config=config, session=session)

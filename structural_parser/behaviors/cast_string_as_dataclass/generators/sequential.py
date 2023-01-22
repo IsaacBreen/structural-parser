@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from typing import Generator
 from typing import Type
 
 from immutabledict import immutabledict
@@ -23,7 +22,7 @@ def sequential_cast(
     state: State = State(),
     config: Config = Config(),
     session: Session,
-) -> Generator[Result[tuple], None, None]:
+) -> Result:
     if not tos:
         # Return an empty tuple if no types are provided
         yield Result(value=(), leftover=value)
