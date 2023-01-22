@@ -50,6 +50,7 @@ class LiteralLiteral(Terminal, Impl):
             session.register_mismatch(leftover=value, expected=cls)
             hits["literal mismatch"] += 1
 
+
 @combinators.register
 class LiteralChoice(Combinator, Impl):
     @staticmethod

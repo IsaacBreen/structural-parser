@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from typing import Generator
 from typing import Type
-from typing import TypeVar
 from typing import overload
+
+from cachetools import cached
 
 from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import combinators
 from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import terminals
@@ -28,6 +29,7 @@ def resolve_class(cls: Type[RegisteredNode]) -> Type[Combinator | Terminal]:
     ...
 
 
+@cached(cache={})
 def resolve_class(cls: Type[RegisteredNode | Combinator | Terminal]) -> Type[Combinator | Terminal]:
     if not isinstance(cls, Combinator | Terminal):
         assert isinstance(cls, RegisteredNode)

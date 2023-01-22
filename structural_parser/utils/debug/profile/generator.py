@@ -14,7 +14,6 @@ from types import TracebackType
 from typing import *
 
 import numpy as np
-from scipy.stats import stats
 
 
 @dataclass(frozen=False)
@@ -97,7 +96,9 @@ class GeneratorProfile:
         indented_print = lambda x: print(textwrap.indent(x))
         print("stats.describe")
         # indented_print(stats.describe(yield_counts, nan_policy="omit"))
-        print(f"Number of duds (non-yielding calls): {sum(yield_counts == 0)} out of {len(yield_counts)} ({sum(yield_counts == 0) / len(yield_counts) * 100:.2f}%)")
+        print(
+            f"Number of duds (non-yielding calls): {sum(yield_counts == 0)} out of {len(yield_counts)} ({sum(yield_counts == 0) / len(yield_counts) * 100:.2f}%)"
+        )
         print("Mean yield times:")
         # indented_print(stats.describe(mean_yield_times))
 
