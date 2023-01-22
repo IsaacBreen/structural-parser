@@ -8,7 +8,3 @@ V = TypeVar("V")
 R = TypeVar("R")
 Ts = TypeVarTuple("Ts")
 P = ParamSpec("P")
-
-
-class Combinator:
-    pass

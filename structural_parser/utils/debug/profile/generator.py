@@ -97,7 +97,8 @@ class GeneratorProfile:
         print("stats.describe")
         # indented_print(stats.describe(yield_counts, nan_policy="omit"))
         print(
-            f"Number of duds (non-yielding calls): {sum(yield_counts == 0)} out of {len(yield_counts)} ({sum(yield_counts == 0) / len(yield_counts) * 100:.2f}%)"
+            f"Number of duds (non-yielding calls): {sum(yield_counts == 0)} out of {len(yield_counts)}" +
+            f"{sum(yield_counts == 0) / len(yield_counts) * 100:.2f}%" if len(yield_counts) > 0 else ""
         )
         print("Mean yield times:")
         # indented_print(stats.describe(mean_yield_times))

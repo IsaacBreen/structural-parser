@@ -18,6 +18,7 @@ from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
+from structural_parser.utils.debug.profile.hit import hits
 from structural_parser.utils.typing import U
 
 
@@ -29,6 +30,7 @@ class TupleSequence(Combinator, Impl):
 
     @staticmethod
     def get_args(cls) -> tuple[Combinator, ...]:
+        hits["get tuple sequence args"] += 1
         return typing.get_args(cls)
 
     @staticmethod
@@ -59,6 +61,7 @@ class TupleRepeat(Combinator, Impl):
 
     @staticmethod
     def get_args(cls) -> tuple[Combinator]:
+        hits["get tuple repeat args"] += 1
         return typing.get_args(cls)[0],
 
     @staticmethod

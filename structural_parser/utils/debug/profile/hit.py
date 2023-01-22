@@ -31,8 +31,9 @@ hits = defaultdict(lambda: 0)
 
 def prettify_hits() -> None:
     print("Hits:")
-    for key, value in hits.items():
-        print(f"    {key}: {value}")
+    for key, value in sorted(hits.items()):
+        # Indent the number so that values line up
+        print(f"    {value:9} {key}")
 
 
 if __debug__:

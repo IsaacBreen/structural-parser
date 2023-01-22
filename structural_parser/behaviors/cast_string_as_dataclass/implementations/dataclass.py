@@ -19,6 +19,7 @@ from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
+from structural_parser.utils.debug.profile.hit import hits
 from structural_parser.utils.resolve_types import fields
 
 
@@ -32,6 +33,7 @@ class DataclassSequence(Combinator, Impl):
 
     @staticmethod
     def get_args(cls) -> tuple[Combinator, ...]:
+        hits["get dataclass args"] += 1
         return tuple(get_matcher(field) for field in fields(cls))
 
     @staticmethod

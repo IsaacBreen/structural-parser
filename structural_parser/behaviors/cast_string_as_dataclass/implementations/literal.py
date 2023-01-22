@@ -59,6 +59,7 @@ class LiteralChoice(Combinator, Impl):
 
     @staticmethod
     def get_args(cls) -> tuple[Combinator, ...]:
+        hits["get literal choice args"] += 1
         return tuple(Literal[argument] for argument in typing.get_args(cls))  # type: ignore
 
     @staticmethod

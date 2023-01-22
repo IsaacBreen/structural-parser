@@ -30,7 +30,7 @@ def repeat_cast(
     ):
         if result_first.leftover == value:
             # If the leftover string is the same as the input string, there's no point in repeating.
-            continues
+            continue
         else:
             # The input has advanced, so we can get rid of the left-recursion stuff.
             state_rest = state.replace(skip=(), left_inject=immutabledict())

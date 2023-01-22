@@ -36,8 +36,7 @@ class CachedGenerator(Generator[T, U, V]):
         self,
         __typ: Type[BaseException],
         __val: BaseException | object = ...,
-        __tb: TracebackType | None = ...,
-    ) -> _T_co:
+        __tb: TracebackType | None = ..., ) -> _T_co:
         raise NotImplementedError
 
     @overload
@@ -51,8 +50,7 @@ class CachedGenerator(Generator[T, U, V]):
         self,
         __typ: Type[BaseException],
         __val: BaseException | object = ...,
-        __tb: TracebackType | None = ...,
-    ) -> _T_co:
+        __tb: TracebackType | None = ..., ) -> _T_co:
         raise NotImplementedError
 
     def __iter__(self) -> Iterator[T]:
@@ -78,8 +76,8 @@ def lru_cache_generator(
     # A function that determines, based on the arguments, whether to cache the results.
     condition: Callable[[T], bool] = lambda *args, **kwargs: True,
     # A function that determines the key to use for caching the results.
-    keyfn: Callable = lambda *args, **kwargs: (args, tuple(sorted(kwargs.items()))),
-) -> Callable[[Callable[P, Generator[T, None, None]]], Callable[P, CachedGenerator[T]]]:
+    keyfn: Callable = lambda *args, **kwargs: (args, tuple(sorted(kwargs.items()))), ) -> Callable[
+    [Callable[P, Generator[T, None, None]]], Callable[P, CachedGenerator[T]]]:
     """
     Cache the results of a generator.
 
