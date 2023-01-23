@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Literal
 from typing import NamedTuple
 from typing import Optional
+from typing import Self
 from typing import Type
 
 import pytest
@@ -282,51 +283,51 @@ def test_recursive_nested_choice():
     )
 
 
-def test_recursive_double():
+class TestRecursiveDouble1:
     @dataclass(frozen=True)
     class X:
-        x: tuple[X, X, Literal["a"]] | Literal["b"]
+        x: tuple[TestRecursiveDouble1.X, TestRecursiveDouble1.X, Literal["a"]] | Literal["b"]
 
-    #
+        def __post_init__(self):
+            assert any([
+                isinstance(self.x, tuple) and isinstance(self.x[0], type(self)) and isinstance(self.x[1], type(self)) and self.x[2] == "a",
+                self.x == "b"
+            ])
+
+    @pytest.mark.parametrize(
+        "cls, string, expected, description",
+        [
+            (X, "b", X(x="b"), "single"),
+            (X, "bba", X(x=(X(x="b"), X(x="b"), "a")), "double"),
+            (X, "bbaba", X(x=(X(x=(X(x="b"), X(x="b"), "a")), X(x="b"), "a")), "triple"),
+            (X, "bbabbaa", X(x=(X(x=(X(x="b"), X(x="b"), "a")), X(x=(X(x="b"), X(x="b"), "a")), "a")), "quadruple"),
+            (X, "bbbaa", X(x=(X(x="b"), X(x=(X(x="b"), X(x="b"), "a")), "a")), "nested"),
+        ]
+    )
+    def test_recursive_double1(self, cls, string, expected, description):
+        execute_test_case(TestCase(cls=cls, string=string, expected=expected))
+
+    @pytest.mark.parametrize(
+        "cls, string, expected, description",
+        [
+            (X, "ba", X(x=(X(x="b"), X(x="b"), "a")), "single"),
+            (X, "bbba", X(x=(X(x="b"), X(x="b"), "a")), "double"),
+            (X, "bbbba", X(x=(X(x="b"), X(x="b"), "a")), "triple"),
+        ]
+    )
+    def test_recursive_double1_fail(self, cls, string, expected, description):
+        with pytest.raises(ValueError):
+            execute_test_case(TestCase(cls=cls, string=string, expected=expected))
+
+def test_recursive_double2():
+    @dataclass(frozen=True)
+    class X:
+        x: tuple[X, X] | Literal["b"]
+
     execute_test_case(TestCase(cls=X, string="b", expected=X(x="b")))
     execute_test_case(
-        TestCase(cls=X, string="bba", expected=X(x=(X(x="b"), X(x="b"), "a")))
+        TestCase(cls=X, string="bb", expected=X(x=(X(x="b"), X(x="b"))))
     )
-    execute_test_case(
-        TestCase(
-            cls=X,
-            string="bbaba",
-            expected=X(x=(X(x=(X(x="b"), X(x="b"), "a")), X(x="b"), "a")),
-        )
-    )
-    execute_test_case(
-        TestCase(
-            cls=X,
-            string="bbabbaa",
-            expected=X(
-                x=(X(x=(X(x="b"), X(x="b"), "a")), X(x=(X(x="b"), X(x="b"), "a")), "a")
-            ),
-        )
-    )
-    execute_test_case(
-        TestCase(
-            cls=X,
-            string="bbbaa",
-            expected=X(x=(X(x="b"), X(x=(X(x="b"), X(x="b"), "a")), "a")),
-        )
-    )
-    with pytest.raises(ValueError):
-        execute_test_case(
-            TestCase(cls=X, string="ba", expected=X(x=(X(x="b"), X(x="b"), "a")))
-        )
-    with pytest.raises(ValueError):
-        execute_test_case(
-            TestCase(cls=X, string="bbba", expected=X(x=(X(x="b"), X(x="b"), "a")))
-        )
-    with pytest.raises(ValueError):
-        execute_test_case(
-            TestCase(cls=X, string="bbbba", expected=X(x=(X(x="b"), X(x="b"), "a")))
-        )
 
 
 def test_recursive_with_absorbing_state():

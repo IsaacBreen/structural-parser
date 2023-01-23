@@ -53,4 +53,5 @@ def repeat_cast(
     else:
         return result_rest.replace(
             value=(result_first.value, *result_rest.value),
+            added_or_popped_choice=result_first.added_or_popped_choice or result_rest.added_or_popped_choice,
         )

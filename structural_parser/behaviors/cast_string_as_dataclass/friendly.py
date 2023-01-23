@@ -33,6 +33,7 @@ def cast(
         )
     else:
         result = structural_string_cast_generator(string_obj, to, state=state, config=config, session=session)
+
     if result is not None:
         if not allow_partial_match and len(result.leftover) == 0:
             # The string terminator was added and consumed. Omit it from the result.
@@ -46,18 +47,22 @@ def cast(
 
     # If no result was returned, raise an error.
     error = ValueError(
-        f"Could not cast {textwrap.shorten(str(value), width=50, placeholder='...')!r} to {textwrap.shorten(str(to), width=50, placeholder='...')!r}"
+        f"Could not cast {textwrap.shorten(str(string_obj), width=50, placeholder='...')!r} to {textwrap.shorten(str(to), width=50, placeholder='...')!r}"
     )
-    if session.longest_mismatch is not None:
+    if session.longest_mismatch is None:
+        error.add_note(
+            "No terminals matched at all."
+        )
+    else:
         if session.longest_mismatch.leftover == "\0":
             error.add_note("Matched the entire string except for the string terminator, which was not expected.")
         max_chars_before = 25
         max_chars_after = 50
         leftover = session.longest_mismatch.leftover
-        pos = len(value) - len(leftover)
+        pos = len(string_obj) - len(leftover)
         mismatch_region_start = max(0, pos - max_chars_before)
-        mismatch_region_end = min(len(value), pos + max_chars_after)
-        mismatch_region = value[mismatch_region_start:mismatch_region_end]
+        mismatch_region_end = min(len(string_obj), pos + max_chars_after)
+        mismatch_region = string_obj[mismatch_region_start:mismatch_region_end]
         # Green text for the before part, red text for the after part.
         mismatch_pos_in_region = pos - mismatch_region_start
         mismatch_region = f"\033[32m{mismatch_region[:mismatch_pos_in_region]}\033[31m{mismatch_region[mismatch_pos_in_region:]}\033[0m"
@@ -68,9 +73,9 @@ def cast(
         error.add_note(
             f"Partial match: {str(session.longest_mismatch.leftover[:max_chars_after]) + '...' if len(session.longest_mismatch.leftover) > max_chars_after else ''!r}"
         )
-        if allow_partial_match:
+        if not allow_partial_match:
             error.add_note(
-                "(Note: partial matches are allowed, so the strings above may include a string terminator character "
-                "that was appended to the string you passed in.)"
+                "(Note: partial matches have not been allowed, so the strings above may include a string terminator "
+                "character that was appended to the string you passed in.)"
             )
     raise error

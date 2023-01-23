@@ -29,36 +29,37 @@ def sequential_cast(
         return Result(value=(), leftover=value, choices_outcome_stack=state.choices_outcome_stack)
     else:
         result_first = structural_string_cast_generator(value, tos[0], state=state, config=config, session=session)
-
         if result_first is None:
             return
 
         # TODO: there should be another field that is runs through the parse, even consecutive sequents,
         #  and gets updated when a sequent returns as wells
-        state = state.replace(choices_outcome_stack=result_first.choices_outcome_stack)
 
+        state_after_first = state.replace(choices_outcome_stack=result_first.choices_outcome_stack)
+
+        state_rest = state_after_first
         if result_first.leftover != value:
-            # The input has advanced, so we relax about of the left-recursion avoidance stuff.
-            state_next = state.replace(skip=(), left_inject=immutabledict())
-        else:
-            state_next = state
+            # The input has advanced, so we relax the left-recursion avoidance stuff.
+            state_rest = state_rest.replace(skip=(), left_inject=immutabledict())
 
         hits["sequential_cast calls sequential_cast"] += 1
         result_rest = sequential_cast(
             result_first.leftover,
             *tos[1:],
-            state=state_next,
+            state=state_rest,
             config=config,
             session=session,
         )
 
         if result_rest is None:
-            if state.choices_outcome_stack:
-                # Try to backtrack
-                return sequential_cast(value, *tos, state=state, config=config, session=session)
+            if result_first.added_or_popped_choice:
+                # Backtrack and try the next choice
+                state_backtrack = state.replace(choices_outcome_stack=(*result_first.choices_outcome_stack[:-1], result_first.choices_outcome_stack[-1] + 1))
+                return sequential_cast(value, *tos, state=state_backtrack, config=config, session=session)
             else:
                 return
         else:
             return result_rest.replace(
                 value=(result_first.value, *result_rest.value),
+                added_or_popped_choice=result_first.added_or_popped_choice or result_rest.added_or_popped_choice,
             )
