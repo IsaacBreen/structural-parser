@@ -32,38 +32,38 @@ def choice_cast(
         # We removed all choices prior to i, so we need to add i to the top of the choice_instructions to make up for
         # it.
         return result.replace(
-            choice_record=(*result.choice_record[:-1], result.choice_record[-1] + i),
+            choice_record=(*result.choice_record[:-1], result.choice_record[-1] + i)
         )
 
     assert len(state.choice_instructions) == 0
-    if len(choices) == 0:
-        return
     if ParseArgs(value, choices) in state.skip:
         return
-    elif ParseArgs(value, choices) in state.left_inject:
+    if ParseArgs(value, choices) in state.left_inject:
         return state.left_inject[ParseArgs(value, choices)]
+    if len(choices) == 0:
+        return
     state_nonrecursive = state.replace(skip=(*state.skip, ParseArgs(value, choices)))
     result_nonrecursive = choice_cast_naive(value, *choices, state=state_nonrecursive, config=config, session=session)
     if result_nonrecursive is None:
         return
+    result_nonrecursive2 = result_nonrecursive
     while True:
         state_recursive = state.replace(
-            left_inject=state.left_inject | {ParseArgs(value, choices): result_nonrecursive}
+            left_inject=state.left_inject | {ParseArgs(value, choices): result_nonrecursive2}
         )
         result_recursive = choice_cast_recursive(value, *choices, state=state_recursive, config=config, session=session)
-        if result_recursive is None and result_nonrecursive.choice_record:
+        if result_recursive is None and result_nonrecursive2.choice_record:
             # Try to backtrack.
             state_backtrack = state_nonrecursive.replace(
                 choice_instructions=(
-                    *result_nonrecursive.leftover_choice_instructions,
-                    *result_nonrecursive.choice_record[:-1],
-                    result_nonrecursive.choice_record[-1] + 1,
+                    result_nonrecursive2.choice_record[0] + 1,
+                    *result_nonrecursive2.choice_record[1:],
                 )
             )
             result_nonrecursive2 = choice_cast(value, *choices, state=state_backtrack, config=config, session=session)
             if result_nonrecursive2 is None:
                 return result_nonrecursive
-            result_nonrecursive = result_nonrecursive2
+            result_nonrecursive2 = result_nonrecursive2.replace(leftover_choice_instructions=())
         else:
             break
 
@@ -92,18 +92,24 @@ def choice_cast_recursive(
         # The recursive call didn't consume any more of the string than the non-recursive call did. Try to backtrack.
         if result.choice_record:
             state_backtrack = state.replace(
-                choice_instructions=(*result.choice_record[0] + 1, *result.choice_record[1:])
+                choice_instructions=(result.choice_record[0] + 1, *result.choice_record[1:])
             )
-            return choice_cast(value, *choices, state=state_backtrack, config=config, session=session)
+            result_backtrack = choice_cast(value, *choices, state=state_backtrack, config=config, session=session)
+            if result_backtrack is None:
+                return
+            return result_backtrack.replace(leftover_choice_instructions=())
         else:
             return
     state_recursive = state.replace(
-        left_inject=state.left_inject | {ParseArgs(value, choices): result}, choice_instructions=()
+        left_inject=state.left_inject | {ParseArgs(value, choices): result},
+        choice_instructions=()
     )
     result_recursive = choice_cast_recursive(value, *choices, state=state_recursive, config=config, session=session)
     if result_recursive is None:
         return result
     else:
+        assert result.leftover_choice_instructions == ()
+        assert result_recursive.leftover_choice_instructions == ()
         # Add the choice outcome stacks, pretending, as above, that the recursive choices were made first.
         return result_recursive.replace(
             added_or_popped_choice=result.added_or_popped_choice or result_recursive.added_or_popped_choice,
