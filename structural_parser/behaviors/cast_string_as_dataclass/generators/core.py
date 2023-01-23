@@ -16,6 +16,7 @@ from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
+from structural_parser.utils.debug.recursion_guard import recursion_guard
 
 
 @overload
@@ -39,7 +40,7 @@ def resolve_class(cls: Type[RegisteredNode | Combinator | Terminal]) -> Type[Com
     else:
         return cls
 
-
+@recursion_guard
 def structural_string_cast_generator(
     value: str | String,
     to: Type[Combinator | Terminal | RegisteredNode],

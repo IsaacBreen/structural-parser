@@ -54,14 +54,16 @@ def choice_cast(
                     *result_nonrecursive2.choice_record[1:],
                 )
             )
-            result_nonrecursive2 = choice_cast_naive(
+            result_nonrecursive2_new = choice_cast_naive(
                 value,
                 *choices,
                 state=state_backtrack,
                 config=config,
                 session=session
             )
-            if result_nonrecursive2 is None:
+            assert result_nonrecursive2_new != result_nonrecursive2
+            result_nonrecursive2 = result_nonrecursive2_new
+            if result_nonrecursive2_new is None:
                 return result_nonrecursive
         else:
             break
@@ -74,7 +76,7 @@ def choice_cast(
     # the cast functions on those children (i.e. on the way back up the tree)).
     return result_recursive.replace(
         added_or_popped_choice=result_nonrecursive.added_or_popped_choice or result_recursive.added_or_popped_choice,
-        choice_record=(*result_nonrecursive.choice_record, *result_recursive.choice_record),
+        choice_record=(*result_recursive.choice_record, *result_nonrecursive.choice_record),
     )
 
 
@@ -113,7 +115,7 @@ def choice_cast_recursive(
         # Add the choice outcome stacks, pretending, as above, that the recursive choices were made first.
         return result_recursive.replace(
             added_or_popped_choice=result.added_or_popped_choice or result_recursive.added_or_popped_choice,
-            choice_record=(*result.choice_record, *result_recursive.choice_record),
+            choice_record=(*result_recursive.choice_record, *result.choice_record),
         )
 
 
