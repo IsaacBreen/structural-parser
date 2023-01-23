@@ -425,6 +425,7 @@ class X:
     [
         "aa",
         "aaa",
+        "aaaa",
     ]
 )
 def test_arithmetic_expression_does_not_fail(string):

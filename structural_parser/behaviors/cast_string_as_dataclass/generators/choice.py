@@ -3,8 +3,6 @@ from __future__ import annotations
 from typing import Optional
 from typing import Type
 
-from immutabledict import immutabledict
-
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
 from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
@@ -28,11 +26,11 @@ def choice_cast(
     if len(state.choice_instructions) > 0:
         i = state.choice_instructions[-1]
         new_state = state.replace(choice_instructions=state.choice_instructions[:-1])
-        result = choice_cast(value, *choices[i:], state=new_state, config=config, session=session)
+        result = choice_cast_naive(value, *choices[i:], state=new_state, config=config, session=session)
         if result is None:
             return
-        # We removed all choices prior to i, so we need to add i to the top of the choice_instructions to make up
-        # for it.
+        # We removed all choices prior to i, so we need to add i to the top of the choice_instructions to make up for
+        # it.
         return result.replace(
             choice_record=(*result.choice_record[:-1], result.choice_record[-1] + i),
         )
@@ -49,13 +47,18 @@ def choice_cast(
     if result_nonrecursive is None:
         return
     while True:
-        state_recursive = state.replace(left_inject=state.left_inject | {ParseArgs(value, choices): result_nonrecursive})
-        # state_recursive = state.replace(left_inject=immutabledict({ParseArgs(value, choices): result_nonrecursive}))
+        state_recursive = state.replace(
+            left_inject=state.left_inject | {ParseArgs(value, choices): result_nonrecursive}
+        )
         result_recursive = choice_cast_recursive(value, *choices, state=state_recursive, config=config, session=session)
         if result_recursive is None and result_nonrecursive.choice_record:
             # Try to backtrack.
             state_backtrack = state_nonrecursive.replace(
-                choice_instructions=(*result_nonrecursive.leftover_choice_instructions, *result_nonrecursive.choice_record[:-1], result_nonrecursive.choice_record[-1] + 1)
+                choice_instructions=(
+                    *result_nonrecursive.leftover_choice_instructions,
+                    *result_nonrecursive.choice_record[:-1],
+                    result_nonrecursive.choice_record[-1] + 1,
+                )
             )
             result_nonrecursive2 = choice_cast(value, *choices, state=state_backtrack, config=config, session=session)
             if result_nonrecursive2 is None:
@@ -71,9 +74,7 @@ def choice_cast(
     # calls were made last - if this confuses you, remember that a choice between children is made *after* calling
     # the cast functions on those children (i.e. on the way back up the tree)).
     return result_recursive.replace(
-        added_or_popped_choice=result_nonrecursive.added_or_popped_choice
-                               or result_recursive.added_or_popped_choice,
-        # choice_record=(*result_nonrecursive.choice_record, *result_recursive.choice_record),
+        added_or_popped_choice=result_nonrecursive.added_or_popped_choice or result_recursive.added_or_popped_choice,
     )
 
 
@@ -91,13 +92,14 @@ def choice_cast_recursive(
         # The recursive call didn't consume any more of the string than the non-recursive call did. Try to backtrack.
         if result.choice_record:
             state_backtrack = state.replace(
-                choice_instructions=(*result.choice_record[:-1], result.choice_record[-1] + 1)
+                choice_instructions=(*result.choice_record[0] + 1, *result.choice_record[1:])
             )
             return choice_cast(value, *choices, state=state_backtrack, config=config, session=session)
         else:
             return
-    state_recursive = state.replace(left_inject=state.left_inject | {ParseArgs(value, choices): result}, choice_instructions=())
-    # state_recursive = state.replace(left_inject=immutabledict({ParseArgs(value, choices): result}))
+    state_recursive = state.replace(
+        left_inject=state.left_inject | {ParseArgs(value, choices): result}, choice_instructions=()
+    )
     result_recursive = choice_cast_recursive(value, *choices, state=state_recursive, config=config, session=session)
     if result_recursive is None:
         return result
@@ -105,7 +107,6 @@ def choice_cast_recursive(
         # Add the choice outcome stacks, pretending, as above, that the recursive choices were made first.
         return result_recursive.replace(
             added_or_popped_choice=result.added_or_popped_choice or result_recursive.added_or_popped_choice,
-            # choice_record=(*result.choice_record, *result_recursive.choice_record),
         )
 
 
@@ -121,5 +122,5 @@ def choice_cast_naive(
         result = structural_string_cast_generator(value, choice, state=state, config=config, session=session)
         if result is not None:
             # Record the choice that was made.
-            return result.replace(
-                choice_record=(*result.choice_record, i), added_or_popped_choice=True)
+            return result.replace(choice_record=(*result.choice_record, i), added_or_popped_choice=True)
+        state = state.replace(choice_instructions=())

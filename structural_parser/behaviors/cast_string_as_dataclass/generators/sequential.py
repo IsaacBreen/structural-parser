@@ -53,7 +53,7 @@ def sequential_cast(
             if result_first.choice_record:
                 # Backtrack and try the next choice
                 state_backtrack = state.replace(
-                    choice_instructions=(*result_first.leftover_choice_instructions, *result_first.choice_record[:-1], result_first.choice_record[-1] + 1),
+                    choice_instructions=(result_first.choice_record[0] + 1, *result_first.choice_record[1:]),
                 )
                 return sequential_cast(value, *tos, state=state_backtrack, config=config, session=session)
             else:
@@ -62,5 +62,5 @@ def sequential_cast(
             return result_rest.replace(
                 value=(result_first.value, *result_rest.value),
                 added_or_popped_choice=result_first.added_or_popped_choice or result_rest.added_or_popped_choice,
-                choice_record=(*result_first.choice_record, *result_rest.choice_record)
+                choice_record=(*result_rest.choice_record, *result_first.choice_record)
             )
