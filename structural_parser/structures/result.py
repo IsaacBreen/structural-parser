@@ -12,13 +12,26 @@ from structural_parser.utils.typing import T
 class Result(Generic[T]):
     value: T
     leftover: str | String
-    choices_outcome_stack: tuple[int, ...] = ()
+    leftover_choice_instructions: tuple[int, ...] = ()
+    choice_record: tuple[int, ...] = ()
     added_or_popped_choice: bool = False
 
-    def replace(self, value: T = Nothing, leftover: str = Nothing, choices_outcome_stack: tuple[int, ...] = Nothing, added_or_popped_choice: bool = Nothing) -> Result[T]:
+    def replace(
+        self,
+        value: T = Nothing,
+        leftover: str = Nothing,
+        leftover_choice_instructions: tuple[int, ...] = Nothing,
+        choice_record: tuple[int, ...] = Nothing,
+        added_or_popped_choice: bool = Nothing,
+    ) -> Result[T]:
         return Result(
             value=value if value is not Nothing else self.value,
             leftover=leftover if leftover is not Nothing else self.leftover,
-            choices_outcome_stack=self.choices_outcome_stack if choices_outcome_stack is Nothing else choices_outcome_stack,
-            added_or_popped_choice=self.added_or_popped_choice if added_or_popped_choice is Nothing else added_or_popped_choice,
+            leftover_choice_instructions=self.leftover_choice_instructions
+            if leftover_choice_instructions is Nothing
+            else leftover_choice_instructions,
+            choice_record=self.choice_record if choice_record is Nothing else choice_record,
+            added_or_popped_choice=self.added_or_popped_choice
+            if added_or_popped_choice is Nothing
+            else added_or_popped_choice,
         )

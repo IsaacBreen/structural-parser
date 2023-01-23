@@ -46,7 +46,7 @@ class LiteralLiteral(Terminal, Impl):
             return Result(
                 value=str(value[: len(literal)]),
                 leftover=value[len(literal):],
-                choices_outcome_stack=state.choices_outcome_stack,
+                leftover_choice_instructions=state.choice_instructions,
             )
         else:
             # Register a mismatch

@@ -29,9 +29,9 @@ def repeat_cast(
 
     # If the leftover string is the same as the input string, there's no point in repeating.
     if result_first is None or result_first.leftover == value:
-        return Result(value=(), leftover=value, choices_outcome_stack=state.choices_outcome_stack)
+        return Result(value=(), leftover=value, leftover_choice_instructions=state.choice_instructions)
 
-    state = state.replace(choices_outcome_stack=result_first.choices_outcome_stack)
+    state = state.replace(choice_instructions=result_first.leftover_choice_instructions)
 
     if result_first.leftover != value:
         # The input has advanced, so we can get rid of the left-recursion stuff.

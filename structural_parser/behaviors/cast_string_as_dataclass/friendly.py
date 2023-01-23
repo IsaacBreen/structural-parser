@@ -28,11 +28,9 @@ def cast(
 
     string_obj = value if isinstance(value, String) else String(value)
     if not allow_partial_match:
-        result = structural_string_cast_generator(
-            string_obj + "\0", tuple[to, Literal["\0"]], state=state, config=config, session=session
-        )
-    else:
-        result = structural_string_cast_generator(string_obj, to, state=state, config=config, session=session)
+        string_obj = string_obj + "\0"
+        to = tuple[to, Literal["\0"]]
+    result = structural_string_cast_generator(string_obj, to, state=state, config=config, session=session)
 
     if result is not None:
         if not allow_partial_match and len(result.leftover) == 0:

@@ -28,4 +28,4 @@ class NoneTypeCombinator(Terminal, Impl):
         config: Config = Config(),
         session: Session,
     ) -> Optional[Result]:
-        return Result(value=None, leftover=value, choices_outcome_stack=state.choices_outcome_stack)
+        return Result(value=None, leftover=value, leftover_choice_instructions=state.choice_instructions)

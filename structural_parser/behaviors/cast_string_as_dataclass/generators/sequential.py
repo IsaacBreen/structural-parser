@@ -26,7 +26,7 @@ def sequential_cast(
 ) -> Optional[Result]:
     if not tos:
         # Return an empty tuple if no types are provided
-        return Result(value=(), leftover=value, choices_outcome_stack=state.choices_outcome_stack)
+        return Result(value=(), leftover=value, leftover_choice_instructions=state.choice_instructions)
     else:
         result_first = structural_string_cast_generator(value, tos[0], state=state, config=config, session=session)
         if result_first is None:
@@ -35,7 +35,7 @@ def sequential_cast(
         # TODO: there should be another field that is runs through the parse, even consecutive sequents,
         #  and gets updated when a sequent returns as wells
 
-        state_after_first = state.replace(choices_outcome_stack=result_first.choices_outcome_stack)
+        state_after_first = state.replace(choice_instructions=result_first.leftover_choice_instructions)
 
         state_rest = state_after_first
         if result_first.leftover != value:
@@ -52,9 +52,11 @@ def sequential_cast(
         )
 
         if result_rest is None:
-            if result_first.added_or_popped_choice:
+            if result_first.choice_record:
                 # Backtrack and try the next choice
-                state_backtrack = state.replace(choices_outcome_stack=(*result_first.choices_outcome_stack[:-1], result_first.choices_outcome_stack[-1] + 1))
+                state_backtrack = state.replace(
+                    choice_instructions=(*result_first.leftover_choice_instructions, *result_first.choice_record[:-1], result_first.choice_record[-1] + 1),
+                )
                 return sequential_cast(value, *tos, state=state_backtrack, config=config, session=session)
             else:
                 return
@@ -62,4 +64,5 @@ def sequential_cast(
             return result_rest.replace(
                 value=(result_first.value, *result_rest.value),
                 added_or_popped_choice=result_first.added_or_popped_choice or result_rest.added_or_popped_choice,
+                choice_record=(*result_first.choice_record, *result_rest.choice_record)
             )

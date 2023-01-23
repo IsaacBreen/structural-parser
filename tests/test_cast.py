@@ -1,15 +1,18 @@
 from __future__ import annotations
+from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Literal
 from typing import NamedTuple
 from typing import Optional
-from typing import Self
 from typing import Type
 
 import pytest
 
 from structural_parser.behaviors.cast_string_as_dataclass import cast
+from structural_parser.useful.token import Token
+from structural_parser.useful.token import token
 from structural_parser.utils.resolve_types import resolve_types
 from structural_parser.utils.typing import T
 
@@ -27,7 +30,7 @@ def execute_test_case(test_case: TestCase[T]):
     expected = test_case.expected
 
     actual = cast(cls, string)
-    assert actual == expected
+    assert expected == actual
 
 
 def test_literal():
@@ -107,6 +110,19 @@ def test_backtracking():
 
     case = TestCase(cls=X, string="aab", expected=X(x="aa", y="b"))
     execute_test_case(case)
+
+
+def test_recursive_double_backtracking():
+    @dataclass(frozen=True)
+    class X:
+        x: tuple[X, Literal["a"]] | Literal["b"] | Literal["c"]
+
+    execute_test_case(TestCase(cls=X, string="b", expected=X(x="b")))
+    execute_test_case(TestCase(cls=X, string="c", expected=X(x="c")))
+    execute_test_case(TestCase(cls=X, string="ba", expected=X(x=(X(x="b"), "a"))))
+    execute_test_case(TestCase(cls=X, string="ca", expected=X(x=(X(x="c"), "a"))))
+    execute_test_case(TestCase(cls=X, string="baa", expected=X(x=(X(x=(X(x="b"), "a")), "a"))))
+    execute_test_case(TestCase(cls=X, string="caa", expected=X(x=(X(x=(X(x="c"), "a")), "a"))))
 
 
 def test_recursive_b_ba_baa_etc():
@@ -289,10 +305,15 @@ class TestRecursiveDouble1:
         x: tuple[TestRecursiveDouble1.X, TestRecursiveDouble1.X, Literal["a"]] | Literal["b"]
 
         def __post_init__(self):
-            assert any([
-                isinstance(self.x, tuple) and isinstance(self.x[0], type(self)) and isinstance(self.x[1], type(self)) and self.x[2] == "a",
-                self.x == "b"
-            ])
+            assert any(
+                [
+                    isinstance(self.x, tuple) and isinstance(self.x[0], type(self)) and isinstance(
+                        self.x[1],
+                        type(self)
+                    ) and self.x[2] == "a",
+                    self.x == "b"
+                ]
+            )
 
     @pytest.mark.parametrize(
         "cls, string, expected, description",
@@ -318,6 +339,7 @@ class TestRecursiveDouble1:
     def test_recursive_double1_fail(self, cls, string, expected, description):
         with pytest.raises(ValueError):
             execute_test_case(TestCase(cls=cls, string=string, expected=expected))
+
 
 def test_recursive_double2():
     @dataclass(frozen=True)
@@ -390,3 +412,20 @@ def test_recursive_with_absorbing_state():
             expected=X((Y((Z((Z((Z((Z("g"), "f")), "f")), "f")), "d")), "a")),
         )
     )
+
+
+@dataclass(frozen=True, slots=True)
+class X:
+    x: tuple[Literal["a"], tuple[Literal["b"] | Literal["a"]] | X]
+    # x: tuple[Literal["a"], Literal["b"] | Literal["a"] | X]
+
+
+@pytest.mark.parametrize(
+    "string",
+    [
+        "aa",
+        "aaa",
+    ]
+)
+def test_arithmetic_expression_does_not_fail(string):
+    cast(X, string)

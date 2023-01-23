@@ -44,7 +44,7 @@ class RegexLiteral(Terminal, Impl):
                 return Result(
                     value=str(value[start:end]),
                     leftover=value[end:],
-                    choices_outcome_stack=state.choices_outcome_stack,
+                    leftover_choice_instructions=state.choice_instructions,
                 )
         else:
             assert isinstance(value, str)
@@ -55,7 +55,7 @@ class RegexLiteral(Terminal, Impl):
                 return Result(
                     value=str(value[start:end]),
                     leftover=value[end:],
-                    choices_outcome_stack=state.choices_outcome_stack,
+                    leftover_choice_instructions=state.choice_instructions,
                 )
         # Register a mismatch
         session.register_mismatch(leftover=value, expected=cls)
