@@ -56,9 +56,7 @@ def sequential_cast(
                     choice_instructions=(result_first.choice_record[0] + 1, *result_first.choice_record[1:]),
                 )
                 result_backtrack = sequential_cast(value, *tos, state=state_backtrack, config=config, session=session)
-                if result_backtrack is None:
-                    return
-                return result_backtrack.replace(leftover_choice_instructions=())
+                return result_backtrack
             else:
                 return
         else:

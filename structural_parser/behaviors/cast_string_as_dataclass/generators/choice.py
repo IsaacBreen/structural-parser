@@ -23,19 +23,6 @@ def choice_cast(
     config: Config = Config(),
     session: Session,
 ) -> Optional[Result]:
-    if len(state.choice_instructions) > 0:
-        i = state.choice_instructions[-1]
-        new_state = state.replace(choice_instructions=state.choice_instructions[:-1])
-        result = choice_cast_naive(value, *choices[i:], state=new_state, config=config, session=session)
-        if result is None:
-            return
-        # We removed all choices prior to i, so we need to add i to the top of the choice_instructions to make up for
-        # it.
-        return result.replace(
-            choice_record=(*result.choice_record[:-1], result.choice_record[-1] + i)
-        )
-
-    assert len(state.choice_instructions) == 0
     if ParseArgs(value, choices) in state.skip:
         return
     if ParseArgs(value, choices) in state.left_inject:
@@ -49,7 +36,8 @@ def choice_cast(
     result_nonrecursive2 = result_nonrecursive
     while True:
         state_recursive = state.replace(
-            left_inject=state.left_inject | {ParseArgs(value, choices): result_nonrecursive2}
+            left_inject=state.left_inject | {ParseArgs(value, choices): result_nonrecursive2},
+            choice_instructions=result_nonrecursive2.leftover_choice_instructions,
         )
         result_recursive = choice_cast_recursive(value, *choices, state=state_recursive, config=config, session=session)
         if result_recursive is None and result_nonrecursive2.choice_record:
@@ -60,10 +48,9 @@ def choice_cast(
                     *result_nonrecursive2.choice_record[1:],
                 )
             )
-            result_nonrecursive2 = choice_cast(value, *choices, state=state_backtrack, config=config, session=session)
+            result_nonrecursive2 = choice_cast_naive(value, *choices, state=state_backtrack, config=config, session=session)
             if result_nonrecursive2 is None:
                 return result_nonrecursive
-            result_nonrecursive2 = result_nonrecursive2.replace(leftover_choice_instructions=())
         else:
             break
 
@@ -95,14 +82,12 @@ def choice_cast_recursive(
                 choice_instructions=(result.choice_record[0] + 1, *result.choice_record[1:])
             )
             result_backtrack = choice_cast(value, *choices, state=state_backtrack, config=config, session=session)
-            if result_backtrack is None:
-                return
-            return result_backtrack.replace(leftover_choice_instructions=())
+            return result_backtrack
         else:
             return
     state_recursive = state.replace(
         left_inject=state.left_inject | {ParseArgs(value, choices): result},
-        choice_instructions=()
+        choice_instructions=result.leftover_choice_instructions,
     )
     result_recursive = choice_cast_recursive(value, *choices, state=state_recursive, config=config, session=session)
     if result_recursive is None:
@@ -113,6 +98,7 @@ def choice_cast_recursive(
         # Add the choice outcome stacks, pretending, as above, that the recursive choices were made first.
         return result_recursive.replace(
             added_or_popped_choice=result.added_or_popped_choice or result_recursive.added_or_popped_choice,
+            choice_record=(*result.choice_record, *result_recursive.choice_record),
         )
 
 
@@ -123,8 +109,12 @@ def choice_cast_naive(
     config: Config = Config(),
     session: Session,
 ) -> Optional[Result]:
-    for i, choice in enumerate(choices):
-        hits["choice_cast_naive calls structural_string_cast_generator"] += 1
+    if len(state.choice_instructions) > 0:
+        i = state.choice_instructions[-1]
+        state = state.replace(choice_instructions=state.choice_instructions[:-1])
+    else:
+        i = 0
+    for i, choice in enumerate(choices[i:], start=i):
         result = structural_string_cast_generator(value, choice, state=state, config=config, session=session)
         if result is not None:
             # Record the choice that was made.
