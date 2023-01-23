@@ -35,9 +35,7 @@ def sequential_cast(
         # TODO: there should be another field that is runs through the parse, even consecutive sequents,
         #  and gets updated when a sequent returns as wells
 
-        state_after_first = state.replace(choice_instructions=result_first.leftover_choice_instructions)
-
-        state_rest = state_after_first
+        state_rest = state.replace(choice_instructions=result_first.leftover_choice_instructions)
         if result_first.leftover != value:
             # The input has advanced, so we relax the left-recursion avoidance stuff.
             state_rest = state_rest.replace(skip=(), left_inject=immutabledict())

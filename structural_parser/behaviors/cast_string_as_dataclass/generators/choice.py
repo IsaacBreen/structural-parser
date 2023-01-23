@@ -73,7 +73,7 @@ def choice_cast(
     return result_recursive.replace(
         added_or_popped_choice=result_nonrecursive.added_or_popped_choice
                                or result_recursive.added_or_popped_choice,
-        choice_record=(*result_nonrecursive.choice_record, *result_recursive.choice_record),
+        # choice_record=(*result_nonrecursive.choice_record, *result_recursive.choice_record),
     )
 
 
@@ -105,7 +105,7 @@ def choice_cast_recursive(
         # Add the choice outcome stacks, pretending, as above, that the recursive choices were made first.
         return result_recursive.replace(
             added_or_popped_choice=result.added_or_popped_choice or result_recursive.added_or_popped_choice,
-            choice_record=(*result.choice_record, *result_recursive.choice_record),
+            # choice_record=(*result.choice_record, *result_recursive.choice_record),
         )
 
 
