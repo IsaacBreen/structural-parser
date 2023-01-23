@@ -8,6 +8,7 @@ from structural_parser.behaviors.cast_string_as_dataclass.special_types import R
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
+from structural_parser.structures.exceptions import BacktrackError
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import ParseArgs
@@ -128,14 +129,41 @@ def choice_cast_naive(
 ) -> Optional[Result]:
     if len(state.choice_instructions) > 0:
         i = state.choice_instructions[-1]
-        state = state.replace(choice_instructions=state.choice_instructions[:-1])
+        if i >= len(choices):
+            return
+        state_choice = state.replace(choice_instructions=state.choice_instructions[:-1])
+        try:
+            result = structural_string_cast_generator(value, choices[i], state=state_choice, config=config, session=session)
+        except BacktrackError:
+            if len(state.choice_instructions) == 1:
+                raise
+            else:
+                # Something went wrong. With the exception of the last choice, the choice instructions should all
+                # succeed. They're meant to get us back to where we were before the last choice, after all.
+                return
+        if result is None:
+            if len(state.choice_instructions) == 1:
+                return
+            else:
+                raise BacktrackError
+        if result is None:
+            if i == len(choices) - 1:  # The last choice failed.
+                return
+            # Forget about the choice instructions; they fail. Try the rest of the choices.
+            state_rest = state.replace(choice_instructions=())
+            result_rest = choice_cast_naive(value, *choices[i + 1 :], state=state_rest, config=config, session=session)
+            if result_rest is None:
+                return
+            return result_rest.replace(choice_record=(*result_rest.choice_record[:-1], result_rest.choice_record[-1] + i + 1))
+        if state.choice_instructions == ():  # The choice was made at the top level.
+            assert result.leftover_choice_instructions == ()
+        return result.replace(choice_record=(*result.choice_record, i), added_or_popped_choice=True)
     else:
-        i = 0
-    for i, choice in enumerate(choices[i:], start=i):
-        result = structural_string_cast_generator(value, choice, state=state, config=config, session=session)
-        if result is not None:
-            if state.choice_instructions == ():
-                assert result.leftover_choice_instructions == ()
-            # Record the choice that was made.
-            return result.replace(choice_record=(*result.choice_record, i), added_or_popped_choice=True)
-        state = state.replace(choice_instructions=())
+        for i, choice in enumerate(choices):
+            result = structural_string_cast_generator(value, choice, state=state, config=config, session=session)
+            if result is not None:
+                if state.choice_instructions == ():
+                    assert result.leftover_choice_instructions == ()
+                # Record the choice that was made.
+                return result.replace(choice_record=(*result.choice_record, i), added_or_popped_choice=True)
+            assert len(state.choice_instructions) == 0

@@ -12,3 +12,7 @@ class UnhandledCaseError(Exception):
 
 class InitException(Exception):
     pass
+
+
+class BacktrackError(Exception):
+    pass
