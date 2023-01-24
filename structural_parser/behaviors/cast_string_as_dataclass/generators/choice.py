@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Optional
 from typing import Type
 
+from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import persist_until_both_satisfied
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
 from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
@@ -32,7 +33,7 @@ def choice_cast(
     if ParseArgs(value, choices) in state.left_inject:
         return state.left_inject[ParseArgs(value, choices)]
     state_nonrecursive = state.replace(skip=(*state.skip, ParseArgs(value, choices)))
-    result_nonrecursive = choice_cast_naive(value, *choices, state=state_nonrecursive, config=config, session=session)
+    result_nonrecursive = make_choice(value, *choices, state=state_nonrecursive, config=config, session=session)
     if result_nonrecursive is None:
         return
     result_nonrecursive2 = result_nonrecursive
@@ -55,7 +56,7 @@ def choice_cast(
                     *result_nonrecursive2.choice_record[1:],
                 )
             )
-            result_nonrecursive2_new = choice_cast_naive(
+            result_nonrecursive2_new = make_choice(
                 value,
                 *choices,
                 state=state_backtrack,
@@ -88,39 +89,39 @@ def choice_cast_recursive(
     config: Config,
     session: Session,
 ) -> Optional[Result]:
-    result = choice_cast_naive(value, *choices, state=state, config=config, session=session)
-    if result is None:
-        return
-    if len(result.leftover) == len(state.left_inject[ParseArgs(value, choices)].leftover):
-        # The recursive call didn't consume any more of the string than the non-recursive call did. Try to backtrack.
-        if result.choice_record:
-            state_backtrack = state.replace(
-                choice_instructions=(result.choice_record[0] + 1, *result.choice_record[1:])
-            )
-            result_backtrack = choice_cast(value, *choices, state=state_backtrack, config=config, session=session)
-            return result_backtrack
-        else:
-            return
-    state_recursive = state.replace(
-        left_inject=state.left_inject | {
-            ParseArgs(value, choices): result.replace(choice_record=(), leftover_choice_instructions=())
-        },
-        choice_instructions=result.leftover_choice_instructions,
-    )
-    result_recursive = choice_cast_recursive(value, *choices, state=state_recursive, config=config, session=session)
-    if result_recursive is None:
-        return result
-    else:
-        assert result.leftover_choice_instructions == ()
-        assert result_recursive.leftover_choice_instructions == ()
-        # Add the choice outcome stacks, pretending, as above, that the recursive choices were made first.
-        return result_recursive.replace(
-            added_or_popped_choice=result.added_or_popped_choice or result_recursive.added_or_popped_choice,
-            choice_record=(*result_recursive.choice_record, *result.choice_record),
+    def state_step(state: State, result: Result) -> State:
+        result_to_inject = result.replace(choice_record=(), leftover_choice_instructions=())
+        return state.replace(
+            left_inject=state.left_inject | {ParseArgs(value, choices): result_to_inject},
+            choice_instructions=result.leftover_choice_instructions,
         )
 
+    def value_step(value: str | String, result: Result) -> str | String:
+        return value
 
-def choice_cast_naive(
+    def cast1(value: str | String, *, state: State) -> Optional[Result]:
+        return make_choice(value, *choices, state=state, config=config, session=session)
+
+    def cast2(value: str | String, *, state: State) -> Optional[Result]:
+        result = choice_cast_recursive(value, *choices, state=state, config=config, session=session)
+        if result is None or len(result.leftover) == len(state.left_inject[ParseArgs(value, choices)].leftover):
+            # Either the cast outright failed or it didn't consume any more of the string than the non-recursive call did.
+            return
+        return result
+
+    results = persist_until_both_satisfied(
+        value, cast1, cast2, state=state, state_step=state_step, value_step=value_step
+    )
+
+    if results is None:
+        return cast1(value, state=state)
+
+    result_nonrecursive, result_recursive = results
+
+    return result_recursive.replace(choice_record=(*result_recursive.choice_record, *result_nonrecursive.choice_record))
+
+
+def make_choice(
     value: str | String,
     *choices: Type[Combinator | Terminal | RegisteredNode],
     state: State = State(),
@@ -129,14 +130,18 @@ def choice_cast_naive(
 ) -> Optional[Result]:
     if len(state.choice_instructions) > 0:
         i_start = state.choice_instructions[-1]
-        state = state.replace(choice_instructions=state.choice_instructions[:-1])
+        if i_start < len(choices):
+            choice = choices[i_start]
+            state = state.replace(choice_instructions=state.choice_instructions[:-1])
+            result = structural_string_cast_generator(value, choice, state=state, config=config, session=session)
+            if result is not None:
+                return result.replace(choice_record=(*result.choice_record, i_start))
+        state = state.replace(choice_instructions=())
+        i_start += 1
     else:
         i_start = 0
+    assert len(state.choice_instructions) == 0
     for i, choice in enumerate(choices[i_start:], i_start):
         result = structural_string_cast_generator(value, choice, state=state, config=config, session=session)
         if result is not None:
-            if state.choice_instructions == ():
-                assert result.leftover_choice_instructions == ()
-            # Record the choice that was made.
-            return result.replace(choice_record=(*result.choice_record, i), added_or_popped_choice=True)
-        state = state.replace(choice_instructions=())
+            return result.replace(choice_record=(*result.choice_record, i))
