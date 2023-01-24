@@ -3,8 +3,6 @@ from __future__ import annotations
 from typing import Optional
 from typing import Type
 
-from immutabledict import immutabledict
-
 from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import persist_until_both_satisfied
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
 from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode
@@ -30,6 +28,7 @@ def choice_cast(
     if ParseArgs(value, choices) in state.left_inject:
         return state.left_inject[ParseArgs(value, choices)]
 
+    state_nonrecursive = state.replace(skip=(*state.skip, ParseArgs(value, choices)))
 
     def state_step(state: State, result: Result) -> State:
         result_to_inject = result.replace(choice_record=(), leftover_choice_instructions=())
@@ -47,8 +46,6 @@ def choice_cast(
 
     def cast2(value: str | String, *, state: State) -> Optional[Result]:
         return choice_cast_recursive(value, *choices, state=state, config=config, session=session)
-
-    state_nonrecursive = state.replace(skip=(*state.skip, ParseArgs(value, choices)))
 
     results = persist_until_both_satisfied(
         value, cast1, cast2, state=state_nonrecursive, state_step=state_step, value_step=value_step
