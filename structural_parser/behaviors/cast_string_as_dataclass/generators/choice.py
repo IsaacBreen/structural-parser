@@ -140,3 +140,23 @@ def choice_cast_naive(
             # Record the choice that was made.
             return result.replace(choice_record=(*result.choice_record, i), added_or_popped_choice=True)
         state = state.replace(choice_instructions=())
+
+
+def retry_choice(
+    value: str | String,
+    to: Type[Combinator | Terminal | RegisteredNode],
+    *,
+    failed_state: State,
+    config: Config,
+    session: Session,
+) -> Optional[Result]:
+    if len(failed_state.choice_instructions) > 0:
+        state_backtrack = failed_state.replace(
+            choice_instructions=(failed_state.choice_instructions[0] + 1, *failed_state.choice_instructions[1:])
+        )
+        result_backtrack = structural_string_cast_generator(
+            value, to, state=state_backtrack, config=config, session=session
+        )
+        return result_backtrack
+    else:
+        return
