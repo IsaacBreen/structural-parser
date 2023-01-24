@@ -47,12 +47,7 @@ def choice_cast(
         return choice_cast_recursive(value, *choices, state=state, config=config, session=session)
 
     results = persist_until_both_satisfied(
-        value,
-        cast1,
-        cast2,
-        state=state_nonrecursive,
-        state_step=state_step,
-        value_step=value_step
+        value, cast1, cast2, state=state_nonrecursive, state_step=state_step, value_step=value_step
     )
 
     if results is None:
@@ -93,12 +88,7 @@ def choice_cast_recursive(
         return result
 
     results = persist_until_both_satisfied(
-        value,
-        cast1,
-        cast2,
-        state=state,
-        state_step=state_step,
-        value_step=value_step
+        value, cast1, cast2, state=state, state_step=state_step, value_step=value_step
     )
 
     if results is None:
@@ -106,11 +96,7 @@ def choice_cast_recursive(
 
     result_nonrecursive, result_recursive = results
 
-    return result_recursive.replace(
-        choice_record=(*result_recursive.choice_record, *result_nonrecursive.choice_record),
-    )
-
-
+    return result_recursive.replace(choice_record=(*result_recursive.choice_record, *result_nonrecursive.choice_record))
 
 
 def make_choice(
@@ -127,9 +113,7 @@ def make_choice(
             state = state.replace(choice_instructions=state.choice_instructions[:-1])
             result = structural_string_cast_generator(value, choice, state=state, config=config, session=session)
             if result is not None:
-                return result.replace(
-                    choice_record=(*result.choice_record, i_start),
-                )
+                return result.replace(choice_record=(*result.choice_record, i_start))
         state = state.replace(choice_instructions=())
         i_start += 1
     else:

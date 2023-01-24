@@ -51,12 +51,7 @@ def sequential_cast(
             return sequential_cast(value, *tos[1:], state=state, config=config, session=session)
 
         results = persist_until_both_satisfied(
-            value,
-            cast1,
-            cast2,
-            state=state,
-            state_step=state_step,
-            value_step=value_step,
+            value, cast1, cast2, state=state, state_step=state_step, value_step=value_step
         )
 
         if results is None:
@@ -66,5 +61,5 @@ def sequential_cast(
         assert 1 + len(result_rest.value) == len(tos)
         return result_rest.replace(
             value=(result1.value, *result_rest.value),
-            choice_record=(*result_rest.choice_record, *result1.choice_record)
+            choice_record=(*result_rest.choice_record, *result1.choice_record),
         )
