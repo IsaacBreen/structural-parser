@@ -23,6 +23,10 @@ def choice_cast(
     config: Config = Config(),
     session: Session,
 ) -> Optional[Result]:
+    if state.choice_instructions and state.choice_instructions[-1] >= len(choices):
+        return
+    if len(choices) == 0:
+        return
     if ParseArgs(value, choices) in state.skip:
         return
     if ParseArgs(value, choices) in state.left_inject:
