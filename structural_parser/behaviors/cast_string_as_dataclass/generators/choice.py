@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+from functools import partial
 from typing import Optional
 from typing import Type
 
+from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import persist_until_both_satisfied
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
 from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
@@ -26,43 +28,22 @@ def choice_cast(
         return
     if ParseArgs(value, choices) in state.left_inject:
         return state.left_inject[ParseArgs(value, choices)]
+
     state_nonrecursive = state.replace(skip=(*state.skip, ParseArgs(value, choices)))
-    result_nonrecursive = make_choice(value, *choices, state=state_nonrecursive, config=config, session=session)
-    if result_nonrecursive is None:
-        return
-    result_nonrecursive2 = result_nonrecursive
-    while True:
-        state_recursive = state.replace(
-            left_inject=state.left_inject
-                        | {
-                            ParseArgs(value, choices): result_nonrecursive2.replace(
-                                choice_record=(), leftover_choice_instructions=()
-                            )
-                        },
-            choice_instructions=result_nonrecursive2.leftover_choice_instructions,
+
+    def state_step(state: State, result: Result):
+        result_to_inject = result.replace(choice_record=(), leftover_choice_instructions=())
+        return state.replace(
+            left_inject=state.left_inject | {ParseArgs(value, choices): result_to_inject},
+            choice_instructions=result.leftover_choice_instructions,
         )
-        result_recursive = choice_cast_recursive(value, *choices, state=state_recursive, config=config, session=session)
-        if result_recursive is None and result_nonrecursive2.choice_record:
-            # Try to backtrack.
-            state_backtrack = state_nonrecursive.replace(
-                choice_instructions=(
-                    result_nonrecursive2.choice_record[0] + 1,
-                    *result_nonrecursive2.choice_record[1:],
-                )
-            )
-            result_nonrecursive2_new = make_choice(
-                value, *choices, state=state_backtrack, config=config, session=session
-            )
-            assert result_nonrecursive2_new != result_nonrecursive2
-            result_nonrecursive2 = result_nonrecursive2_new
-            if result_nonrecursive2_new is None:
-                return result_nonrecursive
-        else:
-            break
 
-    if result_recursive is None:
-        return result_nonrecursive
-
+    cast1 = partial(make_choice, value, *choices, config=config, session=session)
+    cast2 = partial(choice_cast_recursive, value, *choices, config=config, session=session)
+    results = persist_until_both_satisfied(cast1, cast2, state=state_nonrecursive, state_step=state_step)
+    if results is None:
+        return cast1(state=state_nonrecursive)
+    result_nonrecursive, result_recursive = results
     # Add the choice outcome stacks, pretending that the recursive choices were made first (i.e. that the recursive
     # calls were made last - if this confuses you, remember that a choice between children is made *after* calling
     # the cast functions on those children (i.e. on the way back up the tree)).
@@ -136,23 +117,3 @@ def make_choice(
         result = structural_string_cast_generator(value, choice, state=state, config=config, session=session)
         if result is not None:
             return result.replace(choice_record=(*result.choice_record, i))
-
-
-def retry_choice(
-    value: str | String,
-    to: Type[Combinator | Terminal | RegisteredNode],
-    *,
-    failed_state: State,
-    config: Config,
-    session: Session,
-) -> Optional[Result]:
-    if len(failed_state.choice_instructions) > 0:
-        state_backtrack = failed_state.replace(
-            choice_instructions=(failed_state.choice_instructions[0] + 1, *failed_state.choice_instructions[1:])
-        )
-        result_backtrack = structural_string_cast_generator(
-            value, to, state=state_backtrack, config=config, session=session
-        )
-        return result_backtrack
-    else:
-        return
