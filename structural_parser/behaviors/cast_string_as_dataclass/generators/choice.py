@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from functools import partial
 from typing import Optional
 from typing import Type
 
@@ -31,18 +30,32 @@ def choice_cast(
 
     state_nonrecursive = state.replace(skip=(*state.skip, ParseArgs(value, choices)))
 
-    def state_step(state: State, result: Result):
+    def state_step(state: State, result: Result) -> State:
         result_to_inject = result.replace(choice_record=(), leftover_choice_instructions=())
         return state.replace(
             left_inject=state.left_inject | {ParseArgs(value, choices): result_to_inject},
             choice_instructions=result.leftover_choice_instructions,
         )
 
-    cast1 = partial(make_choice, value, *choices, config=config, session=session)
-    cast2 = partial(choice_cast_recursive, value, *choices, config=config, session=session)
-    results = persist_until_both_satisfied(cast1, cast2, state=state_nonrecursive, state_step=state_step)
+    def value_step(value: str | String, result: Result) -> str | String:
+        return value
+
+    def cast1(value: str | String, *, state: State) -> Optional[Result]:
+        return make_choice(value, *choices, state=state, config=config, session=session)
+
+    def cast2(value: str | String, *, state: State) -> Optional[Result]:
+        return choice_cast_recursive(value, *choices, state=state, config=config, session=session)
+
+    results = persist_until_both_satisfied(
+        value,
+        cast1,
+        cast2,
+        state=state_nonrecursive,
+        state_step=state_step,
+        value_step=value_step
+    )
     if results is None:
-        return cast1(state=state_nonrecursive)
+        return cast1(value, state=state_nonrecursive)
     result_nonrecursive, result_recursive = results
     # Add the choice outcome stacks, pretending that the recursive choices were made first (i.e. that the recursive
     # calls were made last - if this confuses you, remember that a choice between children is made *after* calling
