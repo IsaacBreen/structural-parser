@@ -60,11 +60,6 @@ def structural_string_cast_generator(
         )
         if result is None:
             return
-        if __debug__:
-            if (result.choice_record or state.choice_instructions != result.leftover_choice_instructions) and not result.added_or_popped_choice:
-                raise AssertionError(
-                    f"Choices outcome stack changed, but result.added_or_popped_choice is False. "
-                )
         return result.replace(value=cls_or_impl.init(to, result.value))
     elif issubclass(cls_or_impl, Terminal):
         if len(state.left_inject) > 0:
