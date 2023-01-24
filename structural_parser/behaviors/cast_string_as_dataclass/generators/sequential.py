@@ -34,7 +34,6 @@ def sequential_cast(
 
         # TODO: there should be another field that is runs through the parse, even consecutive sequents,
         #  and gets updated when a sequent returns as wells
-
         state_rest = state.replace(choice_instructions=result_first.leftover_choice_instructions)
         if result_first.leftover != value:
             # The input has advanced, so we relax the left-recursion avoidance stuff.
@@ -60,8 +59,7 @@ def sequential_cast(
                 assert state_backtrack.choice_instructions != state.choice_instructions
                 result_backtrack = sequential_cast(value, *tos, state=state_backtrack, config=config, session=session)
                 return result_backtrack
-            else:
-                return
+            return
         else:
             return result_rest.replace(
                 value=(result_first.value, *result_rest.value),

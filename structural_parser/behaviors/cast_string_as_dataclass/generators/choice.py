@@ -33,12 +33,12 @@ def choice_cast(
     result_nonrecursive2 = result_nonrecursive
     while True:
         state_recursive = state.replace(
-            left_inject=state.left_inject | {
-                ParseArgs(value, choices): result_nonrecursive2.replace(
-                    choice_record=(),
-                    leftover_choice_instructions=()
-                )
-            },
+            left_inject=state.left_inject
+                        | {
+                            ParseArgs(value, choices): result_nonrecursive2.replace(
+                                choice_record=(), leftover_choice_instructions=()
+                            )
+                        },
             choice_instructions=result_nonrecursive2.leftover_choice_instructions,
         )
         result_recursive = choice_cast_recursive(value, *choices, state=state_recursive, config=config, session=session)
@@ -93,9 +93,8 @@ def choice_cast_recursive(
         else:
             return
     state_recursive = state.replace(
-        left_inject=state.left_inject | {
-            ParseArgs(value, choices): result.replace(choice_record=(), leftover_choice_instructions=())
-        },
+        left_inject=state.left_inject
+                    | {ParseArgs(value, choices): result.replace(choice_record=(), leftover_choice_instructions=())},
         choice_instructions=result.leftover_choice_instructions,
     )
     result_recursive = choice_cast_recursive(value, *choices, state=state_recursive, config=config, session=session)
