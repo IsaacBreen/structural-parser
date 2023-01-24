@@ -125,7 +125,7 @@ def make_choice(
             result = structural_string_cast_generator(value, choice, state=state, config=config, session=session)
             if result is not None:
                 return result.replace(
-                    choice_record=(i_start, *result.choice_record),
+                    choice_record=(*result.choice_record, i_start),
                 )
         state = state.replace(choice_instructions=())
         i_start += 1
@@ -135,7 +135,7 @@ def make_choice(
     for i, choice in enumerate(choices[i_start:], i_start):
         result = structural_string_cast_generator(value, choice, state=state, config=config, session=session)
         if result is not None:
-            return result.replace(choice_record=(i, *result.choice_record))
+            return result.replace(choice_record=(*result.choice_record, i))
 
 
 def retry_choice(
