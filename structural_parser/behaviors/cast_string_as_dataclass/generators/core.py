@@ -40,6 +40,7 @@ def resolve_class(cls: Type[RegisteredNode | Combinator | Terminal]) -> Type[Com
     else:
         return cls
 
+
 @recursion_guard
 def structural_string_cast_generator(
     value: str | String,
@@ -68,6 +69,11 @@ def structural_string_cast_generator(
         else:
             result = cls_or_impl.generate_casts(to, value, state=state, config=config, session=session)
             if result is None:
+                # If we're backtracking along a previously successful choice path and fail, something has gone horribly wrong.
+                if state.choice_instructions != ():  # type: ignore
+                    raise AssertionError(
+                        f"Terminal returned None, but we're backtracking along a choice path. Terminal: {cls_or_impl!r}, value: {value!r}"
+                    )
                 return
             return result
     else:
