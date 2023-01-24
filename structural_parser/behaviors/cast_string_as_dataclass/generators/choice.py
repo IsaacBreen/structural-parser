@@ -54,14 +54,13 @@ def choice_cast(
         state_step=state_step,
         value_step=value_step
     )
+
     if results is None:
         return cast1(value, state=state_nonrecursive)
+
     result_nonrecursive, result_recursive = results
-    # Add the choice outcome stacks, pretending that the recursive choices were made first (i.e. that the recursive
-    # calls were made last - if this confuses you, remember that a choice between children is made *after* calling
-    # the cast functions on those children (i.e. on the way back up the tree)).
+
     return result_recursive.replace(
-        added_or_popped_choice=result_nonrecursive.added_or_popped_choice or result_recursive.added_or_popped_choice,
         choice_record=(*result_recursive.choice_record, *result_nonrecursive.choice_record),
     )
 
@@ -73,35 +72,45 @@ def choice_cast_recursive(
     config: Config,
     session: Session,
 ) -> Optional[Result]:
-    result = make_choice(value, *choices, state=state, config=config, session=session)
-    if result is None:
-        return
-    if len(result.leftover) == len(state.left_inject[ParseArgs(value, choices)].leftover):
-        # The recursive call didn't consume any more of the string than the non-recursive call did. Try to backtrack.
-        if result.choice_record:
-            state_backtrack = state.replace(
-                choice_instructions=(result.choice_record[0] + 1, *result.choice_record[1:])
-            )
-            result_backtrack = choice_cast(value, *choices, state=state_backtrack, config=config, session=session)
-            return result_backtrack
-        else:
-            return
-    state_recursive = state.replace(
-        left_inject=state.left_inject
-                    | {ParseArgs(value, choices): result.replace(choice_record=(), leftover_choice_instructions=())},
-        choice_instructions=result.leftover_choice_instructions,
-    )
-    result_recursive = choice_cast_recursive(value, *choices, state=state_recursive, config=config, session=session)
-    if result_recursive is None:
-        return result
-    else:
-        assert result.leftover_choice_instructions == ()
-        assert result_recursive.leftover_choice_instructions == ()
-        # Add the choice outcome stacks, pretending, as above, that the recursive choices were made first.
-        return result_recursive.replace(
-            added_or_popped_choice=result.added_or_popped_choice or result_recursive.added_or_popped_choice,
-            choice_record=(*result_recursive.choice_record, *result.choice_record),
+    def state_step(state: State, result: Result) -> State:
+        result_to_inject = result.replace(choice_record=(), leftover_choice_instructions=())
+        return state.replace(
+            left_inject=state.left_inject | {ParseArgs(value, choices): result_to_inject},
+            choice_instructions=result.leftover_choice_instructions,
         )
+
+    def value_step(value: str | String, result: Result) -> str | String:
+        return value
+
+    def cast1(value: str | String, *, state: State) -> Optional[Result]:
+        return make_choice(value, *choices, state=state, config=config, session=session)
+
+    def cast2(value: str | String, *, state: State) -> Optional[Result]:
+        result = choice_cast_recursive(value, *choices, state=state, config=config, session=session)
+        if result is None or len(result.leftover) == len(state.left_inject[ParseArgs(value, choices)].leftover):
+            # Either the cast outright failed or it didn't consume any more of the string than the non-recursive call did.
+            return
+        return result
+
+    results = persist_until_both_satisfied(
+        value,
+        cast1,
+        cast2,
+        state=state,
+        state_step=state_step,
+        value_step=value_step
+    )
+
+    if results is None:
+        return cast1(value, state=state)
+
+    result_nonrecursive, result_recursive = results
+
+    return result_recursive.replace(
+        choice_record=(*result_recursive.choice_record, *result_nonrecursive.choice_record),
+    )
+
+
 
 
 def make_choice(
