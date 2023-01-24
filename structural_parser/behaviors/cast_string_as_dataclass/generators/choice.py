@@ -8,7 +8,6 @@ from structural_parser.behaviors.cast_string_as_dataclass.special_types import R
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
-from structural_parser.structures.exceptions import BacktrackError
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import ParseArgs
