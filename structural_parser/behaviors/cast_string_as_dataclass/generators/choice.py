@@ -32,7 +32,7 @@ def choice_cast(
     if ParseArgs(value, choices) in state.left_inject:
         return state.left_inject[ParseArgs(value, choices)]
     state_nonrecursive = state.replace(skip=(*state.skip, ParseArgs(value, choices)))
-    result_nonrecursive = choice_cast_naive(value, *choices, state=state_nonrecursive, config=config, session=session)
+    result_nonrecursive = make_choice(value, *choices, state=state_nonrecursive, config=config, session=session)
     if result_nonrecursive is None:
         return
     result_nonrecursive2 = result_nonrecursive
@@ -55,12 +55,8 @@ def choice_cast(
                     *result_nonrecursive2.choice_record[1:],
                 )
             )
-            result_nonrecursive2_new = choice_cast_naive(
-                value,
-                *choices,
-                state=state_backtrack,
-                config=config,
-                session=session
+            result_nonrecursive2_new = make_choice(
+                value, *choices, state=state_backtrack, config=config, session=session
             )
             assert result_nonrecursive2_new != result_nonrecursive2
             result_nonrecursive2 = result_nonrecursive2_new
@@ -88,7 +84,7 @@ def choice_cast_recursive(
     config: Config,
     session: Session,
 ) -> Optional[Result]:
-    result = choice_cast_naive(value, *choices, state=state, config=config, session=session)
+    result = make_choice(value, *choices, state=state, config=config, session=session)
     if result is None:
         return
     if len(result.leftover) == len(state.left_inject[ParseArgs(value, choices)].leftover):
@@ -120,7 +116,7 @@ def choice_cast_recursive(
         )
 
 
-def choice_cast_naive(
+def make_choice(
     value: str | String,
     *choices: Type[Combinator | Terminal | RegisteredNode],
     state: State = State(),
@@ -129,17 +125,22 @@ def choice_cast_naive(
 ) -> Optional[Result]:
     if len(state.choice_instructions) > 0:
         i_start = state.choice_instructions[-1]
-        state = state.replace(choice_instructions=state.choice_instructions[:-1])
+        if i_start < len(choices):
+            choice = choices[i_start]
+            state = state.replace(choice_instructions=state.choice_instructions[:-1])
+            result = structural_string_cast_generator(value, choice, state=state, config=config, session=session)
+            if result is not None:
+                return result.replace(
+                    choice_record=(i_start, *result.choice_record),
+                )
+        state = state.replace(choice_instructions=())
+        i_start += 1
     else:
         i_start = 0
     for i, choice in enumerate(choices[i_start:], i_start):
         result = structural_string_cast_generator(value, choice, state=state, config=config, session=session)
         if result is not None:
-            if state.choice_instructions == ():
-                assert result.leftover_choice_instructions == ()
-            # Record the choice that was made.
-            return result.replace(choice_record=(*result.choice_record, i), added_or_popped_choice=True)
-        state = state.replace(choice_instructions=())
+            return result.replace(choice_record=(i, *result.choice_record))
 
 
 def retry_choice(
