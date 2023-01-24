@@ -112,3 +112,6 @@ class String(UserString):
 
     def __req__(self, other: object) -> bool:
         return self.__eq__(other)
+
+    def __hash__(self) -> int:
+        return hash(self.data)
