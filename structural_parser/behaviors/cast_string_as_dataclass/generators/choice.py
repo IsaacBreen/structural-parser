@@ -131,6 +131,7 @@ def make_choice(
         i_start += 1
     else:
         i_start = 0
+    assert len(state.choice_instructions) == 0
     for i, choice in enumerate(choices[i_start:], i_start):
         result = structural_string_cast_generator(value, choice, state=state, config=config, session=session)
         if result is not None:

@@ -61,6 +61,8 @@ def structural_string_cast_generator(
         )
         if result is None:
             return
+        if state.choice_instructions == ():
+            assert result.leftover_choice_instructions == ()
         return result.replace(value=cls_or_impl.init(to, result.value))
     elif issubclass(cls_or_impl, Terminal):
         if len(state.left_inject) > 0:
