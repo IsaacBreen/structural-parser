@@ -41,7 +41,7 @@ def resolve_class(cls: Type[RegisteredNode | Combinator | Terminal]) -> Type[Com
         return cls
 
 
-@recursion_guard
+# @recursion_guard
 def structural_string_cast_generator(
     value: str | String,
     to: Type[Combinator | Terminal | RegisteredNode],
@@ -52,17 +52,17 @@ def structural_string_cast_generator(
 ) -> Optional[Result]:
     cls_or_impl: Type[Combinator | Terminal] = resolve_class(to)
     if issubclass(cls_or_impl, Combinator):
-        result = cls_or_impl.generate_casts(
-            to,
-            value,
-            state=state,
-            config=config,
-            session=session,
-        )
+        result = cls_or_impl.generate_casts(to, value, state=state, config=config, session=session)
         if result is None:
             return
         if state.choice_instructions == ():
             assert result.leftover_choice_instructions == ()
+        result_choices_with_leftover = (*result.leftover_choice_instructions, *result.choice_record)
+        if not result_choices_with_leftover == state.choice_instructions == ():
+            if not tuple(reversed(state.choice_instructions)) <= tuple(reversed(result_choices_with_leftover)):
+                raise AssertionError(
+                    f"Choice record appeared to go backwards. Instructions: {state.choice_instructions}, record for this result (with leftover): {result_choices_with_leftover}"
+                )
         return result.replace(value=cls_or_impl.init(to, result.value))
     elif issubclass(cls_or_impl, Terminal):
         if len(state.left_inject) > 0:
@@ -71,7 +71,7 @@ def structural_string_cast_generator(
         else:
             result = cls_or_impl.generate_casts(to, value, state=state, config=config, session=session)
             if result is None:
-                # If we're backtracking along a previously successful choice path and fail, something has gone horribly wrong.
+                # If we fail while backtracking along a previously successful choice path, something has gone horribly wrong.
                 if state.choice_instructions != ():  # type: ignore
                     raise AssertionError(
                         f"Terminal returned None, but we're backtracking along a choice path. Terminal: {cls_or_impl!r}, value: {value!r}"

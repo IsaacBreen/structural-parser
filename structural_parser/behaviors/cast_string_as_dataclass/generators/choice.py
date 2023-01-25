@@ -23,14 +23,17 @@ def choice_cast(
     config: Config = Config(),
     session: Session,
 ) -> Optional[Result]:
+    if ParseArgs(value, choices) in state.left_inject:
+        result = state.left_inject[ParseArgs(value, choices)]
+        assert result.choice_record == ()
+        assert result.leftover_choice_instructions == ()
+        return result.replace(leftover_choice_instructions=state.choice_instructions)
     if state.choice_instructions and state.choice_instructions[-1] >= len(choices):
         return
     if len(choices) == 0:
         return
     if ParseArgs(value, choices) in state.skip:
         return
-    if ParseArgs(value, choices) in state.left_inject:
-        return state.left_inject[ParseArgs(value, choices)]
 
     state_nonrecursive = state.replace(skip=(*state.skip, ParseArgs(value, choices)))
 
