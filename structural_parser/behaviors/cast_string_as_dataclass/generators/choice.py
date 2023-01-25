@@ -59,7 +59,7 @@ def choice_cast(
     )
 
     if results is None:
-        return cast1(value, state=state_nonrecursive)
+        return
 
     result_nonrecursive, result_recursive = results
 
@@ -100,7 +100,9 @@ def choice_cast_recursive(
     )
 
     if results is None:
-        return cast1(value, state=state)
+        # Can't just call cast1 here. make_choice needs to see choices in *exactly* the same order. So, we have to
+        # record the choice index...?
+        return
 
     result_nonrecursive, result_recursive = results
 
