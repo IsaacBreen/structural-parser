@@ -7,7 +7,6 @@ from typing import Protocol
 from structural_parser.structures.result import Result
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
-from structural_parser.utils.debug.recursion_guard import recursion_guard
 
 
 def can_backtrack_from(
