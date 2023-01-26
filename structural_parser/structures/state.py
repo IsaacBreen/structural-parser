@@ -7,8 +7,8 @@ from attrs import field
 from immutabledict import immutabledict
 
 from structural_parser.structures.result import Result
-from structural_parser.utils.nothing import Nothing
 from structural_parser.utils.controlflowmanager import ControlFlowManager
+from structural_parser.utils.nothing import Nothing
 
 
 @define(frozen=True)

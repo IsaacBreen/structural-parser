@@ -67,7 +67,7 @@ class CrossProduct(IteratorState):
             value2, state2 = next(self.state2)
             return StatelessIteratorResult((value1, value2), replace(self, state1=state1, state2=state2))
         else:
-            # Get the next value from the second iterator, but don't advance it.
+            # Get the next value from the second iterator, but don't add it.
             value2, _ = next(self.state2)
             return StatelessIteratorResult((value1, value2), replace(self, state1=state1))
 

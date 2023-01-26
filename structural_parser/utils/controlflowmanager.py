@@ -1,13 +1,9 @@
 from __future__ import annotations
 
-from collections.abc import Iterator
-from collections.abc import Sequence
-from dataclasses import dataclass, field, replace
-from typing import Generic
-from typing import Literal
+from dataclasses import dataclass
+from dataclasses import field
+from dataclasses import replace
 from typing import TypeVar
-
-from structural_parser.utils.nothing import Nothing
 
 T = TypeVar("T")
 V = TypeVar("V")
@@ -16,26 +12,58 @@ V = TypeVar("V")
 @dataclass(frozen=True)
 class ControlFlowManager:
     history: tuple[int, ...] = field(default=())
-    mode: Literal["normal", "backtrack"] = field(default="normal")
+    cursor: int = field(default=-1)
 
-    def get_choice(self) -> tuple[int, ControlFlowManager]:
-        if self.mode == "normal":
-            # Make a choice and add it to the history
-            return 0, replace(self, history=self.history + (0,))
-        elif self.mode == "backtrack":
-            if len(self.history) == 0:
-                raise ValueError("Cannot backtrack when there is no history")
-            elif len(self.history) == 1:
-                # This is the only choice. Increment it and change the mode to normal.
-                return self.history[0] + 1, replace(self, history=(self.history[0] + 1,), mode="normal")
-            else:
-                # There are other choices left to backtrack to before we're done. Just pop the last choice off the history.
-                return self.history[-1], replace(self, history=self.history[:-1])
+    def get(self) -> int:
+        return self.history[self.cursor]
+
+    def add(self):
+        if self.backtracking():
+            raise ValueError("Cannot add when backtracking")
+        return replace(self, history=self.history + (0,))
+
+    def next(self) -> ControlFlowManager:
+        if self.backtracking():
+            return self.advance()
         else:
-            raise ValueError(f"Unknown mode {self.mode}")
+            return self.add().advance()
 
-    def replace(self, history: tuple[int, ...] = Nothing, mode: Literal["normal", "backtrack"] = Nothing) -> ControlFlowManager:
-        return ControlFlowManager(
-            history=history if history is not Nothing else self.history,
-            mode=mode if mode is not Nothing else self.mode,
-        )
+    def advance(self) -> ControlFlowManager:
+        if self.cursor == len(self.history) - 1:
+            raise ValueError("Cannot advance when cursor is at the end of the history")
+        return replace(self, cursor=self.cursor + 1)
+
+    def backtrack(self) -> ControlFlowManager:
+        if self.cursor == 0:
+            raise ValueError("Cannot backtrack when cursor is at the beginning of the history")
+        return replace(self, cursor=self.cursor - 1)
+
+    def fully_backtrack(self) -> ControlFlowManager:
+        if len(self.history) == 0:
+            return replace(self, history=(), cursor=-1)
+        return replace(self, cursor=0)
+
+    def track_to(self, index: int) -> ControlFlowManager:
+        if not 0 <= index < len(self.history):
+            raise ValueError("Cannot track to an index that is not in the history")
+        return replace(self, cursor=index)
+
+    def forget_subsequent(self) -> ControlFlowManager:
+        return replace(self, history=self.history[: self.cursor + 1])
+
+    def increment_current(self) -> ControlFlowManager:
+        if not self.can_increment():
+            raise ValueError("Cannot increment_current when cursor is at the end of the history")
+        return replace(self, history=self.history[: self.cursor] + (self.history[self.cursor] + 1,))
+
+    def increment_last(self) -> ControlFlowManager:
+        return replace(self, history=self.history[: -1] + (self.history[-1] + 1,))
+
+    def backtracking(self) -> bool:
+        return not self.cursor == len(self.history) - 1
+
+    def can_increment(self) -> bool:
+        return len(self.history) > 0 and self.cursor == len(self.history) - 1
+
+    def can_backtrack(self) -> bool:
+        return self.cursor > 0
