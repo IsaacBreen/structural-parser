@@ -27,22 +27,19 @@ def repeat_cast(
     result_first = structural_string_cast_generator(value, to_repeat, state=state, config=config, session=session)
 
     if result_first is None:
-        return
+        return Result(value=(), leftover=value, flow=state.flow)
     if result_first.leftover == value:
         # The leftover string is the same as the input string, so there's no point in repeating.
         return Result(value=(), leftover=value, flow=result_first.flow)
 
-    state = state.replace(flow=result_first.flow.next())
+    state = state.replace(flow=result_first.flow)
 
-    if state.flow.get() == 0:
-        # The input has advanced, so we can get rid of the left-recursion stuff.
-        state = state.replace(skip=(), left_inject=immutabledict())
+    # The input has advanced, so we can get rid of the left-recursion stuff.
+    state = state.replace(skip=(), left_inject=immutabledict())
 
-        result_rest = repeat_cast(result_first.leftover, to_repeat, state=state, config=config, session=session)
+    result_rest = repeat_cast(result_first.leftover, to_repeat, state=state, config=config, session=session)
 
-        if result_rest is not None:
-            return result_rest.replace(value=(result_first.value, *result_rest.value))
+    if result_rest is not None:
+        return result_rest.replace(value=(result_first.value, *result_rest.value))
 
-        state = state.replace(flow=state.flow.forget_subsequent().increment_current())
-    assert state.flow.get() == 1
     return result_first.replace(value=(result_first.value,))
