@@ -26,7 +26,7 @@ def sequential_cast(
 ) -> Optional[Result]:
     if len(tos) == 0:
         # Return an empty tuple if no types are provided
-        return Result(value=(), leftover=value, leftover_choice_instructions=state.choice_instructions, flow=state.flow)
+        return Result(value=(), leftover=value, flow=state.flow)
     elif len(tos) == 1:
         result = structural_string_cast_generator(value, tos[0], state=state, config=config, session=session)
         if result is None:
@@ -35,7 +35,7 @@ def sequential_cast(
     else:
 
         def state_step(state: State, result: Result) -> State:
-            state_rest = state.replace(choice_instructions=result.leftover_choice_instructions)
+            state_rest = state.replace(flow=result.flow)
             if result.leftover != value:
                 # The input has advanced, so we relax the left-recursion avoidance stuff.
                 state_rest = state_rest.replace(skip=(), left_inject=immutabledict())
@@ -59,7 +59,4 @@ def sequential_cast(
 
         result1, result_rest = results
         assert 1 + len(result_rest.value) == len(tos)
-        return result_rest.replace(
-            value=(result1.value, *result_rest.value),
-            choice_record=(*result_rest.choice_record, *result1.choice_record),
-        )
+        return result_rest.replace(value=(result1.value, *result_rest.value))

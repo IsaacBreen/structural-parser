@@ -21,4 +21,4 @@ class NoneTypeCombinator(Terminal, Impl):
 
     @staticmethod
     def generate_casts(cls, value: str | String, *, state: State, config: Config, session: Session) -> Optional[Result]:
-        return Result(value=None, leftover=value, leftover_choice_instructions=state.choice_instructions, flow=state.flow)
+        return Result(value=None, leftover=value, flow=state.flow)

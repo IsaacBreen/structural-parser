@@ -39,7 +39,6 @@ class LiteralLiteral(Terminal, Impl):
             return Result(
                 value=str(value[: len(literal)]),
                 leftover=value[len(literal):],
-                leftover_choice_instructions=state.choice_instructions,
                 flow=state.flow,
             )
         else:

@@ -37,7 +37,6 @@ class RegexLiteral(Terminal, Impl):
                 return Result(
                     value=str(value[start:end]),
                     leftover=value[end:],
-                    leftover_choice_instructions=state.choice_instructions,
                     flow=state.flow,
                 )
         else:
@@ -49,7 +48,6 @@ class RegexLiteral(Terminal, Impl):
                 return Result(
                     value=str(value[start:end]),
                     leftover=value[end:],
-                    leftover_choice_instructions=state.choice_instructions,
                     flow=state.flow,
                 )
         # Register a mismatch
