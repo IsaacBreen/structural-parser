@@ -31,6 +31,8 @@ def persist_until_both_satisfied(
             return
         if i > 0:
             state = state.replace(flow=state.flow.forget_subsequent())
+        else:
+            state = state.replace(flow=state.flow)
         result2 = cast2(value_step(value, result1), state=state_step(state, result1))
         if result2 is not None:
             return result1, result2
