@@ -20,12 +20,5 @@ class NoneTypeCombinator(Terminal, Impl):
         return cls is NoneType
 
     @staticmethod
-    def generate_casts(
-        cls,
-        value: str | String,
-        *,
-        state: State = State(),
-        config: Config = Config(),
-        session: Session,
-    ) -> Optional[Result]:
+    def generate_casts(cls, value: str | String, *, state: State, config: Config, session: Session) -> Optional[Result]:
         return Result(value=None, leftover=value, leftover_choice_instructions=state.choice_instructions)

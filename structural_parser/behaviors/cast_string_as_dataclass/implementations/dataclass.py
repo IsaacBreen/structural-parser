@@ -61,12 +61,5 @@ class DataclassSequence(Combinator, Impl):
         return value
 
     @staticmethod
-    def generate_casts(
-        cls,
-        value: str | String,
-        *,
-        state: State = State(),
-        config: Config = Config(),
-        session: Session,
-    ) -> Optional[Result]:
+    def generate_casts(cls, value: str | String, *, state: State, config: Config, session: Session) -> Optional[Result]:
         return sequential_cast(value, *DataclassSequence.get_args(cls), state=state, config=config, session=session)

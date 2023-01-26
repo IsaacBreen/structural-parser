@@ -21,14 +21,7 @@ class RegexLiteral(Terminal, Impl):
         return isinstance(cls, re.Pattern)
 
     @staticmethod
-    def generate_casts(
-        cls,
-        value: str | String,
-        *,
-        state: State = State(),
-        config: Config = Config(),
-        session: Session,
-    ) -> Optional[Result]:
+    def generate_casts(cls, value: str | String, *, state: State, config: Config, session: Session) -> Optional[Result]:
         # Return the result if the cls matches the regex
         if isinstance(value, String):
             if value.stop is not None:

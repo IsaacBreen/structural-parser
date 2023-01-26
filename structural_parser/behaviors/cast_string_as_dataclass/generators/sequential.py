@@ -20,8 +20,8 @@ from structural_parser.structures.string import String
 def sequential_cast(
     value: str | String,
     *tos: Type[Combinator | Terminal | RegisteredNode],
-    state: State = State(),
-    config: Config = Config(),
+    state: State,
+    config: Config,
     session: Session,
 ) -> Optional[Result]:
     if len(tos) == 0:

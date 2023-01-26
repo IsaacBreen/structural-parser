@@ -16,7 +16,7 @@ class ParseArgs:
     tos: Any
 
 
-@define(frozen=True)
+@define(frozen=True, kw_only=True)
 class State:
     skip: tuple[ParseArgs, ...] = field(default=())
     left_inject: immutabledict[ParseArgs, Result] = field(factory=immutabledict, converter=immutabledict)

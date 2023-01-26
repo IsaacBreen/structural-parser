@@ -41,12 +41,5 @@ class UnionChoice(Combinator, Impl):
         return args
 
     @staticmethod
-    def generate_casts(
-        cls,
-        value: str | String,
-        *,
-        state: State = State(),
-        config: Config = Config(),
-        session: Session,
-    ) -> Optional[Result]:
+    def generate_casts(cls, value: str | String, *, state: State, config: Config, session: Session) -> Optional[Result]:
         return choice_cast(value, *UnionChoice.get_args(cls), state=state, config=config, session=session)

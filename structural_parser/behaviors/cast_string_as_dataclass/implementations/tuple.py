@@ -42,14 +42,7 @@ class TupleSequence(Combinator, Impl):
         return tuple(args)
 
     @staticmethod
-    def generate_casts(
-        cls,
-        value: str | String,
-        *,
-        state: State = State(),
-        config: Config = Config(),
-        session: Session,
-    ) -> Optional[Result]:
+    def generate_casts(cls, value: str | String, *, state: State, config: Config, session: Session) -> Optional[Result]:
         return sequential_cast(value, *TupleSequence.get_args(cls), state=state, config=config, session=session)
 
 
@@ -74,12 +67,5 @@ class TupleRepeat(Combinator, Impl):
         return tuple(args)
 
     @staticmethod
-    def generate_casts(
-        cls,
-        value: str | String,
-        *,
-        state: State = State(),
-        config: Config = Config(),
-        session: Session,
-    ) -> Optional[Result]:
+    def generate_casts(cls, value: str | String, *, state: State, config: Config, session: Session) -> Optional[Result]:
         return repeat_cast(value, *TupleRepeat.get_args(cls), state=state, config=config, session=session)

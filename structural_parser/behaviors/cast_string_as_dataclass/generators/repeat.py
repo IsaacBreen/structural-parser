@@ -21,8 +21,8 @@ def repeat_cast(
     value: str | String,
     to_repeat: Type[Combinator | Terminal | RegisteredNode],
     *,
-    state: State = State(),
-    config: Config = Config(),
+    state: State,
+    config: Config,
     session: Session,
 ) -> Optional[Result]:
     result_first = structural_string_cast_generator(value, to_repeat, state=state, config=config, session=session)

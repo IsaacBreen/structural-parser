@@ -21,8 +21,8 @@ from structural_parser.structures.string import String
 def choice_cast(
     value: str | String,
     *choices: Type[Combinator | Terminal | RegisteredNode],
-    state: State = State(),
-    config: Config = Config(),
+    state: State,
+    config: Config,
     session: Session,
 ) -> Optional[Result]:
     if ParseArgs(value, choices) in state.left_inject:
@@ -170,8 +170,8 @@ def choice_cast_recursive(
 def make_choice(
     value: str | String,
     *choices: Type[Combinator | Terminal | RegisteredNode],
-    state: State = State(),
-    config: Config = Config(),
+    state: State,
+    config: Config,
     session: Session,
 ) -> Optional[Result]:
     if len(state.choice_instructions) > 0:

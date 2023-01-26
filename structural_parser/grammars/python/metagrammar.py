@@ -405,7 +405,11 @@ class INDENT(Terminal):
         return value is __class__
 
     def generate_casts(
-        value: str | String, to: T, *, state: State = State(), config: Config = Config()
+        self: str | String,
+        value: T,
+        *,
+        state: State,
+        config: Config
     ) -> Generator[Result[U], None, None]:
         if not isinstance(value, String):
             value = String(value)
@@ -433,9 +437,7 @@ class DEDENT(Terminal):
     def __target_check__(value: Any, /) -> bool:
         return value is __class__
 
-    def generate_casts(
-        value: str, *tos: T, state: State = State(), config: Config = Config()
-    ) -> Generator[Result[U], None, None]:
+    def generate_casts(cls: str, value: T, *: State, state: Config) -> Generator[Result[U], None, None]:
         if not isinstance(value, String):
             value = String(value)
         assert isinstance(value, String)
@@ -460,9 +462,7 @@ class DENT(Terminal):
     def __target_check__(value: Any, /) -> bool:
         return value is __class__
 
-    def generate_casts(
-        value: str, *tos: T, state: State = State(), config: Config = Config()
-    ) -> Generator[Result[U], None, None]:
+    def generate_casts(cls: str, value: T, *, state: State, config: Config) -> Generator[Result[U], None, None]:
         if not isinstance(value, String):
             value = String(value)
         assert isinstance(value, String)

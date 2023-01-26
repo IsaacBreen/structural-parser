@@ -45,14 +45,7 @@ class Combinator(Protocol):
 
     @staticmethod
     @abstractmethod
-    def generate_casts(
-        self,
-        value: str | String,
-        *,
-        state: State = State(),
-        config: Config = Config(),
-        session: Session,
-    ) -> Optional[Result]:
+    def generate_casts(cls, value: str | String, *, state: State, config: Config, session: Session) -> Optional[Result]:
         """
         Cast a value to the combinator type.
         """
@@ -66,14 +59,7 @@ class Terminal(Protocol):
 
     @staticmethod
     @abstractmethod
-    def generate_casts(
-        self,
-        value: str | String,
-        *,
-        state: State = State(),
-        config: Config = Config(),
-        session: Session,
-    ) -> Optional[Result]:
+    def generate_casts(cls, value: str | String, *, state: State, config: Config, session: Session) -> Optional[Result]:
         """
         Cast a value to the terminal type.
         """

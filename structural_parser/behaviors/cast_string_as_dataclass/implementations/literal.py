@@ -30,14 +30,7 @@ class LiteralLiteral(Terminal, Impl):
         return is_literal_type(cls) and len(typing.get_args(cls)) == 1
 
     @staticmethod
-    def generate_casts(
-        cls,
-        value: str | String,
-        *,
-        state: State = State(),
-        config: Config = Config(),
-        session: Session,
-    ) -> Optional[Result]:
+    def generate_casts(cls, value: str | String, *, state: State, config: Config, session: Session) -> Optional[Result]:
         # Get the literal type's value
         literal = typing.get_args(cls)[0]
         # Return the result if the value starts with the literal
@@ -76,12 +69,5 @@ class LiteralChoice(Combinator, Impl):
         return args[0]
 
     @staticmethod
-    def generate_casts(
-        cls,
-        value: str | String,
-        *,
-        state: State = State(),
-        config: Config = Config(),
-        session: Session,
-    ) -> Optional[Result]:
+    def generate_casts(cls, value: str | String, *, state: State, config: Config, session: Session) -> Optional[Result]:
         return choice_cast(value, *LiteralChoice.get_args(cls), state=state, config=config, session=session)

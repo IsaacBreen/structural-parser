@@ -41,12 +41,5 @@ class ListRepeat(Combinator, Impl):
         return list(args)
 
     @staticmethod
-    def generate_casts(
-        cls,
-        value: str | String,
-        *,
-        state: State = State(),
-        config: Config = Config(),
-        session: Session,
-    ) -> Optional[Result]:
+    def generate_casts(cls, value: str | String, *, state: State, config: Config, session: Session) -> Optional[Result]:
         return repeat_cast(value, *ListRepeat.get_args(cls), state=state, config=config, session=session)
