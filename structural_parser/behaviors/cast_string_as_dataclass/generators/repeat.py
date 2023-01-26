@@ -5,6 +5,7 @@ from typing import Type
 
 from immutabledict import immutabledict
 
+from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import persist_until_both_satisfied
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
 from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
@@ -24,25 +25,32 @@ def repeat_cast(
     config: Config,
     session: Session,
 ) -> Optional[Result]:
-    result_first = structural_string_cast_generator(value, to_repeat, state=state, config=config, session=session)
+    def state_step(state: State, result: Result) -> State:
+        return state
 
-    if result_first is None:
-        return
-    if result_first.leftover == value:
-        # The leftover string is the same as the input string, so there's no point in repeating.
-        return Result(value=(), leftover=value, flow=result_first.flow)
+    def value_step(value: str | String, result: Result) -> str | String:
+        return result.leftover
 
-    state = state.replace(flow=result_first.flow.next())
+    def cast1(value: str | String, *, state: State) -> Optional[Result]:
+        return structural_string_cast_generator(value, to_repeat, state=state, config=config, session=session)
+
+    def cast2(value: str | String, *, state: State) -> Optional[Result]:
+        result = repeat_cast(value, to_repeat, state=state, config=config, session=session)
+        if result is None or len(result.leftover) == len(value):
+            return
+        return result
+
+
+    state = state.replace(flow=state.flow.next())
 
     if state.flow.get() == 0:
-        # The input has advanced, so we can get rid of the left-recursion stuff.
-        state = state.replace(skip=(), left_inject=immutabledict())
-
-        result_rest = repeat_cast(result_first.leftover, to_repeat, state=state, config=config, session=session)
-
-        if result_rest is not None:
-            return result_rest.replace(value=(result_first.value, *result_rest.value))
-
+        results = persist_until_both_satisfied(
+            value, cast1, cast2, state=state, state_step=state_step, value_step=value_step
+        )
+        if results is not None:
+            result_nonrecursive, result_recursive = results
+            return result_recursive
         state = state.replace(flow=state.flow.forget_subsequent().increment_current())
+
     assert state.flow.get() == 1
-    return result_first.replace(value=(result_first.value,))
+    return cast1(value, state=state)
