@@ -14,7 +14,6 @@ from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
-from structural_parser.utils.debug.profile.hit import hits
 
 
 def repeat_cast(
@@ -27,31 +26,23 @@ def repeat_cast(
 ) -> Optional[Result]:
     result_first = structural_string_cast_generator(value, to_repeat, state=state, config=config, session=session)
 
-    # If the leftover string is the same as the input string, there's no point in repeating.
-    if result_first is None or result_first.leftover == value:
-        return Result(value=(), leftover=value, flow=state.flow)
+    if result_first is None:
+        return
+    if result_first.leftover == value:
+        # The leftover string is the same as the input string, so there's no point in repeating.
+        return Result(value=(), leftover=value, flow=result_first.flow)
 
-    state = state.replace(flow=result_first.flow)
+    state = state.replace(flow=result_first.flow.next())
 
-    if result_first.leftover != value:
+    if state.flow.get() == 0:
         # The input has advanced, so we can get rid of the left-recursion stuff.
-        state_next = state.replace(skip=(), left_inject=immutabledict())
-    else:
-        state_next = state
+        state = state.replace(skip=(), left_inject=immutabledict())
 
+        result_rest = repeat_cast(result_first.leftover, to_repeat, state=state, config=config, session=session)
 
-    hits["repeat_cast calls repeat_cast"] += 1
-    result_rest = repeat_cast(
-        result_first.leftover,
-        to_repeat,
-        state=state_next,
-        config=config,
-        session=session,
-    )
-    if result_rest is None:
-        return result_first
-    else:
-        return result_rest.replace(
-            value=(result_first.value, *result_rest.value),
-            added_or_popped_choice=result_first.added_or_popped_choice or result_rest.added_or_popped_choice,
-        )
+        if result_rest is not None:
+            return result_rest.replace(value=(result_first.value, *result_rest.value))
+
+        state = state.replace(flow=state.flow.forget_subsequent().increment_current())
+    assert state.flow.get() == 1
+    return result_first.replace(value=(result_first.value,))

@@ -29,8 +29,6 @@ def choice_cast(
         return state.left_inject[ParseArgs(value, choices)].replace(flow=state.flow)
     if len(choices) == 0:
         return
-    if not state.flow.next().get() < len(choices):
-        return
     if ParseArgs(value, choices) in state.skip:
         return
 
@@ -48,9 +46,8 @@ def choice_cast(
     def cast2(value: str | String, *, state: State) -> Optional[Result]:
         return choice_cast_recursive(value, *choices, state=state, config=config, session=session)
 
-    state = state.replace(skip=(*state.skip, ParseArgs(value, choices)))
+    state = state.replace(skip=(*state.skip, ParseArgs(value, choices)), flow=state.flow.next())
 
-    state = state.replace(flow=state.flow.next())
     if state.flow.get() == 0:
         results = persist_until_both_satisfied(
             value, cast1, cast2, state=state, state_step=state_step, value_step=value_step
@@ -59,6 +56,7 @@ def choice_cast(
             result_nonrecursive, result_recursive = results
             return result_recursive
         state = state.replace(flow=state.flow.forget_subsequent().increment_current())
+
     assert state.flow.get() == 1
     return cast1(value, state=state)
 
@@ -86,9 +84,8 @@ def choice_cast_recursive(
             return
         return result
 
-    state = state.replace(skip=(*state.skip, ParseArgs(value, choices)))
-
     state = state.replace(flow=state.flow.next())
+
     if state.flow.get() == 0:
         results = persist_until_both_satisfied(
             value, cast1, cast2, state=state, state_step=state_step, value_step=value_step
@@ -97,6 +94,7 @@ def choice_cast_recursive(
             result_nonrecursive, result_recursive = results
             return result_recursive
         state = state.replace(flow=state.flow.forget_subsequent().increment_current())
+
     assert state.flow.get() == 1
     return cast1(value, state=state)
 
