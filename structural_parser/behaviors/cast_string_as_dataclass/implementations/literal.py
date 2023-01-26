@@ -40,6 +40,7 @@ class LiteralLiteral(Terminal, Impl):
                 value=str(value[: len(literal)]),
                 leftover=value[len(literal):],
                 leftover_choice_instructions=state.choice_instructions,
+                flow=state.flow,
             )
         else:
             # Register a mismatch

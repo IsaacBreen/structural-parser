@@ -3,18 +3,21 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Generic
 
+from structural_parser.structures.dataclasses import field
 from structural_parser.structures.string import String
+from structural_parser.utils.controlflowmanager import ControlFlowManager
 from structural_parser.utils.nothing import Nothing
 from structural_parser.utils.typing import T
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Result(Generic[T]):
     value: T
     leftover: str | String
     leftover_choice_instructions: tuple[int, ...] = ()
     choice_record: tuple[int, ...] = ()
     added_or_popped_choice: bool = False
+    flow: ControlFlowManager = field()
 
     def replace(
         self,
@@ -23,6 +26,7 @@ class Result(Generic[T]):
         leftover_choice_instructions: tuple[int, ...] = Nothing,
         choice_record: tuple[int, ...] = Nothing,
         added_or_popped_choice: bool = Nothing,
+        flow: ControlFlowManager = Nothing,
     ) -> Result[T]:
         return Result(
             value=value if value is not Nothing else self.value,
@@ -34,4 +38,5 @@ class Result(Generic[T]):
             added_or_popped_choice=self.added_or_popped_choice
             if added_or_popped_choice is Nothing
             else added_or_popped_choice,
+            flow=flow if flow is not Nothing else self.flow,
         )

@@ -26,7 +26,7 @@ def sequential_cast(
 ) -> Optional[Result]:
     if len(tos) == 0:
         # Return an empty tuple if no types are provided
-        return Result(value=(), leftover=value, leftover_choice_instructions=state.choice_instructions)
+        return Result(value=(), leftover=value, leftover_choice_instructions=state.choice_instructions, flow=state.flow)
     elif len(tos) == 1:
         result = structural_string_cast_generator(value, tos[0], state=state, config=config, session=session)
         if result is None:

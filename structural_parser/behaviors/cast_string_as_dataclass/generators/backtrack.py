@@ -22,7 +22,10 @@ def make_backtrack_state(
     if not can_backtrack_from(result):
         raise ValueError("No choice instructions to backtrack with")
 
-    state_backtrack = state.replace(choice_instructions=(result.choice_record[0] + 1, *result.choice_record[1:]))
+    state_backtrack = state.replace(
+        choice_instructions=(result.choice_record[0] + 1, *result.choice_record[1:]),
+        flow=state.flow.replace(mode="normal"),
+    )
     return state_backtrack
 
 

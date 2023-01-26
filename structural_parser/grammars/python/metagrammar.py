@@ -429,7 +429,7 @@ class INDENT(Terminal):
                 indent_stack=(*leftover.indent_stack, num_spaces)
             )
             # Yield the new value
-            yield Result(value=indent, leftover=leftover)
+            yield Result(value=indent, leftover=leftover, flow=state.flow)
 
 
 @terminals.register
@@ -477,7 +477,7 @@ class DENT(Terminal):
         # The number of spaces in the current line must be equal to the last indent.
         if len(value.indent_stack) >= 1 and num_spaces == value.indent_stack[-1]:
             # Yield the new value
-            yield Result(value=indent, leftover=leftover)
+            yield Result(value=indent, leftover=leftover, flow=state.flow)
 
 
 @dataclass(frozen=True)

@@ -38,6 +38,7 @@ class RegexLiteral(Terminal, Impl):
                     value=str(value[start:end]),
                     leftover=value[end:],
                     leftover_choice_instructions=state.choice_instructions,
+                    flow=state.flow,
                 )
         else:
             assert isinstance(value, str)
@@ -49,6 +50,7 @@ class RegexLiteral(Terminal, Impl):
                     value=str(value[start:end]),
                     leftover=value[end:],
                     leftover_choice_instructions=state.choice_instructions,
+                    flow=state.flow,
                 )
         # Register a mismatch
         session.register_mismatch(leftover=value, expected=cls)
