@@ -29,14 +29,14 @@ def choice_cast(
         return state.left_inject[ParseArgs(value, choices)].replace(flow=state.flow)
     if len(choices) == 0:
         return
+    if not state.flow.next().get() < len(choices):
+        return
     if ParseArgs(value, choices) in state.skip:
         return
 
     def state_step(state: State, result: Result) -> State:
         return state.replace(
-            left_inject=immutabledict({ParseArgs(value, choices): result}),
-            skip=state.skip[:-1],
-            flow=result.flow,
+            left_inject=immutabledict({ParseArgs(value, choices): result}), skip=state.skip[:-1], flow=result.flow
         )
 
     def value_step(value: str | String, result: Result) -> str | String:
@@ -48,19 +48,19 @@ def choice_cast(
     def cast2(value: str | String, *, state: State) -> Optional[Result]:
         return choice_cast_recursive(value, *choices, state=state, config=config, session=session)
 
-    state_nonrecursive = state.replace(skip=(*state.skip, ParseArgs(value, choices)))
+    state = state.replace(skip=(*state.skip, ParseArgs(value, choices)))
 
     state = state.replace(flow=state.flow.next())
     if state.flow.get() == 0:
         results = persist_until_both_satisfied(
-            value, cast1, cast2, state=state_nonrecursive, state_step=state_step, value_step=value_step
+            value, cast1, cast2, state=state, state_step=state_step, value_step=value_step
         )
         if results is not None:
             result_nonrecursive, result_recursive = results
             return result_recursive
         state = state.replace(flow=state.flow.forget_subsequent().increment_current())
     assert state.flow.get() == 1
-    return cast1(value, state=state_nonrecursive)
+    return cast1(value, state=state)
 
 
 def choice_cast_recursive(
@@ -71,10 +71,7 @@ def choice_cast_recursive(
     session: Session,
 ) -> Optional[Result]:
     def state_step(state: State, result: Result) -> State:
-        return state.replace(
-            left_inject=immutabledict({ParseArgs(value, choices): result}),
-            flow=result.flow,
-        )
+        return state.replace(left_inject=immutabledict({ParseArgs(value, choices): result}), flow=result.flow)
 
     def value_step(value: str | String, result: Result) -> str | String:
         return value
@@ -89,20 +86,19 @@ def choice_cast_recursive(
             return
         return result
 
-    state_nonrecursive = state.replace(skip=(*state.skip, ParseArgs(value, choices)))
+    state = state.replace(skip=(*state.skip, ParseArgs(value, choices)))
 
-    if not state.flow.backtracking():
-        state = state.replace(flow=state.flow.next())
+    state = state.replace(flow=state.flow.next())
     if state.flow.get() == 0:
         results = persist_until_both_satisfied(
-            value, cast1, cast2, state=state_nonrecursive, state_step=state_step, value_step=value_step
+            value, cast1, cast2, state=state, state_step=state_step, value_step=value_step
         )
         if results is not None:
             result_nonrecursive, result_recursive = results
             return result_recursive
         state = state.replace(flow=state.flow.forget_subsequent().increment_current())
     assert state.flow.get() == 1
-    return cast1(value, state=state_nonrecursive)
+    return cast1(value, state=state)
 
 
 def make_choice(

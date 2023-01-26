@@ -44,7 +44,7 @@ class ControlFlowManager:
         return replace(self, cursor=0)
 
     def track_to(self, index: int) -> ControlFlowManager:
-        if not 0 <= index < len(self.history):
+        if not -1 <= index < len(self.history):
             raise ValueError("Cannot track to an index that is not in the history")
         return replace(self, cursor=index)
 
@@ -52,9 +52,9 @@ class ControlFlowManager:
         return replace(self, history=self.history[: self.cursor + 1])
 
     def increment_current(self) -> ControlFlowManager:
-        if not self.can_increment():
+        if not self.cursor == len(self.history) - 1:
             raise ValueError("Cannot increment_current when cursor is at the end of the history")
-        return replace(self, history=self.history[: self.cursor] + (self.history[self.cursor] + 1,))
+        return replace(self, history=self.history[: -1] + (self.history[-1] + 1,))
 
     def increment_last(self) -> ControlFlowManager:
         return replace(self, history=self.history[: -1] + (self.history[-1] + 1,))
@@ -62,8 +62,5 @@ class ControlFlowManager:
     def backtracking(self) -> bool:
         return not self.cursor == len(self.history) - 1
 
-    def can_increment(self) -> bool:
-        return len(self.history) > 0 and self.cursor == len(self.history) - 1
-
-    def can_backtrack(self) -> bool:
-        return self.cursor > 0
+    def cursor_at_end(self) -> bool:
+        return self.cursor == len(self.history) - 1

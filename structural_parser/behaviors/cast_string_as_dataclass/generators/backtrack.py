@@ -24,7 +24,6 @@ def persist_until_both_satisfied(
     value_step: Callable[[str | String, Result], str | String],
 ) -> Optional[tuple[Result, Result]]:
     result2 = None
-    initial_flow = state.flow
     while result2 is None:
         result1 = cast1(value, state=state)
         if result1 is None:
@@ -32,7 +31,7 @@ def persist_until_both_satisfied(
         result2 = cast2(value_step(value, result1), state=state_step(state, result1))
         if result2 is not None:
             return result1, result2
-        if state.flow == initial_flow:
+        if result1.flow == state.flow:
             # We didn't advance the flow, so we're stuck in a loop.
             return
-        state = state.replace(flow=result1.flow.increment_last())
+        state = state.replace(flow=result1.flow.forget_subsequent().increment_current().track_to(state.flow.cursor))
