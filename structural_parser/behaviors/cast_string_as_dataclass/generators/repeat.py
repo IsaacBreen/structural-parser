@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from types import NoneType
 from typing import Optional
 from typing import Type
 
@@ -26,7 +25,6 @@ def repeat_cast(
     session: Session,
     min_reps: int = 0,
 ) -> Optional[Result]:
-
     state = state.replace(flow=state.flow.next())
 
     if state.flow.get() == 0:
@@ -57,6 +55,3 @@ def repeat_cast(
     if state.flow.get() == 2:
         if min_reps == 0:
             return Result(value=(), leftover=value, flow=state.flow)
-
-        # Either the result mismatch, or it matched but the leftover string is the same as the input string,
-        # so there's no point in repeating.

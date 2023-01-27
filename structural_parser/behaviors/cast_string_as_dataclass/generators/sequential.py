@@ -17,6 +17,44 @@ from structural_parser.structures.state import State
 from structural_parser.structures.string import String
 
 
+def state_step(
+    value: str | String,
+    *tos: Type[Combinator | Terminal | RegisteredNode],
+    state: State,
+    config: Config,
+    session: Session,
+    result: Result,
+) -> State:
+    state = state.replace(flow=result.flow)
+    if result.leftover != value:
+        # The input has advanced, so we relax the left-recursion avoidance stuff.
+        state = state.replace(skip=(), left_inject=immutabledict())
+    return state
+
+
+def value_step(
+    value: str | String,
+    *tos: Type[Combinator | Terminal | RegisteredNode],
+    state: State,
+    config: Config,
+    session: Session,
+    result: Result,
+) -> str | String:
+    return result.leftover
+
+
+def cast1(
+    value, *tos: Type[Combinator | Terminal | RegisteredNode], state: State, config: Config, session: Session
+) -> Optional[Result]:
+    return structural_string_cast_generator(value, tos[0], state=state, config=config, session=session)
+
+
+def cast2(
+    value, *tos: Type[Combinator | Terminal | RegisteredNode], state: State, config: Config, session: Session
+) -> Optional[Result]:
+    return sequential_cast(value, *tos[1:], state=state, config=config, session=session)
+
+
 def sequential_cast(
     value: str | String,
     *tos: Type[Combinator | Terminal | RegisteredNode],
@@ -34,24 +72,16 @@ def sequential_cast(
         return result.replace(value=(result.value,))
     else:
 
-        def state_step(state: State, result: Result) -> State:
-            state_rest = state.replace(flow=result.flow)
-            if result.leftover != value:
-                # The input has advanced, so we relax the left-recursion avoidance stuff.
-                state_rest = state_rest.replace(skip=(), left_inject=immutabledict())
-            return state_rest
-
-        def value_step(value: str | String, result: Result) -> str | String:
-            return result.leftover
-
-        def cast1(value, *, state: State) -> Optional[Result]:
-            return structural_string_cast_generator(value, tos[0], state=state, config=config, session=session)
-
-        def cast2(value, *, state: State) -> Optional[Result]:
-            return sequential_cast(value, *tos[1:], state=state, config=config, session=session)
-
         results = persist_until_both_satisfied(
-            value, cast1, cast2, state=state, state_step=state_step, value_step=value_step
+            value,
+            *tos,
+            cast1=cast1,
+            cast2=cast2,
+            state=state,
+            config=config,
+            session=session,
+            state_step=state_step,
+            value_step=value_step,
         )
 
         if results is None:

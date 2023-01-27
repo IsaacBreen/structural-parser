@@ -18,6 +18,41 @@ from structural_parser.structures.state import State
 from structural_parser.structures.string import String
 
 
+def state_step_nonrecursive(
+    value: str | String,
+    *choices: Type[Combinator | Terminal | RegisteredNode],
+    state: State,
+    config: Config,
+    session: Session,
+    result: Result,
+) -> State:
+    return state.replace(
+        left_inject=immutabledict({ParseArgs(value, choices): result}), skip=state.skip[:-1], flow=result.flow
+    )
+
+
+def state_step_recursive(
+    value: str | String,
+    *choices: Type[Combinator | Terminal | RegisteredNode],
+    state: State,
+    config: Config,
+    session: Session,
+    result: Result,
+) -> State:
+    return state.replace(left_inject=immutabledict({ParseArgs(value, choices): result}), flow=result.flow)
+
+
+def value_step(
+    value: str | String,
+    *choices: Type[Combinator | Terminal | RegisteredNode],
+    state: State,
+    config: Config,
+    session: Session,
+    result: Result,
+) -> str | String:
+    return value
+
+
 def choice_cast(
     value: str | String,
     *choices: Type[Combinator | Terminal | RegisteredNode],
@@ -34,25 +69,19 @@ def choice_cast(
     if ParseArgs(value, choices) in state.skip:
         return
 
-    def state_step(state: State, result: Result) -> State:
-        return state.replace(
-            left_inject=immutabledict({ParseArgs(value, choices): result}), skip=state.skip[:-1], flow=result.flow
-        )
-
-    def value_step(value: str | String, result: Result) -> str | String:
-        return value
-
-    def cast1(value: str | String, *, state: State) -> Optional[Result]:
-        return make_choice(value, *choices, state=state, config=config, session=session)
-
-    def cast2(value: str | String, *, state: State) -> Optional[Result]:
-        return choice_cast_recursive(value, *choices, state=state, config=config, session=session)
-
     state = state.replace(skip=(*state.skip, ParseArgs(value, choices)), flow=state.flow.next())
 
     if state.flow.get() == 0:
         results = persist_until_both_satisfied(
-            value, cast1, cast2, state=state, state_step=state_step, value_step=value_step
+            value,
+            *choices,
+            cast1=make_choice,
+            cast2=choice_cast_recursive,
+            state=state,
+            config=config,
+            session=session,
+            state_step=state_step_nonrecursive,
+            value_step=value_step,
         )
         if results is not None:
             result_nonrecursive, result_recursive = results
@@ -60,7 +89,7 @@ def choice_cast(
         state = state.replace(flow=state.flow.forget_subsequent().increment_current())
 
     if state.flow.get() == 1:
-        return cast1(value, state=state)
+        return make_choice(value, *choices, state=state, config=config, session=session)
 
 
 def choice_cast_recursive(
@@ -70,27 +99,20 @@ def choice_cast_recursive(
     config: Config,
     session: Session,
 ) -> Optional[Result]:
-    def state_step(state: State, result: Result) -> State:
-        return state.replace(left_inject=immutabledict({ParseArgs(value, choices): result}), flow=result.flow)
-
-    def value_step(value: str | String, result: Result) -> str | String:
-        return value
-
-    def cast1(value: str | String, *, state: State) -> Optional[Result]:
-        return make_choice(value, *choices, state=state, config=config, session=session)
-
-    def cast2(value: str | String, *, state: State) -> Optional[Result]:
-        result = choice_cast_recursive(value, *choices, state=state, config=config, session=session)
-        if result is None or len(result.leftover) == len(value):
-            # Either the cast outright failed or it didn't consume any more of the string than the non-recursive call did.
-            return
-        return result
-
     state = state.replace(flow=state.flow.next())
 
     if state.flow.get() == 0:
         results = persist_until_both_satisfied(
-            value, cast1, cast2, state=state, state_step=state_step, value_step=value_step, cast1_must_consume=True
+            value,
+            *choices,
+            cast1=make_choice,
+            cast2=choice_cast_recursive,
+            state=state,
+            config=config,
+            session=session,
+            state_step=state_step_recursive,
+            value_step=value_step,
+            cast1_must_consume=True,
         )
         if results is not None:
             result_nonrecursive, result_recursive = results
@@ -98,7 +120,7 @@ def choice_cast_recursive(
         state = state.replace(flow=state.flow.forget_subsequent().increment_current())
 
     if state.flow.get() == 1:
-        return cast1(value, state=state)
+        return make_choice(value, *choices, state=state, config=config, session=session)
 
 
 def make_choice(
