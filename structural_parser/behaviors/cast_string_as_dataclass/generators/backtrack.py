@@ -84,6 +84,8 @@ def persist_until_both_satisfied(
         if state.flow == result1.flow:
             # There's nothing to backtrack to in the first cast.
             return
-        state = state.replace(flow=result1.flow.forget_subsequent().increment_current().track_to(state.flow.cursor))
+        if not result1.flow.can_increment_current():
+            return
+        state = state.replace(flow=result1.flow.forget_subsequent().increment_current().track_to(state.flow))
         hits["backtrack"] += 1
         i += 1
