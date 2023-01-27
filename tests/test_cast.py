@@ -1,7 +1,5 @@
 from __future__ import annotations
-from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from typing import Literal
 from typing import NamedTuple
@@ -10,9 +8,8 @@ from typing import Type
 
 import pytest
 
+from structural_parser.behaviors.cast_dataclass_as_string import cast_dataclass_instance_as_string
 from structural_parser.behaviors.cast_string_as_dataclass import cast
-from structural_parser.useful.token import Token
-from structural_parser.useful.token import token
 from structural_parser.utils.resolve_types import resolve_types
 from structural_parser.utils.typing import T
 
@@ -30,7 +27,7 @@ def execute_test_case(test_case: TestCase[T]):
     expected = test_case.expected
 
     actual = cast(cls, string)
-    assert expected == actual
+    assert actual == expected
 
 
 def test_literal():
@@ -92,6 +89,36 @@ def test_list():
         execute_test_case(case)
 
 
+X = Optional[list[Literal["a"]]]
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        TestCase(cls=X, string="", expected=[]),
+        TestCase(cls=X, string="a", expected=["a"]),
+        TestCase(cls=X, string="aa", expected=["a", "a"]),
+    ],
+)
+def test_optional_list(case):
+    execute_test_case(case)
+
+
+X = tuple[Literal["b"], Optional[list[Literal["a"]]]]
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        TestCase(cls=X, string="b", expected=("b", [])),
+        TestCase(cls=X, string="ba", expected=("b", ["a"])),
+        TestCase(cls=X, string="baa", expected=("b", ["a", "a"])),
+    ],
+)
+def test_optional_list_with_prefix(case):
+    execute_test_case(case)
+
+
 def test_dataclass():
     @dataclass(frozen=True)
     class X:
@@ -132,7 +159,7 @@ def test_recursive_b_ba_baa_etc():
 
         def __post_init__(self):
             # Some extra validation to make sure the class is being initialized correctly
-            assert (isinstance(self.x, tuple) and isinstance(self.x[0], X) and self.x[1] == "a" or self.x == "b")
+            assert isinstance(self.x, tuple) and isinstance(self.x[0], X) and self.x[1] == "a" or self.x == "b"
 
     def make_expected(num_a: int):
         return X(x="b") if num_a == 0 else X(x=(make_expected(num_a - 1), "a"))
@@ -154,33 +181,16 @@ def test_recursive_c_ca_cb_caa_cab_cba_cbb_etc():
 
         def __post_init__(self):
             # Some extra validation to make sure the class is being initialized correctly
-            assert (
-                    isinstance(self.x, tuple)
-                    and isinstance(self.x[0], X)
-                    and self.x[1] in ("a", "b")
-                    or self.x == "c"
-            )
+            assert isinstance(self.x, tuple) and isinstance(self.x[0], X) and self.x[1] in ("a", "b") or self.x == "c"
 
     execute_test_case(TestCase(cls=X, string="c", expected=X(x="c")))
     execute_test_case(TestCase(cls=X, string="ca", expected=X(x=(X(x="c"), "a"))))
     execute_test_case(TestCase(cls=X, string="cb", expected=X(x=(X(x="c"), "b"))))
-    execute_test_case(
-        TestCase(cls=X, string="caa", expected=X(x=(X(x=(X(x="c"), "a")), "a")))
-    )
-    execute_test_case(
-        TestCase(cls=X, string="cab", expected=X(x=(X(x=(X(x="c"), "a")), "b")))
-    )
-    execute_test_case(
-        TestCase(cls=X, string="cba", expected=X(x=(X(x=(X(x="c"), "b")), "a")))
-    )
-    execute_test_case(
-        TestCase(cls=X, string="cbb", expected=X(x=(X(x=(X(x="c"), "b")), "b")))
-    )
-    execute_test_case(
-        TestCase(
-            cls=X, string="caaa", expected=X(x=(X(x=(X(x=(X(x="c"), "a")), "a")), "a"))
-        )
-    )
+    execute_test_case(TestCase(cls=X, string="caa", expected=X(x=(X(x=(X(x="c"), "a")), "a"))))
+    execute_test_case(TestCase(cls=X, string="cab", expected=X(x=(X(x=(X(x="c"), "a")), "b"))))
+    execute_test_case(TestCase(cls=X, string="cba", expected=X(x=(X(x=(X(x="c"), "b")), "a"))))
+    execute_test_case(TestCase(cls=X, string="cbb", expected=X(x=(X(x=(X(x="c"), "b")), "b"))))
+    execute_test_case(TestCase(cls=X, string="caaa", expected=X(x=(X(x=(X(x=(X(x="c"), "a")), "a")), "a"))))
 
 
 def test_recursive_c_ca_cb_caa_cab_cba_cbb_etc_with_forward_refs():
@@ -199,12 +209,8 @@ def test_recursive_c_ca_cb_caa_cab_cba_cbb_etc_with_forward_refs():
     resolve_types(X, Y, Z, globalns=globals(), localns=locals())
 
     execute_test_case(TestCase(cls=X, string="c", expected=X(x="c")))
-    execute_test_case(
-        TestCase(cls=X, string="ca", expected=X(x=(Y(x=Z(x=X(x="c"))), "a")))
-    )
-    execute_test_case(
-        TestCase(cls=X, string="cb", expected=X(x=(Y(x=Z(x=X(x="c"))), "b")))
-    )
+    execute_test_case(TestCase(cls=X, string="ca", expected=X(x=(Y(x=Z(x=X(x="c"))), "a"))))
+    execute_test_case(TestCase(cls=X, string="cb", expected=X(x=(Y(x=Z(x=X(x="c"))), "b"))))
     execute_test_case(
         TestCase(
             cls=X,
@@ -237,9 +243,7 @@ def test_recursive_c_ca_cb_caa_cab_cba_cbb_etc_with_forward_refs():
         TestCase(
             cls=X,
             string="caaa",
-            expected=X(
-                x=(Y(x=Z(x=X(x=(Y(x=Z(x=X(x=(Y(x=Z(x=X(x="c"))), "a")))), "a")))), "a")
-            ),
+            expected=X(x=(Y(x=Z(x=X(x=(Y(x=Z(x=X(x=(Y(x=Z(x=X(x="c"))), "a")))), "a")))), "a")),
         )
     )
 
@@ -260,12 +264,8 @@ def test_recursive_nested_choice():
 
     execute_test_case(TestCase(cls=X, string="c", expected=X("c")))
     execute_test_case(TestCase(cls=X, string="cb", expected=X((X("c"), "b"))))
-    execute_test_case(
-        TestCase(cls=X, string="cbb", expected=X((X((X("c"), "b")), "b")))
-    )
-    execute_test_case(
-        TestCase(cls=X, string="cbbb", expected=X((X((X((X("c"), "b")), "b")), "b")))
-    )
+    execute_test_case(TestCase(cls=X, string="cbb", expected=X((X((X("c"), "b")), "b"))))
+    execute_test_case(TestCase(cls=X, string="cbbb", expected=X((X((X((X("c"), "b")), "b")), "b"))))
     execute_test_case(
         TestCase(
             cls=X,
@@ -282,14 +282,8 @@ def test_recursive_nested_choice():
     )
     execute_test_case(TestCase(cls=X, string="ab", expected=X(("a", "b"))))
     execute_test_case(TestCase(cls=X, string="abb", expected=X((X(("a", "b")), "b"))))
-    execute_test_case(
-        TestCase(cls=X, string="abbb", expected=X((X((X(("a", "b")), "b")), "b")))
-    )
-    execute_test_case(
-        TestCase(
-            cls=X, string="abbbb", expected=X((X((X((X(("a", "b")), "b")), "b")), "b"))
-        )
-    )
+    execute_test_case(TestCase(cls=X, string="abbb", expected=X((X((X(("a", "b")), "b")), "b"))))
+    execute_test_case(TestCase(cls=X, string="abbbb", expected=X((X((X((X(("a", "b")), "b")), "b")), "b"))))
     execute_test_case(
         TestCase(
             cls=X,
@@ -307,11 +301,11 @@ class TestRecursiveDouble1:
         def __post_init__(self):
             assert any(
                 [
-                    isinstance(self.x, tuple) and isinstance(self.x[0], type(self)) and isinstance(
-                        self.x[1],
-                        type(self)
-                    ) and self.x[2] == "a",
-                    self.x == "b"
+                    isinstance(self.x, tuple)
+                    and isinstance(self.x[0], type(self))
+                    and isinstance(self.x[1], type(self))
+                    and self.x[2] == "a",
+                    self.x == "b",
                 ]
             )
 
@@ -323,7 +317,7 @@ class TestRecursiveDouble1:
             (X, "bbaba", X(x=(X(x=(X(x="b"), X(x="b"), "a")), X(x="b"), "a")), "triple"),
             (X, "bbabbaa", X(x=(X(x=(X(x="b"), X(x="b"), "a")), X(x=(X(x="b"), X(x="b"), "a")), "a")), "quadruple"),
             (X, "bbbaa", X(x=(X(x="b"), X(x=(X(x="b"), X(x="b"), "a")), "a")), "nested"),
-        ]
+        ],
     )
     def test_recursive_double1(self, cls, string, expected, description):
         execute_test_case(TestCase(cls=cls, string=string, expected=expected))
@@ -334,7 +328,7 @@ class TestRecursiveDouble1:
             (X, "ba", X(x=(X(x="b"), X(x="b"), "a")), "single"),
             (X, "bbba", X(x=(X(x="b"), X(x="b"), "a")), "double"),
             (X, "bbbba", X(x=(X(x="b"), X(x="b"), "a")), "triple"),
-        ]
+        ],
     )
     def test_recursive_double1_fail(self, cls, string, expected, description):
         with pytest.raises(ValueError):
@@ -347,9 +341,7 @@ def test_recursive_double2():
         x: tuple[X, X] | Literal["b"]
 
     execute_test_case(TestCase(cls=X, string="b", expected=X(x="b")))
-    execute_test_case(
-        TestCase(cls=X, string="bb", expected=X(x=(X(x="b"), X(x="b"))))
-    )
+    execute_test_case(TestCase(cls=X, string="bb", expected=X(x=(X(x="b"), X(x="b")))))
 
 
 def test_recursive_with_absorbing_state():
@@ -371,19 +363,11 @@ def test_recursive_with_absorbing_state():
     with pytest.raises(ValueError):
         execute_test_case(TestCase(cls=X, string="bb", expected=X("b")))
     execute_test_case(TestCase(cls=X, string="ea", expected=X((Y("e"), "a"))))
-    execute_test_case(
-        TestCase(cls=X, string="bca", expected=X((Y((X("b"), "c")), "a")))
-    )
+    execute_test_case(TestCase(cls=X, string="bca", expected=X((Y((X("b"), "c")), "a"))))
     with pytest.raises(ValueError):
-        execute_test_case(
-            TestCase(cls=X, string="bgda", expected=X((Y((Z("g"), "d")), "a")))
-        )
+        execute_test_case(TestCase(cls=X, string="bgda", expected=X((Y((Z("g"), "d")), "a"))))
     with pytest.raises(ValueError):
-        execute_test_case(
-            TestCase(
-                cls=X, string="bgfda", expected=X((Y((Z((Z("g"), "f")), "d")), "a"))
-            )
-        )
+        execute_test_case(TestCase(cls=X, string="bgfda", expected=X((Y((Z((Z("g"), "f")), "d")), "a"))))
     with pytest.raises(ValueError):
         execute_test_case(
             TestCase(
@@ -392,12 +376,8 @@ def test_recursive_with_absorbing_state():
                 expected=X((Y((Z((Z((Z("g"), "f")), "f")), "f")), "d")),
             )
         )
-    execute_test_case(
-        TestCase(cls=X, string="gda", expected=X((Y((Z("g"), "d")), "a")))
-    )
-    execute_test_case(
-        TestCase(cls=X, string="gfda", expected=X((Y((Z((Z("g"), "f")), "d")), "a")))
-    )
+    execute_test_case(TestCase(cls=X, string="gda", expected=X((Y((Z("g"), "d")), "a"))))
+    execute_test_case(TestCase(cls=X, string="gfda", expected=X((Y((Z((Z("g"), "f")), "d")), "a"))))
     execute_test_case(
         TestCase(
             cls=X,
@@ -426,7 +406,26 @@ class X:
         "aa",
         "aaa",
         "aaaa",
-    ]
+    ],
 )
 def test_arithmetic_expression_does_not_fail(string):
     cast(X, string)
+
+
+@dataclass(frozen=True, slots=True)
+class X:
+    # elements: list[Literal["1"]]
+    elements: Optional[list[Literal["1"]]]
+    # elements: Optional[SepList[Literal["1"], Literal[","]]]
+
+
+@pytest.mark.parametrize(
+    "Start, string",
+    [
+        (X, "11"),
+        # (X, "[1,1"),
+    ],
+)
+def test_json(Start, string):
+    value = cast(Start, string)
+    assert cast_dataclass_instance_as_string(value) == string

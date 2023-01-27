@@ -81,3 +81,4 @@ def test_json_file(path):
         string = f.read()
     value = cast(Json, string)
     # assert cast_dataclass_instance_as_string(value) == string
+

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from types import NoneType
 from typing import Optional
 from typing import Type
 
@@ -24,6 +25,7 @@ def repeat_cast(
     config: Config,
     session: Session,
 ) -> Optional[Result]:
+    # return structural_string_cast_generator(value, tuple[to_repeat, NoneType | to_repeat], state=state, config=config, session=session)
     result_first = structural_string_cast_generator(value, to_repeat, state=state, config=config, session=session)
 
     if result_first is None:

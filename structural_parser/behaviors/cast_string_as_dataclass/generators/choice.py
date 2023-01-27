@@ -79,7 +79,7 @@ def choice_cast_recursive(
 
     def cast2(value: str | String, *, state: State) -> Optional[Result]:
         result = choice_cast_recursive(value, *choices, state=state, config=config, session=session)
-        if result is None or len(result.leftover) == len(state.left_inject[ParseArgs(value, choices)].leftover):
+        if result is None or len(result.leftover) == len(value):
             # Either the cast outright failed or it didn't consume any more of the string than the non-recursive call did.
             return
         return result
@@ -88,7 +88,7 @@ def choice_cast_recursive(
 
     if state.flow.get() == 0:
         results = persist_until_both_satisfied(
-            value, cast1, cast2, state=state, state_step=state_step, value_step=value_step
+            value, cast1, cast2, state=state, state_step=state_step, value_step=value_step, cast1_must_consume=True
         )
         if results is not None:
             result_nonrecursive, result_recursive = results

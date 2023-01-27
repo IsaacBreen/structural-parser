@@ -7,6 +7,8 @@ from typing import Protocol
 from structural_parser.structures.result import Result
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
+from structural_parser.utils.controlflowmanager import ControlFlowManager
+
 
 
 class PartialCaster(Protocol):
@@ -22,6 +24,7 @@ def persist_until_both_satisfied(
     state: State,
     state_step: Callable[[State, Result], State],
     value_step: Callable[[str | String, Result], str | String],
+    cast1_must_consume=False,
 ) -> Optional[tuple[Result, Result]]:
     result2 = None
     i = 0
@@ -30,12 +33,13 @@ def persist_until_both_satisfied(
         if result1 is None:
             return
         if i > 0:
-            state = state.replace(flow=state.flow.forget_subsequent())
+            assert result1.flow.cursor_at_end()
         else:
-            state = state.replace(flow=state.flow)
-        result2 = cast2(value_step(value, result1), state=state_step(state, result1))
-        if result2 is not None:
-            return result1, result2
+            state = state.replace(flow=result1.flow)
+        if not(cast1_must_consume and result1.leftover == value):
+            result2 = cast2(value_step(value, result1), state=state_step(state, result1))
+            if result2 is not None:
+                return result1, result2
         if result1.flow == state.flow:
             # We didn't advance the flow, so we're stuck in a loop.
             return
