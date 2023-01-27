@@ -135,11 +135,11 @@ def make_choice(
 ) -> Optional[Result]:
     state = state.replace(flow=state.flow.next(len(choices)))
     i = state.flow.get()
-    while True:
+    while i < len(choices):
         result = structural_string_cast_generator(value, choices[i], state=state, config=config, session=session)
         if result is not None:
             return result
-        if i == len(choices) - 1:
+        if not state.flow.can_increment_current():
             return
         state = state.replace(flow=state.flow.forget_subsequent().increment_current())
         assert state.flow.get() == i + 1

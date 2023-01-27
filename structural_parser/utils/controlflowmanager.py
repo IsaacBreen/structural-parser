@@ -18,6 +18,7 @@ class ControlFlowManager:
     current_bits: int = field(default=0)
 
     def next(self, branches: int) -> ControlFlowManager:
+        branches += 1  # leave room for an invalid backtracking branch
         bits_required = branches.bit_length()
         return self.replace(
             current_branches=branches,
@@ -45,11 +46,11 @@ class ControlFlowManager:
             raise ValueError("Cannot increment current")
         return self.replace(history=self.history + (1 << (self.cursor - self.current_bits)))
 
-    def backtracking(self) -> bool:
-        return self.history.bit_length() > self.cursor
-
     def cursor_at_end(self) -> bool:
         return (self.history >> self.cursor) == 0
+
+    def backtracking(self) -> bool:
+        return not self.cursor_at_end()
 
     def replace(
         self, history: int = None, cursor: int = None, current_branches: int = None, current_bits: int = None
