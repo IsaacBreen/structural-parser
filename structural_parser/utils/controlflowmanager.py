@@ -15,6 +15,8 @@ class ControlFlowManager:
     cursor: int = field(default=-1)
 
     def get(self) -> int:
+        if not 0 <= self.cursor < len(self.history):
+            raise ValueError("Cursor out of bounds")
         return self.history[self.cursor]
 
     def add(self):

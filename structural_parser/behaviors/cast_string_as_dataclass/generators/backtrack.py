@@ -32,16 +32,15 @@ def persist_until_both_satisfied(
         result1 = cast1(value, state=state)
         if result1 is None:
             return
+        state2 = state.replace(flow=result1.flow)
         if i > 0:
-            assert result1.flow.cursor_at_end()
+            assert state2.flow.cursor_at_end()
+        if cast1_must_consume and result1.leftover == value:
+            # We must consume the input, but we didn't. Don't bother trying to cast2.
+            pass
         else:
-            state = state.replace(flow=result1.flow)
-        if not(cast1_must_consume and result1.leftover == value):
-            result2 = cast2(value_step(value, result1), state=state_step(state, result1))
+            result2 = cast2(value_step(value, result1), state=state_step(state2, result1))
             if result2 is not None:
                 return result1, result2
-        if result1.flow == state.flow:
-            # We didn't advance the flow, so we're stuck in a loop.
-            return
         state = state.replace(flow=result1.flow.forget_subsequent().increment_current().track_to(state.flow.cursor))
         i += 1

@@ -16,7 +16,6 @@ from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
-from structural_parser.utils.debug.recursion_guard import recursion_guard
 
 
 @overload
@@ -55,6 +54,14 @@ def structural_string_cast_generator(
         result = cls_or_impl.generate_casts(to, value, state=state, config=config, session=session)
         if result is None:
             return
+        if __debug__:
+            state_same_flow = state.replace(flow=result.flow)
+            result_second_call = cls_or_impl.generate_casts(to, value, state=state_same_flow, config=config, session=session)
+            if result != result_second_call:
+                raise AssertionError(
+                    f"Combinator {cls_or_impl!r} returned different results when called the second time with the flow "
+                    "of the first result."
+                )
         return result.replace(value=cls_or_impl.init(to, result.value))
     elif issubclass(cls_or_impl, Terminal):
         if len(state.left_inject) > 0:
