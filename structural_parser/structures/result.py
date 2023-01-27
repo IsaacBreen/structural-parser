@@ -6,6 +6,7 @@ from typing import Generic
 from structural_parser.structures.dataclasses import field
 from structural_parser.structures.string import String
 from structural_parser.utils.controlflowmanager import ControlFlowManager
+from structural_parser.utils.debug.profile.hit import hits
 from structural_parser.utils.nothing import Nothing
 from structural_parser.utils.typing import T
 
@@ -24,6 +25,7 @@ class Result(Generic[T]):
         added_or_popped_choice: bool = Nothing,
         flow: ControlFlowManager = Nothing,
     ) -> Result[T]:
+        hits["Result.replace"] += 1
         return Result(
             value=value if value is not Nothing else self.value,
             leftover=leftover if leftover is not Nothing else self.leftover,

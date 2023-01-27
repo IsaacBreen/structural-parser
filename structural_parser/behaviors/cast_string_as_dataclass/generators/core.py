@@ -41,7 +41,6 @@ def resolve_class(cls: Type[RegisteredNode | Combinator | Terminal]) -> Type[Com
         return cls
 
 
-# @cached(cache=LRUCache(maxsize=1024), key=lambda value, to, *, state, config, session: (value, to, state))
 def structural_string_cast_generator(
     value: str | String,
     to: Type[Combinator | Terminal | RegisteredNode],

@@ -70,6 +70,8 @@ def choice_cast(
     if ParseArgs(value, choices) in state.skip:
         return
 
+    hits["Append to skip"] += 1
+    hits["Append to skip items total"] += len(state.skip) + 1
     state = state.replace(skip=(*state.skip, ParseArgs(value, choices)), flow=state.flow.next())
 
     if state.flow.get() == 0:
