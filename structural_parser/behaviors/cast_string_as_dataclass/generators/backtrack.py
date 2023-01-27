@@ -65,7 +65,6 @@ def persist_until_both_satisfied(
     value_step: ValueStep,
     cast1_must_consume: bool = False,
 ) -> Optional[tuple[Result, Result]]:
-    result2 = None
     i = 0
     while True:
         result1 = cast1(value, *tos, state=state, config=config, session=session)

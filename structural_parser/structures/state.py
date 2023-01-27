@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 from typing import Any
+from typing import Optional
 
 from attrs import define
 from attrs import field
-from immutabledict import immutabledict
 
 from structural_parser.structures.result import Result
 from structural_parser.utils.controlflowmanager import ControlFlowManager
@@ -20,13 +20,13 @@ class ParseArgs:
 @define(frozen=True, kw_only=True)
 class State:
     skip: tuple[ParseArgs, ...] = field(default=())
-    left_inject: immutabledict[ParseArgs, Result] = field(factory=immutabledict, converter=immutabledict)
+    left_inject: Optional[tuple[ParseArgs, Result]] = field(default=None)
     flow: ControlFlowManager = field(factory=ControlFlowManager)
 
     def replace(
         self,
         skip: tuple[ParseArgs, ...] = Nothing,
-        left_inject: immutabledict[ParseArgs, Result] = Nothing,
+        left_inject: Optional[tuple[ParseArgs, Result]] = Nothing,
         flow: ControlFlowManager = Nothing,
     ) -> State:
         return State(

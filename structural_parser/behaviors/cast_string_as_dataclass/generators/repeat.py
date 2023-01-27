@@ -37,7 +37,7 @@ def repeat_cast(
         # advance then we can't cast the rest because we'd be stuck in an infinite loop.
         if result_first is not None and result_first.leftover != value:
             # The input has advanced, so we can get rid of the left-recursion stuff.
-            state_rest = state.replace(skip=(), left_inject=immutabledict(), flow=result_first.flow)
+            state_rest = state.replace(skip=(), left_inject=None, flow=result_first.flow)
 
             result_rest = repeat_cast(
                 result_first.leftover, to_repeat, state=state_rest, config=config, session=session, min_reps=1

@@ -28,7 +28,7 @@ def state_step_nonrecursive(
     result: Result,
 ) -> State:
     return state.replace(
-        left_inject=immutabledict({ParseArgs(value, choices): result}), skip=state.skip[:-1], flow=result.flow
+        left_inject=(ParseArgs(value, choices), result), skip=state.skip[:-1], flow=result.flow
     )
 
 
@@ -40,7 +40,7 @@ def state_step_recursive(
     session: Session,
     result: Result,
 ) -> State:
-    return state.replace(left_inject=immutabledict({ParseArgs(value, choices): result}), flow=result.flow)
+    return state.replace(left_inject=(ParseArgs(value, choices), result), flow=result.flow)
 
 
 def value_step(
@@ -63,8 +63,8 @@ def choice_cast(
 ) -> Optional[Result]:
     if len(state.flow.history) > 0 and not state.flow.next().get() < len(choices):
         return
-    if ParseArgs(value, choices) in state.left_inject:
-        return state.left_inject[ParseArgs(value, choices)].replace(flow=state.flow)
+    if state.left_inject is not None and ParseArgs(value, choices) == state.left_inject[0]:
+        return state.left_inject[1].replace(flow=state.flow)
     if len(choices) == 0:
         return
     if ParseArgs(value, choices) in state.skip:

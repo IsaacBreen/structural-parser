@@ -29,7 +29,7 @@ def state_step(
     state = state.replace(flow=result.flow)
     if result.leftover != value:
         # The input has advanced, so we relax the left-recursion avoidance stuff.
-        state = state.replace(skip=(), left_inject=immutabledict())
+        state = state.replace(skip=(), left_inject=None)
     return state
 
 

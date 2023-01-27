@@ -66,8 +66,8 @@ def structural_string_cast_generator(
                     )
         return result.replace(value=cls_or_impl.init(to, result.value))
     elif issubclass(cls_or_impl, Terminal):
-        if len(state.left_inject) > 0:
-            # If there are left injectors,s they won't be happy if we don't use them. So, return nothing.
+        if state.left_inject is not None:
+            # If there is left injector, they won't be happy if we don't use them. So, return nothing.
             return
         else:
             result = cls_or_impl.generate_casts(to, value, state=state, config=config, session=session)
