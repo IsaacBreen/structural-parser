@@ -10,6 +10,7 @@ import pytest
 
 from structural_parser.behaviors.cast_dataclass_as_string import cast_dataclass_instance_as_string
 from structural_parser.behaviors.cast_string_as_dataclass import cast
+from structural_parser.useful.separated_list import SepList
 from structural_parser.utils.resolve_types import resolve_types
 from structural_parser.utils.typing import T
 
@@ -401,31 +402,30 @@ class X:
 
 
 @pytest.mark.parametrize(
-    "string",
+    "start,string",
     [
-        "aa",
-        "aaa",
-        "aaaa",
+        (X, "aa"),
+        (X, "aaa"),
+        (X, "aaaa"),
     ],
 )
-def test_arithmetic_expression_does_not_fail(string):
-    cast(X, string)
+def test_arithmetic_expression_does_not_fail(start, string):
+    cast(start, string)
 
 
 @dataclass(frozen=True, slots=True)
 class X:
-    # elements: list[Literal["1"]]
-    elements: Optional[list[Literal["1"]]]
-    # elements: Optional[SepList[Literal["1"], Literal[","]]]
+    elements: Optional[SepList[Literal["1"], Literal[","]]]
 
 
 @pytest.mark.parametrize(
-    "Start, string",
+    "start, string, expected",
     [
-        (X, "11"),
+        (X, "", X(elements=None)),
+        (X, "1", X(elements=SepList(first="1", rest=()))),
+        (X, "1,1", X(elements=SepList(first="1", rest=((",", "1"),)))),
         # (X, "[1,1"),
     ],
 )
-def test_json(Start, string):
-    value = cast(Start, string)
-    assert cast_dataclass_instance_as_string(value) == string
+def test_sep_list(start, string, expected):
+    execute_test_case(TestCase(cls=start, string=string, expected=expected))
