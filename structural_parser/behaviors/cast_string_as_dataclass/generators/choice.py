@@ -25,6 +25,8 @@ def choice_cast(
     config: Config,
     session: Session,
 ) -> Optional[Result]:
+    if len(state.flow.history) > 0 and not state.flow.next().get() < len(choices):
+        return
     if ParseArgs(value, choices) in state.left_inject:
         return state.left_inject[ParseArgs(value, choices)].replace(flow=state.flow)
     if len(choices) == 0:
@@ -57,8 +59,8 @@ def choice_cast(
             return result_recursive
         state = state.replace(flow=state.flow.forget_subsequent().increment_current())
 
-    assert state.flow.get() == 1
-    return cast1(value, state=state)
+    if state.flow.get() == 1:
+        return cast1(value, state=state)
 
 
 def choice_cast_recursive(
@@ -95,8 +97,8 @@ def choice_cast_recursive(
             return result_recursive
         state = state.replace(flow=state.flow.forget_subsequent().increment_current())
 
-    assert state.flow.get() == 1
-    return cast1(value, state=state)
+    if state.flow.get() == 1:
+        return cast1(value, state=state)
 
 
 def make_choice(

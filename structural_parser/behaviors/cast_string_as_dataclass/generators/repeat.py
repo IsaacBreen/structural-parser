@@ -24,27 +24,39 @@ def repeat_cast(
     state: State,
     config: Config,
     session: Session,
+    min_reps: int = 0,
 ) -> Optional[Result]:
-    # return structural_string_cast_generator(value, tuple[to_repeat, NoneType | to_repeat], state=state, config=config, session=session)
-    result_first = structural_string_cast_generator(value, to_repeat, state=state, config=config, session=session)
 
-    if result_first is None:
-        return Result(value=(), leftover=value, flow=state.flow)
-    if result_first.leftover == value:
-        # The leftover string is the same as the input string, so there's no point in repeating.
-        return Result(value=(), leftover=value, flow=result_first.flow)
-
-    state = state.replace(flow=result_first.flow.next())
+    state = state.replace(flow=state.flow.next())
 
     if state.flow.get() == 0:
-        # The input has advanced, so we can get rid of the left-recursion stuff.
-        state = state.replace(skip=(), left_inject=immutabledict())
+        result_first = structural_string_cast_generator(value, to_repeat, state=state, config=config, session=session)
 
-        result_rest = repeat_cast(result_first.leftover, to_repeat, state=state, config=config, session=session)
+        # If the first cast succeeded *and* the input advanced, then we can try to cast the rest. If the input didn't
+        # advance then we can't cast the rest because we'd be stuck in an infinite loop.
+        if result_first is not None and result_first.leftover != value:
+            # The input has advanced, so we can get rid of the left-recursion stuff.
+            state_rest = state.replace(skip=(), left_inject=immutabledict(), flow=result_first.flow)
 
-        if result_rest is not None:
-            return result_rest.replace(value=(result_first.value, *result_rest.value))
+            result_rest = repeat_cast(
+                result_first.leftover, to_repeat, state=state_rest, config=config, session=session, min_reps=1
+            )
+
+            if result_rest is not None:
+                return result_rest.replace(value=(result_first.value, *result_rest.value))
 
         state = state.replace(flow=state.flow.forget_subsequent().increment_current())
-    assert state.flow.get() == 1
-    return result_first.replace(value=(result_first.value,))
+
+    if state.flow.get() == 1:
+        result = structural_string_cast_generator(value, to_repeat, state=state, config=config, session=session)
+        if result is not None:
+            return result.replace(value=(result.value,))
+
+        state = state.replace(flow=state.flow.forget_subsequent().increment_current())
+
+    if state.flow.get() == 2:
+        if min_reps == 0:
+            return Result(value=(), leftover=value, flow=state.flow)
+
+        # Either the result mismatch, or it matched but the leftover string is the same as the input string,
+        # so there's no point in repeating.

@@ -19,7 +19,7 @@ class ControlFlowManager:
             raise ValueError("Cursor out of bounds")
         return self.history[self.cursor]
 
-    def add(self):
+    def add(self) -> ControlFlowManager:
         if self.backtracking():
             raise ValueError("Cannot add when backtracking")
         return replace(self, history=self.history + (0,))
