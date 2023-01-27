@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from dataclasses import is_dataclass
 from typing import Any
+from typing import ClassVar
 from typing import Generator
+from typing import Literal
 from typing import Optional
 from typing import Type
 from typing import get_origin
@@ -28,6 +30,8 @@ from structural_parser.utils.resolve_types import fields
 
 @combinators.register
 class DataclassSequence(Combinator, Impl):
+    __node_behaviour__: ClassVar[Literal["sequence", "choice", "repeat"]] = "sequence"
+
     @staticmethod
     def __target_check__(cls: type) -> bool:
         return (

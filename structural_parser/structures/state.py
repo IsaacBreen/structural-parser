@@ -12,13 +12,13 @@ from structural_parser.utils.debug.profile.hit import hits
 from structural_parser.utils.nothing import Nothing
 
 
-@define(frozen=True)
+@define(frozen=True, slots=True)
 class ParseArgs:
     value: Any
     tos: Any
 
 
-@define(frozen=True, kw_only=True)
+@define(frozen=True, kw_only=True, slots=True)
 class State:
     skip: tuple[ParseArgs, ...] = field(default=())
     left_inject: Optional[tuple[ParseArgs, Result]] = field(default=None)

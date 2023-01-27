@@ -9,7 +9,7 @@ T = TypeVar("T")
 V = TypeVar("V")
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ControlFlowManager:
     # history: ImmutableList[int] = field(default=ImmutableList(()))
     history: int = field(default=0)

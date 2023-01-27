@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import typing
 from typing import Any
+from typing import ClassVar
 from typing import Generator
 from typing import Literal
 from typing import Optional
@@ -25,6 +26,7 @@ from structural_parser.utils.debug.profile.hit import hits
 
 @terminals.register
 class LiteralLiteral(Terminal, Impl):
+    __node_behaviour__: ClassVar[Literal["literal", "regex"]] = "literal"
     @staticmethod
     def __target_check__(cls: type) -> bool:
         return is_literal_type(cls) and len(typing.get_args(cls)) == 1
@@ -50,6 +52,8 @@ class LiteralLiteral(Terminal, Impl):
 
 @combinators.register
 class LiteralChoice(Combinator, Impl):
+    __node_behaviour__: ClassVar[Literal["sequence", "choice", "repeat"]] = "choice"
+
     @staticmethod
     def __target_check__(cls: type) -> bool:
         return is_literal_type(cls) and len(typing.get_args(cls)) > 1

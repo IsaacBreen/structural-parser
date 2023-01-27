@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import typing
 from typing import Any
+from typing import ClassVar
 from typing import Generator
+from typing import Literal
 from typing import Optional
 from typing import Type
 
@@ -24,6 +26,8 @@ from structural_parser.utils.debug.profile.hit import hits
 
 @combinators.register
 class TupleSequence(Combinator, Impl):
+    __node_behaviour__: ClassVar[Literal["sequence", "choice", "repeat"]] = "sequence"
+
     @staticmethod
     def __target_check__(cls: Any) -> bool:
         return is_tuple_type(cls) and Ellipsis not in typing.get_args(cls)
@@ -48,6 +52,8 @@ class TupleSequence(Combinator, Impl):
 
 @combinators.register
 class TupleRepeat(Combinator, Impl):
+    __node_behaviour__: ClassVar[Literal["sequence", "choice", "repeat"]] = "repeat"
+
     @staticmethod
     def __target_check__(cls: type) -> bool:
         return is_tuple_type(cls) and Ellipsis in typing.get_args(cls)

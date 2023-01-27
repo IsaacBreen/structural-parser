@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from abc import abstractmethod
 from typing import Any
+from typing import ClassVar
 from typing import Generator
+from typing import Literal
 from typing import Optional
 from typing import Protocol
 from typing import Type
@@ -21,6 +23,8 @@ class Combinator(Protocol):
     """
     A protocol for combinator types.
     """
+
+    # __node_behaviour__: ClassVar[Literal["choice", "sequence", "repeat"]]
 
     @staticmethod
     @abstractmethod
@@ -56,6 +60,8 @@ class Terminal(Protocol):
     """
     A protocol for terminal combinators.
     """
+
+    # __node_behaviour__: ClassVar[Literal["literal", "regex"]]
 
     @staticmethod
     @abstractmethod

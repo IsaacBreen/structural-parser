@@ -72,10 +72,10 @@ def structural_string_cast_generator(
             result = cls_or_impl.generate_casts(to, value, state=state, config=config, session=session)
             if result is None:
                 # If we fail while backtracking along a previously successful choice path, something has gone horribly wrong.
-                # if state.flow.backtracking():
-                #     raise AssertionError(
-                #         f"Terminal returned None, but we're backtracking along a choice path."
-                #     )
+                if state.flow.backtracking():
+                    raise AssertionError(
+                        f"Terminal returned None, but we're backtracking along a choice path."
+                    )
                 return
             return result
     else:

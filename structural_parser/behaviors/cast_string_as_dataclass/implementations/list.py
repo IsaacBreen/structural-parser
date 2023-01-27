@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import typing
 from typing import Any
+from typing import ClassVar
 from typing import Generator
 from typing import List
+from typing import Literal
 from typing import Optional
 from typing import get_origin
 
@@ -22,6 +24,8 @@ from structural_parser.utils.debug.profile.hit import hits
 
 @combinators.register
 class ListRepeat(Combinator, Impl):
+    __node_behaviour__: ClassVar[Literal["sequence", "choice", "repeat"]] = "repeat"
+
     @staticmethod
     def __target_check__(cls: type) -> bool:
         return get_origin(cls) in (list, List)

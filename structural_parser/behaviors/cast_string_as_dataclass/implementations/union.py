@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import typing
 from typing import Any
+from typing import ClassVar
 from typing import Generator
+from typing import Literal
 from typing import Optional
 from typing import Union
 
@@ -23,6 +25,8 @@ from structural_parser.utils.debug.profile.hit import hits
 
 @combinators.register
 class UnionChoice(Combinator, Impl):
+    __node_behaviour__: ClassVar[Literal["sequence", "choice", "repeat"]] = "choice"
+
     @staticmethod
     def __target_check__(cls: type) -> bool:
         return is_union_type(cls)
