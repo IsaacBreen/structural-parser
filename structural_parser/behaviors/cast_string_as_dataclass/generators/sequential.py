@@ -15,6 +15,7 @@ from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
+from structural_parser.utils.debug.profile.hit import hits
 
 
 def state_step(
@@ -72,6 +73,7 @@ def sequential_cast(
         return result.replace(value=(result.value,))
     else:
 
+        hits["sequential_cast calls persist_until_both_satisfied"] += 1
         results = persist_until_both_satisfied(
             value,
             *tos,

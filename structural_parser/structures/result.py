@@ -32,3 +32,6 @@ class Result(Generic[T]):
             else added_or_popped_choice,
             flow=flow if flow is not Nothing else self.flow,
         )
+
+    def __hash__(self) -> int:
+        return hash((type(self)))

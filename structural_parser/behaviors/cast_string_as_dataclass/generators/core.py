@@ -4,6 +4,7 @@ from typing import Optional
 from typing import Type
 from typing import overload
 
+from cachetools import LRUCache
 from cachetools import cached
 
 from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import combinators
@@ -40,7 +41,7 @@ def resolve_class(cls: Type[RegisteredNode | Combinator | Terminal]) -> Type[Com
         return cls
 
 
-# @recursion_guard
+# @cached(cache=LRUCache(maxsize=1024), key=lambda value, to, *, state, config, session: (value, to, state))
 def structural_string_cast_generator(
     value: str | String,
     to: Type[Combinator | Terminal | RegisteredNode],

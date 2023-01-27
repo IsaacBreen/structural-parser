@@ -14,6 +14,7 @@ from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
+from structural_parser.utils.debug.profile.hit import hits
 
 
 def repeat_cast(
@@ -25,6 +26,8 @@ def repeat_cast(
     session: Session,
     min_reps: int = 0,
 ) -> Optional[Result]:
+    hits["repeat_cast"] += 1
+
     state = state.replace(flow=state.flow.next())
 
     if state.flow.get() == 0:

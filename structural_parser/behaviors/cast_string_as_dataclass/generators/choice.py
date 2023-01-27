@@ -16,6 +16,7 @@ from structural_parser.structures.session import Session
 from structural_parser.structures.state import ParseArgs
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
+from structural_parser.utils.debug.profile.hit import hits
 
 
 def state_step_nonrecursive(
@@ -72,6 +73,7 @@ def choice_cast(
     state = state.replace(skip=(*state.skip, ParseArgs(value, choices)), flow=state.flow.next())
 
     if state.flow.get() == 0:
+        hits["choice_cast calls persist_until_both_satisfied"] += 1
         results = persist_until_both_satisfied(
             value,
             *choices,
@@ -102,6 +104,7 @@ def choice_cast_recursive(
     state = state.replace(flow=state.flow.next())
 
     if state.flow.get() == 0:
+        hits["choice_cast_recursive calls persist_until_both_satisfied"] += 1
         results = persist_until_both_satisfied(
             value,
             *choices,
