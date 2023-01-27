@@ -28,7 +28,7 @@ def repeat_cast(
 ) -> Optional[Result]:
     hits["repeat_cast"] += 1
 
-    state = state.replace(flow=state.flow.next())
+    state = state.replace(flow=state.flow.next(3))
 
     if state.flow.get() == 0:
         result_first = structural_string_cast_generator(value, to_repeat, state=state, config=config, session=session)

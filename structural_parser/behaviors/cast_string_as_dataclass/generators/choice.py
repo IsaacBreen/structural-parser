@@ -61,8 +61,6 @@ def choice_cast(
     config: Config,
     session: Session,
 ) -> Optional[Result]:
-    if len(state.flow.history) > 0 and not state.flow.next().get() < len(choices):
-        return
     if state.left_inject is not None and ParseArgs(value, choices) == state.left_inject[0]:
         return state.left_inject[1].replace(flow=state.flow)
     if len(choices) == 0:
@@ -72,7 +70,7 @@ def choice_cast(
 
     hits["Append to skip"] += 1
     hits["Append to skip items total"] += len(state.skip) + 1
-    state = state.replace(skip=(*state.skip, ParseArgs(value, choices)), flow=state.flow.next())
+    state = state.replace(skip=(*state.skip, ParseArgs(value, choices)), flow=state.flow.next(2))
 
     if state.flow.get() == 0:
         hits["choice_cast calls persist_until_both_satisfied"] += 1
@@ -103,7 +101,7 @@ def choice_cast_recursive(
     config: Config,
     session: Session,
 ) -> Optional[Result]:
-    state = state.replace(flow=state.flow.next())
+    state = state.replace(flow=state.flow.next(2))
 
     if state.flow.get() == 0:
         hits["choice_cast_recursive calls persist_until_both_satisfied"] += 1
@@ -135,7 +133,7 @@ def make_choice(
     config: Config,
     session: Session,
 ) -> Optional[Result]:
-    state = state.replace(flow=state.flow.next())
+    state = state.replace(flow=state.flow.next(len(choices)))
     i = state.flow.get()
     while i < len(choices):
         result = structural_string_cast_generator(value, choices[i], state=state, config=config, session=session)

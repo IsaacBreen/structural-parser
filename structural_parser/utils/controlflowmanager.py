@@ -28,7 +28,7 @@ class ControlFlowManager:
         hits["Append to history items total"] += len(self.history) + 1
         return self.replace(history=(*self.history, 0))
 
-    def next(self) -> ControlFlowManager:
+    def next(self, branches: int) -> ControlFlowManager:
         if self.backtracking():
             return self.advance()
         else:
