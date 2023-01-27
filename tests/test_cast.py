@@ -8,7 +8,6 @@ from typing import Type
 
 import pytest
 
-from structural_parser.behaviors.cast_dataclass_as_string import cast_dataclass_instance_as_string
 from structural_parser.behaviors.cast_string_as_dataclass import cast
 from structural_parser.useful.separated_list import SepList
 from structural_parser.utils.resolve_types import resolve_types
@@ -258,40 +257,30 @@ def test_abd_cd():
     execute_test_case(TestCase(cls=X, string="abd", expected=X((("a", "b"), "d"))))
 
 
-def test_recursive_nested_choice():
-    @dataclass(frozen=True)
-    class X:
-        x: tuple[X | Literal["a"], Literal["b"]] | Literal["c"]
+@dataclass(frozen=True)
+class X:
+    x: tuple[X | Literal["a"], Literal["b"]] | Literal["c"]
 
-    execute_test_case(TestCase(cls=X, string="c", expected=X("c")))
-    execute_test_case(TestCase(cls=X, string="cb", expected=X((X("c"), "b"))))
-    execute_test_case(TestCase(cls=X, string="cbb", expected=X((X((X("c"), "b")), "b"))))
-    execute_test_case(TestCase(cls=X, string="cbbb", expected=X((X((X((X("c"), "b")), "b")), "b"))))
-    execute_test_case(
-        TestCase(
-            cls=X,
-            string="cbbbb",
-            expected=X((X((X((X((X("c"), "b")), "b")), "b")), "b")),
-        )
-    )
-    execute_test_case(
-        TestCase(
-            cls=X,
-            string="cbbbbb",
-            expected=X((X((X((X((X((X("c"), "b")), "b")), "b")), "b")), "b")),
-        )
-    )
-    execute_test_case(TestCase(cls=X, string="ab", expected=X(("a", "b"))))
-    execute_test_case(TestCase(cls=X, string="abb", expected=X((X(("a", "b")), "b"))))
-    execute_test_case(TestCase(cls=X, string="abbb", expected=X((X((X(("a", "b")), "b")), "b"))))
-    execute_test_case(TestCase(cls=X, string="abbbb", expected=X((X((X((X(("a", "b")), "b")), "b")), "b"))))
-    execute_test_case(
-        TestCase(
-            cls=X,
-            string="abbbbb",
-            expected=X((X((X((X((X(("a", "b")), "b")), "b")), "b")), "b")),
-        )
-    )
+
+@pytest.mark.parametrize(
+    "cls,string,expected",
+    [
+        (X, "c", X("c")),
+        (X, "cb", X((X("c"), "b"))),
+        (X, "cbb", X((X((X("c"), "b")), "b"))),
+        (X, "cbbb", X((X((X((X("c"), "b")), "b")), "b"))),
+        (X, "cbbbb", X((X((X((X((X("c"), "b")), "b")), "b")), "b"))),
+        (X, "cbbbbb", X((X((X((X((X((X("c"), "b")), "b")), "b")), "b")), "b"))),
+        (X, "ab", X(("a", "b"))),
+        (X, "abb", X((X(("a", "b")), "b"))),
+        (X, "abbb", X((X((X(("a", "b")), "b")), "b"))),
+        (X, "abbbb", X((X((X((X(("a", "b")), "b")), "b")), "b"))),
+        (X, "abbbbb", X((X((X((X((X(("a", "b")), "b")), "b")), "b")), "b"))),
+    ],
+)
+def test_recursive_nested_choice(cls, string, expected):
+    result = cast(cls, string)
+    assert result == expected
 
 
 class TestRecursiveDouble1:
