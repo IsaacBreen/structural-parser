@@ -5,7 +5,7 @@ from typing import Literal
 from typing import Type
 
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
-from structural_parser.behaviors.cast_string_as_dataclass.proxy_nodes.convert import deprimivize_tree
+from structural_parser.behaviors.cast_string_as_dataclass.proxy_nodes.convert import unprimitivize_tree
 from structural_parser.behaviors.cast_string_as_dataclass.proxy_nodes.convert import primitivize_tree
 from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
@@ -41,7 +41,7 @@ def cast(
 
     if result is not None:
         # Map the internal representation back to the original type.
-        result_value = deprimivize_tree(result.value, mapping)
+        result_value = unprimitivize_tree(result.value, mapping)
 
         if not allow_partial_match and len(result.leftover) == 0:
             # The string terminator was added and consumed. Omit it from the result.

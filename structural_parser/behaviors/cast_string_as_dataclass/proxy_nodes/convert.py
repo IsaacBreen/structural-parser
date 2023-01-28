@@ -72,7 +72,7 @@ def primitivize_tree(
             if cls.__node_behaviour__ == "literal":
                 proxy = LiteralProxy(id=id, value_to_match=get_args(value)[0])
             elif cls.__node_behaviour__ == "regex":
-                proxy = RegexProxy(id=id, pattern=get_args(value)[0])
+                proxy = RegexProxy(id=id, pattern=value.pattern)
             elif cls.__node_behaviour__ == "none":
                 proxy = NoneProxy()
             else:
@@ -88,7 +88,7 @@ def primitivize_tree(
     return _primitivize_tree(value), value_mapping
 
 
-def deprimivize_tree(tree: ResultNode, mapping: dict[int, Type[T]]) -> T:
+def unprimitivize_tree(tree: ResultNode, mapping: dict[int, Type[T]]) -> T:
     """
     Convert a tree of primitive types back into a compatible object.
     """
@@ -96,7 +96,10 @@ def deprimivize_tree(tree: ResultNode, mapping: dict[int, Type[T]]) -> T:
     if isinstance(tree, PostponedInit):
         cls = mapping[tree.id]
         resolved_cls = resolve_class(cls)
-        children = tuple(deprimivize_tree(child, mapping) for child in tree.args)
+        if isinstance(tree.args, tuple | list):
+            children = tuple(unprimitivize_tree(child, mapping) for child in tree.args)
+        else:
+            children = unprimitivize_tree(tree.args, mapping)
         return resolved_cls.init(cls, children)
     else:
         return tree

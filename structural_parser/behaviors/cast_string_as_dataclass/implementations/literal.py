@@ -70,9 +70,7 @@ class LiteralChoice(Combinator, Impl):
 
     @staticmethod
     def init(cls, args) -> ~Generator[Any, Any, Any]:
-        assert isinstance(args, tuple)
-        assert len(args) == 1
-        return args[0]
+        return args
 
     @staticmethod
     def generate_casts(cls, value: str | String, *, state: State, config: Config, session: Session) -> Optional[Result]:
