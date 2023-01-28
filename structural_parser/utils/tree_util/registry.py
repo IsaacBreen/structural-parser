@@ -58,11 +58,9 @@ A more complex example:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from types import NoneType
 from typing import Callable
 from typing import Generic
 from typing import NamedTuple
-from typing import Optional
 from typing import Type
 from typing import TypeVar
 
