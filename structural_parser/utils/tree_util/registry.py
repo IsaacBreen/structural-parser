@@ -4,6 +4,7 @@ JAX-like tree utilities.
 A simple example:
 
 ```python
+>>> from rich import print # Not required, but makes the output look nicer
 >>> tree = {"my number": 1, "my tuple": (2, 3), "my list": [4, 5], "my dict": {"a": 6, "b": 7}}
 >>> prim_tree, aux_data, types = tree_primitivize(tree)
 >>> print(prim_tree)
@@ -23,12 +24,25 @@ NodeWithData(
     data=<class 'dict'>,
     children=(
         <class 'int'>,
-        NodeWithData(data=<class 'tuple'>, children=(<class 'int'>, <class 'int'>)),
-        NodeWithData(data=<class 'list'>, children=(<class 'int'>, <class 'int'>)),
-        NodeWithData(data=<class 'dict'>, children=(<class 'int'>, <class 'int'>))
+        NodeWithData(
+            data=<class 'tuple'>,
+            children=(<class 'int'>, <class 'int'>)
+        ),
+        NodeWithData(
+            data=<class 'list'>,
+            children=(<class 'int'>, <class 'int'>)
+        ),
+        NodeWithData(
+            data=<class 'dict'>,
+            children=(<class 'int'>, <class 'int'>)
+        )
     )
 )
+
+```
+
 A more complex example:
+
 ```python
 >>> @dataclass
 ... class X:
@@ -36,9 +50,9 @@ A more complex example:
 ...     b: int
 ...
 >>> tree = (1, (2, {"a": [3, 4], "x": X(5, 6)}))
->>> prim = tree_primitivize(tree)
->>> unprim = tree_unprimitivize(prim)
->>> assert tree == unprim
+>>> prim_tree, aux_data, types = tree_primitivize(tree)
+>>> tree_reconstructed = tree_unprimitivize(prim_tree, aux_data, types)
+>>> assert tree_reconstructed == tree
 """
 
 from __future__ import annotations
