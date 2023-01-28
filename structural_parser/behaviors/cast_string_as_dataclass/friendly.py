@@ -5,6 +5,8 @@ from typing import Literal
 from typing import Type
 
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
+from structural_parser.behaviors.cast_string_as_dataclass.proxy_nodes.convert import deprimivize_tree
+from structural_parser.behaviors.cast_string_as_dataclass.proxy_nodes.convert import primitivize_tree
 from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
@@ -26,22 +28,32 @@ def cast(
     if session is None:
         session = Session()
 
+    # Preprocess the string.
     string_obj = value if isinstance(value, String) else String(value)
     if not allow_partial_match:
         string_obj = string_obj + "\0"
         to = tuple[to, Literal["\0"]]
-    result = structural_string_cast_generator(string_obj, to, state=state, config=config, session=session)
+
+    # Preprocess the type into an internal representation.
+    to2, mapping = primitivize_tree(to)
+
+    result = structural_string_cast_generator(string_obj, to2, state=state, config=config, session=session)
 
     if result is not None:
+        # Map the internal representation back to the original type.
+        result_value = deprimivize_tree(result.value, mapping)
+
         if not allow_partial_match and len(result.leftover) == 0:
             # The string terminator was added and consumed. Omit it from the result.
-            return result.value[0]
+            result_value = result_value[0]
         else:
             if not allow_partial_match:
                 assert result.leftover == "\0"
             # The string terminator either not added (because allow_partial_match is False) or it was added but not
             # consumed. In either case, we can return the result as-is.
-            return result.value
+            result_value = result_value
+
+        return result_value
 
     # If no result was returned, raise an error.
     error = ValueError(

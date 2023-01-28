@@ -27,6 +27,7 @@ from structural_parser.utils.debug.profile.hit import hits
 @terminals.register
 class LiteralLiteral(Terminal, Impl):
     __node_behaviour__: ClassVar[Literal["literal", "regex"]] = "literal"
+
     @staticmethod
     def __target_check__(cls: type) -> bool:
         return is_literal_type(cls) and len(typing.get_args(cls)) == 1
@@ -69,6 +70,7 @@ class LiteralChoice(Combinator, Impl):
 
     @staticmethod
     def init(cls, args) -> ~Generator[Any, Any, Any]:
+        assert isinstance(args, tuple)
         assert len(args) == 1
         return args[0]
 

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import re
+from typing import ClassVar
+from typing import Literal
 from typing import Optional
 
 from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import terminals
@@ -17,6 +19,7 @@ from structural_parser.utils.debug.profile.hit import hits
 @terminals.register
 class RegexLiteral(Terminal, Impl):
     __node_behaviour__: ClassVar[Literal["literal", "regex"]] = "regex"
+
     @staticmethod
     def __target_check__(cls: type) -> bool:
         return isinstance(cls, re.Pattern)

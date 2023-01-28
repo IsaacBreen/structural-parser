@@ -8,7 +8,8 @@ from typing import Literal
 from typing import Optional
 from typing import Type
 
-from structural_parser.behaviors import choice_cast
+from structural_parser.behaviors.cast_string_as_dataclass.generators.choice import choice_cast
+from structural_parser.behaviors.cast_string_as_dataclass.generators.sequential import sequential_cast
 from structural_parser.behaviors.cast_string_as_dataclass.proxy_nodes.postponed_init import PostponedInit
 from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
@@ -19,7 +20,7 @@ from structural_parser.structures.state import State
 from structural_parser.structures.string import String
 
 
-@dataclass(frozen=False)
+@dataclass(frozen=True)
 class SequenceProxy(Combinator):
     id: int
     args: tuple[Combinator, ...]
@@ -33,10 +34,10 @@ class SequenceProxy(Combinator):
         return SequenceProxy(*args)
 
     def init(self, args) -> ~Generator[Any, Any, Any]:
-        assert len(args) == 1
-        yield PostponedInit(id=self.id, args=args[0])
+        assert isinstance(args, tuple)
+        return PostponedInit(id=self.id, args=args)
 
     def generate_casts(
         self, value: str | String, *, state: State, config: Config, session: Session
     ) -> Optional[Result]:
-        return choice_cast(value, *self.args, state=state, config=config, session=session)
+        return sequential_cast(value, *self.args, state=state, config=config, session=session)

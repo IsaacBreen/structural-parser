@@ -76,5 +76,5 @@ class TerminalRegistry:
         return terminal
 
 
-combinators = CombinatorRegistry()
+combinators: CombinatorRegistry = CombinatorRegistry()
 terminals = TerminalRegistry()

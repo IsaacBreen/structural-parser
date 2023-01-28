@@ -2,9 +2,7 @@ from __future__ import annotations
 
 from abc import abstractmethod
 from typing import Any
-from typing import ClassVar
 from typing import Generator
-from typing import Literal
 from typing import Optional
 from typing import Protocol
 from typing import Type

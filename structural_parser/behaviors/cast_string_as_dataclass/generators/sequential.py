@@ -3,8 +3,6 @@ from __future__ import annotations
 from typing import Optional
 from typing import Type
 
-from immutabledict import immutabledict
-
 from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import persist_until_both_satisfied
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
 from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode
