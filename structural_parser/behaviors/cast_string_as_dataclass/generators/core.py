@@ -3,7 +3,6 @@ from __future__ import annotations
 from typing import Optional
 from typing import Type
 
-from structural_parser.behaviors.cast_string_as_dataclass.resolve import resolve_class
 from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal

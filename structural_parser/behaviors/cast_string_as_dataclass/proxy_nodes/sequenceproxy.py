@@ -8,7 +8,6 @@ from typing import Literal
 from typing import Optional
 from typing import Type
 
-from structural_parser.behaviors.cast_string_as_dataclass.generators.choice import choice_cast
 from structural_parser.behaviors.cast_string_as_dataclass.generators.sequential import sequential_cast
 from structural_parser.behaviors.cast_string_as_dataclass.proxy_nodes.postponed_init import PostponedInit
 from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode

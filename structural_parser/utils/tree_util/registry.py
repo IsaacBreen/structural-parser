@@ -156,7 +156,7 @@ register_pytree_node(
     lambda cls, node: cls(**dict(zip(node.aux_data, node.children))),
 )
 
-t = ({'x': 1, 'y': 2, 'z': (1,2,[3,4])}, 4)
+t = ({'x': 1, 'y': 2, 'z': (1, 2, [3, 4])}, 4)
 
 tree = tree_primitivize(t)
 assert tree_unprimitivize(tree.tree, tree.aux_data, tree.types) == t

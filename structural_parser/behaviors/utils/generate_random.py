@@ -22,6 +22,7 @@ from structural_parser.utils.resolve_types import fields
 # gets overwritten in the __init__.py file, so we can't just import it and modify it.)
 STAR_PLUS_LIMIT = 5
 
+
 def _handle_repeat(self, start_range: int, end_range: int, value: str) -> str:
     result = []
     end_range = min((end_range, STAR_PLUS_LIMIT))
@@ -32,7 +33,6 @@ def _handle_repeat(self, start_range: int, end_range: int, value: str) -> str:
 
 
 rstr.Xeger._handle_repeat = _handle_repeat
-
 
 default_generators = {
     int  : lambda rng: rng.integers(0, 100),

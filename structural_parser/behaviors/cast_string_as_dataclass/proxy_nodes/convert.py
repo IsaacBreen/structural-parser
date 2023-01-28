@@ -3,11 +3,11 @@ from typing import TypeVar
 from typing import get_args
 
 from structural_parser.behaviors.cast_string_as_dataclass.proxy_nodes.choiceproxy import ChoiceProxy
-from structural_parser.behaviors.cast_string_as_dataclass.proxy_nodes.repeat import RepeatProxy
 from structural_parser.behaviors.cast_string_as_dataclass.proxy_nodes.literalproxy import LiteralProxy
 from structural_parser.behaviors.cast_string_as_dataclass.proxy_nodes.none import NoneProxy
-from structural_parser.behaviors.cast_string_as_dataclass.proxy_nodes.regex import RegexProxy
 from structural_parser.behaviors.cast_string_as_dataclass.proxy_nodes.postponed_init import PostponedInit
+from structural_parser.behaviors.cast_string_as_dataclass.proxy_nodes.regex import RegexProxy
+from structural_parser.behaviors.cast_string_as_dataclass.proxy_nodes.repeat import RepeatProxy
 from structural_parser.behaviors.cast_string_as_dataclass.proxy_nodes.sequenceproxy import SequenceProxy
 from structural_parser.behaviors.cast_string_as_dataclass.resolve import resolve_class
 from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode
