@@ -1,9 +1,54 @@
+"""
+JAX-like tree utilities.
+
+A simple example:
+
+```python
+>>> tree = {"my number": 1, "my tuple": (2, 3), "my list": [4, 5], "my dict": {"a": 6, "b": 7}}
+>>> prim_tree, aux_data, types = tree_primitivize(tree)
+>>> print(prim_tree)
+(1, (2, 3), (4, 5), (6, 7))
+>>> print(aux_data)
+NodeWithData(
+    data=('my number', 'my tuple', 'my list', 'my dict'),
+    children=(
+        None,
+        NodeWithData(data=None, children=(None, None)),
+        NodeWithData(data=None, children=(None, None)),
+        NodeWithData(data=('a', 'b'), children=(None, None))
+    )
+)
+>>> print(types)
+NodeWithData(
+    data=<class 'dict'>,
+    children=(
+        <class 'int'>,
+        NodeWithData(data=<class 'tuple'>, children=(<class 'int'>, <class 'int'>)),
+        NodeWithData(data=<class 'list'>, children=(<class 'int'>, <class 'int'>)),
+        NodeWithData(data=<class 'dict'>, children=(<class 'int'>, <class 'int'>))
+    )
+)
+A more complex example:
+```python
+>>> @dataclass
+... class X:
+...     a: int
+...     b: int
+...
+>>> tree = (1, (2, {"a": [3, 4], "x": X(5, 6)}))
+>>> prim = tree_primitivize(tree)
+>>> unprim = tree_unprimitivize(prim)
+>>> assert tree == unprim
+"""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
+from types import NoneType
 from typing import Callable
 from typing import Generic
 from typing import NamedTuple
+from typing import Optional
 from typing import Type
 from typing import TypeVar
 
@@ -43,8 +88,8 @@ class PrimitivizedTree(NamedTuple):
     """A primitivized tree."""
 
     tree: PrimitiveTree
-    aux_data: NodeWithData[AuxData, tuple[NodeWithData[AuxData]], ...]
-    types: NodeWithData[Type[Node], tuple[NodeWithData[Type[Node]]], ...]
+    aux_data: NodeWithData[AuxData, tuple[NodeWithData[AuxData]], ...] | None
+    types: NodeWithData[Type[Node], tuple[NodeWithData[Type[Node]]], ...] | None
 
 
 @dataclass(frozen=True)
@@ -78,14 +123,14 @@ class PytreeRegistry(Generic[Primitive]):
         """primitivize a node."""
         return self.get_registration(type(node)).primitivize(node)
 
-    def node_unprimitivize(self, node_type: type, children: tuple[Node], aux_data: AuxData) -> Node:
+    def node_unprimitivize(self, node_type: type, children: tuple[Node, ...], aux_data: AuxData) -> Node:
         """Unprimitivize a node."""
         return self.get_registration(node_type).unprimitivize(node_type, PrimitivizedNode(children, aux_data))
 
     def tree_primitivize(self, node: Node) -> PrimitivizedTree:
         """Primitivize a tree."""
         if self.is_leaf(node):
-            return PrimitivizedTree(node, NodeWithData(node, ()), NodeWithData(type(node), ()))
+            return PrimitivizedTree(node, None, type(node))
         node_obj = self.node_primitivize(node)
         children_obj = tuple(self.tree_primitivize(child) for child in node_obj.children)
         children_tree = tuple(child.tree for child in children_obj)
@@ -102,10 +147,8 @@ class PytreeRegistry(Generic[Primitive]):
         types: NodeWithData[Type[Node], tuple[NodeWithData[Type[Node], ...]]],
     ) -> Node:
         """Unprimitivize a tree."""
-        if self.is_leaf(tree):
-            return tree
         children = tuple(
-            self.tree_unprimitivize(child, aux_data_child, types_child)
+            self.tree_unprimitivize(child, aux_data_child, types_child) if not self.is_leaf(child) else child
             for child, aux_data_child, types_child in zip(tree, aux_data.children, types.children)
         )
         return self.node_unprimitivize(types.data, children, aux_data.data)
@@ -138,25 +181,20 @@ tree_unprimitivize = default_registry.tree_unprimitivize
 # - dataclass
 # - None
 
-register_pytree_node(list, lambda node: PrimitivizedNode(tuple(node), None), lambda cls, node: list(node.children))
-register_pytree_node(tuple, lambda node: PrimitivizedNode(node, None), lambda cls, node: tuple(node.children))
+register_pytree_node(list, lambda node: PrimitivizedNode(tuple(node), None), lambda cls, prim: list(prim.children))
+register_pytree_node(tuple, lambda node: PrimitivizedNode(node, None), lambda cls, prim: tuple(prim.children))
 register_pytree_node(
     dict,
     lambda node: PrimitivizedNode(tuple(node.values()), tuple(node.keys())),
-    lambda cls, node: cls(zip(node.aux_data, node.children)),
+    lambda cls, prim: cls(zip(prim.aux_data, prim.children)),
 )
 register_pytree_node(
     type(None),
     lambda node: PrimitivizedNode(tuple(), None),
-    lambda cls, node: None,
+    lambda cls, prim: None,
 )
 register_pytree_node(
     DataclassProtocol,
     lambda node: PrimitivizedNode(tuple(node.__dict__.values()), tuple(node.__dict__.keys())),
-    lambda cls, node: cls(**dict(zip(node.aux_data, node.children))),
+    lambda cls, prim: cls(**dict(zip(prim.aux_data, prim.children))),
 )
-
-t = ({'x': 1, 'y': 2, 'z': (1, 2, [3, 4])}, 4)
-
-tree = tree_primitivize(t)
-assert tree_unprimitivize(tree.tree, tree.aux_data, tree.types) == t
