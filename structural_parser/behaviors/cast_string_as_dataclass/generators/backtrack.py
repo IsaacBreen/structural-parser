@@ -19,7 +19,7 @@ class Caster(Protocol):
     def __call__(
         self,
         value: str | String,
-        *tos: Type[Combinator | Terminal | RegisteredNode],
+        *tos: Combinator | Terminal,
         state: State,
         config: Config,
         session: Session,
@@ -31,7 +31,7 @@ class StateStep(Protocol):
     def __call__(
         self,
         value: str | String,
-        *tos: Type[Combinator | Terminal | RegisteredNode],
+        *tos: Combinator | Terminal,
         state: State,
         config: Config,
         session: Session,
@@ -44,7 +44,7 @@ class ValueStep(Protocol):
     def __call__(
         self,
         value: str | String,
-        *tos: Type[Combinator | Terminal | RegisteredNode],
+        *tos: Combinator | Terminal,
         state: State,
         config: Config,
         session: Session,
@@ -55,7 +55,7 @@ class ValueStep(Protocol):
 
 def persist_until_both_satisfied(
     value: str | String,
-    *tos: Type[Combinator | Terminal | RegisteredNode],
+    *tos: Combinator | Terminal,
     cast1: Caster,
     cast2: Caster,
     state: State,

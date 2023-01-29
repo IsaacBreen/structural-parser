@@ -15,46 +15,37 @@ from structural_parser.structures.string import String
 
 def structural_string_cast_generator(
     value: str | String,
-    to: Type[Combinator | Terminal | RegisteredNode],
+    to: Combinator | Terminal,
     *,
     state: State,
     config: Config,
     session: Session,
 ) -> Optional[Result]:
-    # cls_or_impl: Type[Combinator | Terminal] = resolve_class(to)
-    if isinstance(to, Combinator):
-        result = to.generate_casts(value, state=state, config=config, session=session)
-        if result is None:
-            return
-        if __debug__:
-            if state.flow.history != result.flow.history:
-                state_same_flow = state.replace(flow=result.flow.track_to(state.flow))
-                result_second_call = to.generate_casts(
-                    value,
-                    state=state_same_flow,
-                    config=config,
-                    session=session
+    if isinstance(to, Terminal) and state.left_inject is not None:
+        # If there is left injector, they won't be happy if we don't use them. So, return nothing.
+        return
+    result = to.generate_casts(value, state=state, config=config, session=session)
+    if result is None:
+        # If we fail while backtracking along a previously successful choice path, something has gone horribly wrong.
+        if isinstance(to, Terminal) and state.flow.backtracking():
+            raise AssertionError(
+                f"Terminal returned None, but we're backtracking along a choice path."
+            )
+        return
+    if __debug__:
+        if state.flow.history != result.flow.history:
+            state_same_flow = state.replace(flow=result.flow.track_to(state.flow))
+            result_second_call = to.generate_casts(
+                value,
+                state=state_same_flow,
+                config=config,
+                session=session
+            )
+            if result != result_second_call:
+                raise AssertionError(
+                    f"Combinator {to!r} returned different results when called the second time with the flow "
+                    "of the first result."
                 )
-                if result != result_second_call:
-                    raise AssertionError(
-                        f"Combinator {to!r} returned different results when called the second time with the flow "
-                        "of the first result."
-                    )
-        return result.replace(value=to.init(result.value))
-    elif isinstance(to, Terminal):
-        if state.left_inject is not None:
-            # If there is left injector, they won't be happy if we don't use them. So, return nothing.
-            return
-        else:
-            result = to.generate_casts(value, state=state, config=config, session=session)
-            if result is None:
-                # If we fail while backtracking along a previously successful choice path, something has gone horribly wrong.
-                if state.flow.backtracking():
-                    raise AssertionError(
-                        f"Terminal returned None, but we're backtracking along a choice path."
-                    )
-                return
-            return result
-    else:
-        # If no custom cast function is registered, raise an error
-        raise TypeError(f"No cast function registered for type {cls_or_impl!r}")
+    if isinstance(to, Combinator):
+        result = result.replace(value=to.init(result.value))
+    return result

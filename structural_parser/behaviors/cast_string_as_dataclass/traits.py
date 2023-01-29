@@ -1,41 +1,64 @@
 from __future__ import annotations
 
+from abc import ABCMeta
 from abc import abstractmethod
 from typing import Any
 from typing import Generator
 from typing import Optional
-from typing import Protocol
-from typing import Type
-from typing import runtime_checkable
+from typing import TypeVar
 
-from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode
 from structural_parser.structures.config import Config
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
 
+T = TypeVar("T")
 
-@runtime_checkable
-class Combinator(Protocol):
+
+class Combinator(metaclass=ABCMeta):
     """
     A protocol for combinator types.
     """
 
-    # __node_behaviour__: ClassVar[Literal["choice", "sequence", "repeat"]]
+    @classmethod
+    @abstractmethod
+    def init(cls, args) -> ~Generator[Any, Any, Any]:
+        """
+        Initialize a combinator with the given arguments.
+        """
+
+    @abstractmethod
+    def generate_casts(
+        self, value: str | String, *, state: State, config: Config, session: Session
+    ) -> Optional[Result]:
+        """
+        Cast a value to the combinator type.
+        """
+
+    def __eq__(self, other):
+        return isinstance(other, type(self)) and self.id == other.id
+
+
+class Terminal(metaclass=ABCMeta):
+    """
+    A protocol for terminal combinators.
+    """
 
     @staticmethod
     @abstractmethod
-    def get_args(self) -> tuple[Combinator, ...]:
+    def generate_casts(cls, value: str | String, *, state: State, config: Config, session: Session) -> Optional[Result]:
         """
-        Extract a value from the combinator.
+        Cast a value to the terminal type.
         """
 
+
+class CombinatorConvertor(metaclass=ABCMeta):
     @staticmethod
     @abstractmethod
-    def evolve_type(self, *args: Type[Combinator | RegisteredNode]):
+    def __target_check__(cls: type) -> bool:
         """
-        Make a copy of the combinator with the given arguments.
+        Check if the given type is a target of this implementation.
         """
 
     @staticmethod
@@ -47,40 +70,30 @@ class Combinator(Protocol):
 
     @staticmethod
     @abstractmethod
-    def generate_casts(cls, value: str | String, *, state: State, config: Config, session: Session) -> Optional[Result]:
+    def convert(self) -> Combinator:
         """
-        Cast a value to the combinator type.
+        Convert into a combinator.
         """
 
 
-@runtime_checkable
-class Terminal(Protocol):
-    """
-    A protocol for terminal combinators.
-    """
-
-    # __node_behaviour__: ClassVar[Literal["literal", "regex"]]
-
+class TerminalConvertor(metaclass=ABCMeta):
     @staticmethod
     @abstractmethod
-    def generate_casts(cls, value: str | String, *, state: State, config: Config, session: Session) -> Optional[Result]:
-        """
-        Cast a value to the terminal type.
-        """
-
-
-@runtime_checkable
-class Impl(Protocol):
-    @staticmethod
     def __target_check__(cls: type) -> bool:
         """
         Check if the given type is a target of this implementation.
         """
 
+    @staticmethod
+    @abstractmethod
+    def convert(self) -> Terminal:
+        """
+        Convert into a terminal.
+        """
 
-class CombinatorImpl(Combinator, Impl, Protocol):
-    pass
-
-
-class TerminalImpl(Terminal, Impl, Protocol):
-    pass
+    @staticmethod
+    @abstractmethod
+    def init(self, args) -> T:
+        """
+        Convert into a terminal.
+        """

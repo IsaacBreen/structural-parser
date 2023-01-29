@@ -6,7 +6,7 @@ from typing import Type
 
 from cachetools import cached
 
-from structural_parser.behaviors.cast_string_as_dataclass.traits import CombinatorImpl
+from structural_parser.behaviors.cast_string_as_dataclass.traits import CombinatorConvertor
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 
 
@@ -16,10 +16,10 @@ class CombinatorRegistry:
     A registry of combinators.
     """
 
-    implementations: list[Type[CombinatorImpl]] = field(default_factory=list)
+    implementations: list[Type[CombinatorConvertor]] = field(default_factory=list)
 
     @cached(cache={}, key=lambda self, value: value)
-    def get(self, t: type) -> Type[CombinatorImpl]:
+    def get(self, t: type) -> Type[CombinatorConvertor]:
         """
         Get a combinator from the registry.
         """
@@ -35,7 +35,7 @@ class CombinatorRegistry:
         """
         return any(method.__target_check__(combinator) for method in self.implementations)
 
-    def register(self, combinator: Type[CombinatorImpl]) -> Type[CombinatorImpl]:
+    def register(self, combinator: Type[CombinatorConvertor]) -> Type[CombinatorConvertor]:
         """
         Register a combinator.
         """

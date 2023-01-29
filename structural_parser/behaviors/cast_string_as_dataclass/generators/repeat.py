@@ -17,7 +17,7 @@ from structural_parser.utils.debug.profile.hit import hits
 
 def repeat_cast(
     value: str | String,
-    to_repeat: Type[Combinator | Terminal | RegisteredNode],
+    to_repeat: Combinator | Terminal,
     *,
     state: State,
     config: Config,

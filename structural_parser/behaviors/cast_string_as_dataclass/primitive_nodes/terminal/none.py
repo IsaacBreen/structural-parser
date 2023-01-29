@@ -13,6 +13,8 @@ from structural_parser.structures.string import String
 
 @dataclass(frozen=True)
 class NoneProxy(Terminal):
+    id: Optional[int] = None
+
     def generate_casts(
         self, value: str | String, *, state: State, config: Config, session: Session
     ) -> Optional[Result]:

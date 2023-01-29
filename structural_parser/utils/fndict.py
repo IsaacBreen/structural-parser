@@ -1,12 +1,12 @@
+import textwrap
 from abc import ABCMeta
 from collections.abc import MutableMapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Callable
 from typing import Iterator
 from typing import Optional
 from typing import TypeVar
 
-from structural_parser.structures.dataclasses import field
 from structural_parser.utils.singleton import singleton
 
 Query = TypeVar("Query")
@@ -17,7 +17,7 @@ Cache = TypeVar("Cache")
 CACHE_MISS, _ = singleton("CACHE_MISS")
 
 
-class _FnDictBase(MutableMapping[KeyFn, Value], metadata=ABCMeta):
+class _FnDictBase(MutableMapping[KeyFn, Value], metaclass=ABCMeta):
     """
     A base class that provides the implementation for a dictionary-like object that uses callable objects as keys.
 
@@ -31,9 +31,9 @@ class _FnDictBase(MutableMapping[KeyFn, Value], metadata=ABCMeta):
     """
 
     items: dict[KeyFn, Value] = field(default_factory=dict)
-    cache: Optional[Cache] = field(default=None, repr=False, eq=False)
-    cachefn: Optional[Callable[[Query], Value]] = field(default=None, repr=False, eq=False)
-    pedantic: bool = field(default=True, repr=True, eq=True)
+    cache: Optional[Cache] = field(default=None, repr=False, compare=False)
+    cachefn: Optional[Callable[[Query], Value]] = field(default=None, repr=False, compare=False)
+    pedantic: bool = field(default=True, repr=True, compare=True)
 
     def __post_init__(self) -> None:
         """
@@ -66,7 +66,7 @@ class _FnDictBase(MutableMapping[KeyFn, Value], metadata=ABCMeta):
         :param keyfn: The key of the item to be retrieved.
         :return: The value associated with the specified key.
         """
-        return self.items[keyfn]
+        return self.query(keyfn)
 
     def __len__(self) -> int:
         """
@@ -91,7 +91,11 @@ class _FnDictBase(MutableMapping[KeyFn, Value], metadata=ABCMeta):
         :param keyfn: The key to check for.
         :return: True if the key is in the dictionary, False otherwise.
         """
-        return keyfn in self.items
+        try:
+            self[keyfn]
+            return True
+        except KeyError:
+            return False
 
     def assert_at_most_one_match(self, query: Query) -> None:
         """
@@ -133,7 +137,7 @@ class _FnDictBase(MutableMapping[KeyFn, Value], metadata=ABCMeta):
                     self.cache[self.cachefn(query)] = value
                 return value
 
-        raise KeyError(f"No keyfn in {self} returned True when called with {query}")
+        raise KeyError(f"No keyfn for {query!r} in {textwrap.shorten(str(self), width=100)}")
 
 
 @dataclass
@@ -146,9 +150,9 @@ class FnDict(_FnDictBase[Query, Value, Cache]):
     """
 
     items: dict[KeyFn, Value] = field(default_factory=dict)
-    cache: Optional[Cache] = field(default=None, repr=False, eq=False)
-    cachefn: Optional[Callable[[Query], Value]] = field(default=None, repr=False, eq=False)
-    pedantic: bool = field(default=True, repr=True, eq=True)
+    cache: Optional[Cache] = field(default=None, repr=False, compare=False)
+    cachefn: Optional[Callable[[Query], Value]] = field(default=None, repr=False, compare=False)
+    pedantic: bool = field(default=True, repr=True, compare=True)
 
 
 @dataclass(frozen=True)
@@ -162,9 +166,9 @@ class FrozenFnDict(_FnDictBase[Query, Value, Cache]):
     """
 
     items: dict[KeyFn, Value] = field(default_factory=dict)
-    cache: Optional[Cache] = field(default=None, repr=False, eq=False)
-    cachefn: Optional[Callable[[Query], Value]] = field(default=None, repr=False, eq=False)
-    pedantic: bool = field(default=True, repr=True, eq=True)
+    cache: Optional[Cache] = field(default=None, repr=False, compare=False)
+    cachefn: Optional[Callable[[Query], Value]] = field(default=None, repr=False, compare=False)
+    pedantic: bool = field(default=True, repr=True, compare=True)
 
     def set(self, keyfn: KeyFn, value: Value) -> "FrozenFnDict[Query, Value, Cache]":
         """

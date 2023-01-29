@@ -9,9 +9,10 @@ from typing import Optional
 from typing import Type
 
 from structural_parser.behaviors.cast_string_as_dataclass.generators.sequential import sequential_cast
-from structural_parser.behaviors.cast_string_as_dataclass.proxy_nodes.postponed_init import PostponedInit
+from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.postponed_init import PostponedInit
 from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
+from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
@@ -19,18 +20,13 @@ from structural_parser.structures.state import State
 from structural_parser.structures.string import String
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class SequenceProxy(Combinator):
-    id: int
-    args: tuple[Combinator, ...]
-    __node_behaviour__: ClassVar[Literal["sequence", "choice", "repeat"]] = "sequence"
+    args: tuple[Combinator | Terminal, ...]
+    id: Optional[int] = None
 
-    def get_args(self) -> tuple[Combinator, ...]:
+    def tree_primitivize(self) -> tuple[Combinator | Terminal, ...]:
         return self.args
-
-    @staticmethod
-    def evolve_type(self, *args: Type[Combinator | RegisteredNode]):
-        return SequenceProxy(*args)
 
     def init(self, args) -> ~Generator[Any, Any, Any]:
         assert isinstance(args, tuple)

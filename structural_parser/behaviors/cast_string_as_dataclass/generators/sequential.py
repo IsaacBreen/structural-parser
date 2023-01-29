@@ -18,7 +18,7 @@ from structural_parser.utils.debug.profile.hit import hits
 
 def state_step(
     value: str | String,
-    *tos: Type[Combinator | Terminal | RegisteredNode],
+    *tos: Combinator | Terminal,
     state: State,
     config: Config,
     session: Session,
@@ -33,7 +33,7 @@ def state_step(
 
 def value_step(
     value: str | String,
-    *tos: Type[Combinator | Terminal | RegisteredNode],
+    *tos: Combinator | Terminal,
     state: State,
     config: Config,
     session: Session,
@@ -43,20 +43,20 @@ def value_step(
 
 
 def cast1(
-    value, *tos: Type[Combinator | Terminal | RegisteredNode], state: State, config: Config, session: Session
+    value, *tos: Combinator | Terminal, state: State, config: Config, session: Session
 ) -> Optional[Result]:
     return structural_string_cast_generator(value, tos[0], state=state, config=config, session=session)
 
 
 def cast2(
-    value, *tos: Type[Combinator | Terminal | RegisteredNode], state: State, config: Config, session: Session
+    value, *tos: Combinator | Terminal, state: State, config: Config, session: Session
 ) -> Optional[Result]:
     return sequential_cast(value, *tos[1:], state=state, config=config, session=session)
 
 
 def sequential_cast(
     value: str | String,
-    *tos: Type[Combinator | Terminal | RegisteredNode],
+    *tos: Combinator | Terminal,
     state: State,
     config: Config,
     session: Session,

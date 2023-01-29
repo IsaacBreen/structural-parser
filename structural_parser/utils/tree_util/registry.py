@@ -60,7 +60,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable
 from typing import Generic
+from typing import MutableMapping
 from typing import NamedTuple
+from typing import Optional
 from typing import Type
 from typing import TypeVar
 
@@ -93,7 +95,7 @@ class PrimitivizedNode(NamedTuple):
     """A primitivized node."""
 
     children: tuple[Primitive, ...]
-    aux_data: AuxData
+    aux_data: Optional[AuxData] = None
 
 
 class PrimitivizedTree(NamedTuple):
@@ -116,7 +118,7 @@ class PytreeRegistration(Generic[Node, AuxData, Primitive]):
 class PytreeRegistry(Generic[Primitive]):
     """Registry for Pytree nodes."""
 
-    registrations: dict[Type[Node], PytreeRegistration]
+    registrations: MutableMapping[Type[Node], PytreeRegistration]
 
     def get_registration(self, node_type: type) -> PytreeRegistration:
         """Get a registration."""

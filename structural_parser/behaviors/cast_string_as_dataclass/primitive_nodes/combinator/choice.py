@@ -2,35 +2,28 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any
-from typing import ClassVar
 from typing import Generator
-from typing import Literal
 from typing import Optional
-from typing import Type
 
 from structural_parser.behaviors.cast_string_as_dataclass.generators.choice import choice_cast
-from structural_parser.behaviors.cast_string_as_dataclass.proxy_nodes.postponed_init import PostponedInit
-from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode
+from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.postponed_init import PostponedInit
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
+from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
+from structural_parser.utils.tree_util.registry import PrimitivizedNode
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class ChoiceProxy(Combinator):
-    id: int
-    args: tuple[Combinator, ...]
-    __node_behaviour__: ClassVar[Literal["sequence", "choice", "repeat"]] = "choice"
+    args: tuple[Combinator | Terminal, ...]
+    id: Optional[int] = None
 
-    def get_args(self) -> tuple[Combinator, ...]:
-        return self.args
-
-    @staticmethod
-    def evolve_type(self, *args: Type[Combinator | RegisteredNode]):
-        return ChoiceProxy(*args)
+    def tree_primitivize(self) -> PrimitivizedNode:
+        return PrimitivizedNode(children=self.args)
 
     def init(self, args) -> ~Generator[Any, Any, Any]:
         return PostponedInit(id=self.id, args=args)

@@ -19,7 +19,7 @@ from structural_parser.utils.debug.profile.hit import hits
 
 def state_step_nonrecursive(
     value: str | String,
-    *choices: Type[Combinator | Terminal | RegisteredNode],
+    *choices: Combinator | Terminal,
     state: State,
     config: Config,
     session: Session,
@@ -32,7 +32,7 @@ def state_step_nonrecursive(
 
 def state_step_recursive(
     value: str | String,
-    *choices: Type[Combinator | Terminal | RegisteredNode],
+    *choices: Combinator | Terminal,
     state: State,
     config: Config,
     session: Session,
@@ -43,7 +43,7 @@ def state_step_recursive(
 
 def value_step(
     value: str | String,
-    *choices: Type[Combinator | Terminal | RegisteredNode],
+    *choices: Combinator | Terminal,
     state: State,
     config: Config,
     session: Session,
@@ -54,7 +54,7 @@ def value_step(
 
 def choice_cast(
     value: str | String,
-    *choices: Type[Combinator | Terminal | RegisteredNode],
+    *choices: Combinator | Terminal,
     state: State,
     config: Config,
     session: Session,
@@ -94,7 +94,7 @@ def choice_cast(
 
 def choice_cast_recursive(
     value: str | String,
-    *choices: Type[Combinator | Terminal | RegisteredNode],
+    *choices: Combinator | Terminal,
     state: State,
     config: Config,
     session: Session,
@@ -126,7 +126,7 @@ def choice_cast_recursive(
 
 def make_choice(
     value: str | String,
-    *choices: Type[Combinator | Terminal | RegisteredNode],
+    *choices: Combinator | Terminal,
     state: State,
     config: Config,
     session: Session,
