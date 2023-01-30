@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 from dataclasses import dataclass
 from typing import Literal
 from typing import NamedTuple
@@ -12,6 +13,8 @@ from structural_parser.behaviors.cast_string_as_dataclass import cast
 from structural_parser.useful.separated_list import SepList
 from structural_parser.utils.resolve_types import resolve_types
 from structural_parser.utils.typing import T
+
+sys.setrecursionlimit(10000)
 
 
 class TestCase(NamedTuple):
@@ -396,6 +399,10 @@ class X:
         (X, "aa"),
         (X, "aaa"),
         (X, "aaaa"),
+        (X, "a" * 10),
+        (X, "a" * 20),
+        (X, "a" * 40),
+        (X, "a" * 80),
     ],
 )
 def test_arithmetic_expression_does_not_fail(start, string):
