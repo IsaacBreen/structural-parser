@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from dataclasses import field
 from dataclasses import replace
+from typing import Optional
 from typing import TypeVar
 
 T = TypeVar("T")
@@ -11,7 +12,6 @@ V = TypeVar("V")
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ControlFlowManager:
-    # history: ImmutableList[int] = field(default=ImmutableList(()))
     history: int = field(default=0)
     cursor: int = field(default=0)
     current_branches: int = field(default=0)
@@ -53,12 +53,22 @@ class ControlFlowManager:
         return not self.cursor_at_end()
 
     def replace(
-        self, history: int = None, cursor: int = None, current_branches: int = None, current_bits: int = None
+        self,
+        history: Optional[int] = None,
+        cursor: Optional[int] = None,
+        current_branches: Optional[int] = None,
+        current_bits: Optional[int] = None,
     ) -> ControlFlowManager:
+        kwargs = {}
+        if history is not None:
+            kwargs["history"] = history
+        if cursor is not None:
+            kwargs["cursor"] = cursor
+        if current_branches is not None:
+            kwargs["current_branches"] = current_branches
+        if current_bits is not None:
+            kwargs["current_bits"] = current_bits
         return replace(
             self,
-            history=history if history is not None else self.history,
-            cursor=cursor if cursor is not None else self.cursor,
-            current_branches=current_branches if current_branches is not None else self.current_branches,
-            current_bits=current_bits if current_bits is not None else self.current_bits,
+            **kwargs,
         )
