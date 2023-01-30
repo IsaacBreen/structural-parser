@@ -26,7 +26,7 @@ def state_step_nonrecursive(
     result: Result,
 ) -> State:
     return state.replace(
-        left_inject=(ParseArgs(value, choices), result), skip=state.skip[:-1], flow=result.flow
+        left_inject = (ParseArgs(value, choices), result), skip = state.skip, flow = result.flow
     )
 
 
