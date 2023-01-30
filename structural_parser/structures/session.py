@@ -6,7 +6,7 @@ from attrs import define
 from attrs import field
 
 from structural_parser.structures.string import String
-
+import uuid
 
 @define(frozen=False)
 class MismatchInfo:
@@ -18,6 +18,7 @@ class MismatchInfo:
 class Session:
     longest_mismatch: MismatchInfo = field(default=None)
     num_mismatches: int = field(default=0)
+    id: int = field(factory=lambda: uuid.uuid4().int)
 
     def register_mismatch(self, leftover: str | String, expected: Any) -> None:
         self.num_mismatches += 1

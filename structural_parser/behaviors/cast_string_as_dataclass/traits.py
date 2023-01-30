@@ -39,6 +39,9 @@ class Combinator(metaclass=ABCMeta):
     def __eq__(self, other):
         return isinstance(other, type(self)) and self.id == other.id
 
+    def __hash__(self):
+        return hash(self.id)
+
 
 class Terminal(metaclass=ABCMeta):
     """
