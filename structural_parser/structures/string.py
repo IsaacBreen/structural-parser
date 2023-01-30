@@ -32,9 +32,7 @@ class String(UserString):
             actual_string=_string if _string is not Nothing else self.actual_string,
             start=index if index is not Nothing else self.start,
             stop=stop if stop is not Nothing else self.stop,
-            indent_stack=indent_stack
-            if indent_stack is not Nothing
-            else self.indent_stack,
+            indent_stack=indent_stack if indent_stack is not Nothing else self.indent_stack,
         )
 
     @property
@@ -59,9 +57,7 @@ class String(UserString):
             if item.stop is not None and item.stop < 0:
                 raise ValueError("Stop cannot be negative.")
             start = self.start + (item.start if item.start is not None else 0)
-            stop = self.start + (
-                item.stop if item.stop is not None else len(self.actual_string)
-            )
+            stop = self.start + (item.stop if item.stop is not None else len(self.actual_string))
             if self.stop is not None:
                 stop = min(stop, self.stop)
             return self.replace(
@@ -103,10 +99,7 @@ class String(UserString):
             if self.actual_string is other.actual_string:
                 return self.bounds == other.bounds
             else:
-                return (
-                        self.actual_string[self.start: self.stop]
-                        == other.actual_string[other.start: other.stop]
-                )
+                return self.actual_string[self.start: self.stop] == other.actual_string[other.start: other.stop]
         else:
             return False
 
