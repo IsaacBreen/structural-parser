@@ -5,7 +5,6 @@ from typing import MutableMapping
 from typing import Optional
 
 from cachetools import LRUCache
-from cachetools import cached
 
 from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import persist_until_both_satisfied
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
@@ -28,9 +27,7 @@ def state_step_nonrecursive(
     session: Session,
     result: Result,
 ) -> State:
-    return state.replace(
-        left_inject=(ParseArgs(value, choices), result), flow=result.flow
-    )
+    return state.replace(left_inject=(ParseArgs(value, choices), result), flow=result.flow)
 
 
 def state_step_recursive(
@@ -55,14 +52,18 @@ def value_step(
     return value
 
 
-def cache_caster(cache: MutableMapping[tuple[str | String, tuple[Combinator | Terminal, ...], int], MutableMapping[State, Result]]):
+def cache_caster(
+    cache: MutableMapping[tuple[str | String, tuple[Combinator | Terminal, ...], int], MutableMapping[State, Result]]
+):
     def decorator(f):
         @wraps(f)
         def wrapper(value: str | String, *tos: Combinator | Terminal, state: State, config: Config, session: Session):
             key1 = (value, tuple(tos), session.id)
             if key1 in cache:
                 for key2, result in cache[key1].items():
-                    if state.flow.consistent(key2.flow, result.flow) and state.replace(flow=None) == key2.replace(flow=None):
+                    if state.flow.consistent(key2.flow, result.flow) and state.replace(flow=None) == key2.replace(
+                            flow=None
+                    ):
                         result_flow = state.flow.splice(key2.flow, result.flow)
                         assert key2.flow.consistent(state.flow, result_flow)
                         assert state.flow.consistent(state.flow, result_flow)
@@ -78,8 +79,11 @@ def cache_caster(cache: MutableMapping[tuple[str | String, tuple[Combinator | Te
                     cache[key1] = {}
                 cache[key1][state] = result
             return result
+
         return wrapper
+
     return decorator
+
 
 @cache_caster(LRUCache(maxsize=256))
 def choice_cast(

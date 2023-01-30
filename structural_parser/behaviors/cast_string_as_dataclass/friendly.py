@@ -60,9 +60,7 @@ def cast(
         f"Could not cast {textwrap.shorten(str(string_obj), width=50, placeholder='...')!r} to {textwrap.shorten(str(to), width=50, placeholder='...')!r}"
     )
     if session.longest_mismatch is None:
-        error.add_note(
-            "No terminals matched at all."
-        )
+        error.add_note("No terminals matched at all.")
     else:
         if session.longest_mismatch.leftover == "\0":
             error.add_note("Matched the entire string except for the string terminator, which was not expected.")

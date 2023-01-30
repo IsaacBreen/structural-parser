@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import uuid
 from typing import Any
 
 from attrs import define
 from attrs import field
 
 from structural_parser.structures.string import String
-import uuid
+
 
 @define(frozen=False)
 class MismatchInfo:
@@ -22,9 +23,7 @@ class Session:
 
     def register_mismatch(self, leftover: str | String, expected: Any) -> None:
         self.num_mismatches += 1
-        if self.longest_mismatch is None or len(leftover) < len(
-                self.longest_mismatch.leftover
-        ):
+        if self.longest_mismatch is None or len(leftover) < len(self.longest_mismatch.leftover):
             self.longest_mismatch = MismatchInfo(leftover, [expected])
         elif len(leftover) == len(self.longest_mismatch.leftover):
             self.longest_mismatch.expected.append(expected)
