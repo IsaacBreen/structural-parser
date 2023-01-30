@@ -4,6 +4,9 @@ from collections import UserString
 from dataclasses import dataclass
 from typing import Optional
 
+from cachetools import LRUCache
+from cachetools import cached
+
 from structural_parser.structures.dataclasses import field
 from structural_parser.utils.nothing import Nothing
 
@@ -14,6 +17,7 @@ class String(UserString):
     start: int = field(default=0)
     stop: Optional[int] = field(default=None)
     indent_stack: tuple[int, ...] = field(default=(0,))
+    data_cached: Optional[str] = field(init=False, default=None, repr=False, compare=False, hash=False)
 
     def __post_init__(self):
         if self.start < 0:
@@ -45,8 +49,11 @@ class String(UserString):
         return start, stop
 
     @property
+    @cached(cache=LRUCache(maxsize=1024), key=lambda self: (self.actual_string, self.start, self.stop))
     def data(self) -> str:
-        return self.actual_string[self.start: self.stop]
+        if self.data_cached is None:
+            object.__setattr__(self, "data_cached", self.actual_string[self.start: self.stop])
+        return self.data_cached
 
     def __getitem__(self, item: int | slice) -> String:
         if isinstance(item, slice):

@@ -11,7 +11,6 @@ from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.postpo
 from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.terminal.literal import LiteralProxy
 from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.terminal.none import NoneProxy
 from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.terminal.regex import RegexProxy
-from structural_parser.behaviors.cast_string_as_dataclass.resolve import resolve_class
 from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import CombinatorConvertor

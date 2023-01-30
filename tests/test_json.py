@@ -71,7 +71,7 @@ def test_json_random(rng_seed):
 
 json_path = pathlib.Path(__file__).parent / "data" / "json"
 json_files = list(sorted(json_path.glob("*.json")))
-json_files = json_files[:1]
+json_files = json_files[:3]
 
 
 @pytest.mark.parametrize("path", json_files, ids=[path.name for path in json_files])

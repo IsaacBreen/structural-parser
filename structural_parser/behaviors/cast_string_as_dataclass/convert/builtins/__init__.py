@@ -12,6 +12,11 @@ from typing import Literal
 from typing import get_origin
 
 from cachetools import cached
+from typing_inspect import is_generic_type
+from typing_inspect import is_literal_type
+from typing_inspect import is_tuple_type
+from typing_inspect import is_union_type
+
 from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.combinator.choice import ChoiceProxy
 from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.combinator.repeat import RepeatProxy
 from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.combinator.sequence import SequenceProxy
@@ -26,10 +31,6 @@ from structural_parser.structures.dataclasses import METADATA_KEY
 from structural_parser.structures.dataclasses import get_matcher
 from structural_parser.utils.resolve_types import fields
 from structural_parser.utils.tree_util.registry import PrimitivizedNode
-from typing_inspect import is_generic_type
-from typing_inspect import is_literal_type
-from typing_inspect import is_tuple_type
-from typing_inspect import is_union_type
 
 
 class DataclassSequence(CombinatorConvertor):
