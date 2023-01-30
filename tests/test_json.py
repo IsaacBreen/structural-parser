@@ -74,7 +74,6 @@ json_files = list(sorted(json_path.glob("*.json")))
 json_files = json_files[:1]
 
 
-# @pytest.mark.timeout(10)
 @pytest.mark.parametrize("path", json_files, ids=[path.name for path in json_files])
 def test_json_file(path):
     with open(path) as f:
