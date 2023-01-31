@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from dataclasses import field
 from dataclasses import replace
+from typing import ClassVar
 from typing import Optional
 from typing import TypeVar
 
@@ -16,6 +17,7 @@ class ControlFlowManager:
     cursor: int = field(default=0)
     current_branches: int = field(default=0)
     current_bits: int = field(default=0)
+    MAX_HISTORY_SIZE_SO_FAR: ClassVar[int] = 1024
 
     def next(self, branches: int) -> ControlFlowManager:
         branches += 1  # leave room for an invalid backtracking branch
@@ -44,6 +46,10 @@ class ControlFlowManager:
     def increment_current(self) -> ControlFlowManager:
         if not self.can_increment_current():
             raise ValueError("Cannot increment current")
+        if self.history.__sizeof__() > type(self).MAX_HISTORY_SIZE_SO_FAR:
+            print(f"Warning: history is getting large: {self.history.__sizeof__()} bytes")
+            type(self).MAX_HISTORY_SIZE_SO_FAR = self.history.__sizeof__() * 2
+
         return self.replace(history=self.history + (1 << (self.cursor - self.current_bits)))
 
     def cursor_at_end(self) -> bool:
