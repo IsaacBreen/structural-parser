@@ -17,7 +17,6 @@ class String(UserString):
     start: int = field(default=0)
     stop: Optional[int] = field(default=None)
     indent_stack: tuple[int, ...] = field(default=(0,))
-    data_cached: Optional[str] = field(init=False, default=None, repr=False, compare=False, hash=False)
 
     def __post_init__(self):
         if self.start < 0:
@@ -51,9 +50,7 @@ class String(UserString):
     @property
     @cached(cache=LRUCache(maxsize=1024), key=lambda self: (self.actual_string, self.start, self.stop))
     def data(self) -> str:
-        if self.data_cached is None:
-            object.__setattr__(self, "data_cached", self.actual_string[self.start: self.stop])
-        return self.data_cached
+        return self.actual_string[self.start : self.stop]
 
     def __getitem__(self, item: int | slice) -> String:
         if isinstance(item, slice):
@@ -114,4 +111,4 @@ class String(UserString):
         return self.__eq__(other)
 
     def __hash__(self) -> int:
-        return hash(self.data)
+        return hash((self.actual_string, self.start, self.stop))
