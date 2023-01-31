@@ -26,7 +26,7 @@ def cast(
     allow_partial_match: bool = False,
 ):
     if session is None:
-        session = Session()
+        session = Session(string=value)
 
     # Preprocess the string.
     string_obj = value if isinstance(value, String) else String(value)
