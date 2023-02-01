@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from dataclasses import field
 from dataclasses import replace
@@ -35,6 +36,7 @@ class ControlFlowManager:
 
     def track_to(self, to: ControlFlowManager) -> ControlFlowManager:
         assert to.cursor <= self.cursor
+        assert to.history & ((1 << to.cursor) - 1) == self.history & ((1 << to.cursor) - 1)
         return self.replace(cursor=to.cursor, current_branches=to.current_branches, current_bits=to.current_bits)
 
     def forget_subsequent(self) -> ControlFlowManager:
@@ -47,7 +49,7 @@ class ControlFlowManager:
         if not self.can_increment_current():
             raise ValueError("Cannot increment current")
         if self.history.__sizeof__() > type(self).MAX_HISTORY_SIZE_SO_FAR:
-            print(f"Warning: history is getting large: {self.history.__sizeof__()} bytes")
+            logging.warning(f"History is getting large: {self.history.__sizeof__()} bytes")
             type(self).MAX_HISTORY_SIZE_SO_FAR = self.history.__sizeof__() * 2
 
         return self.replace(history=self.history + (1 << (self.cursor - self.current_bits)))
@@ -66,7 +68,9 @@ class ControlFlowManager:
         # Discard the past
         self_history = self.history >> self.cursor
         other_before_history = other_before.history >> other_before.cursor
-        other_after_history = other_after.history >> other_after.cursor
+        other_after_history = other_after.history >> other_before.cursor
+        other_before_history = other_before.history >> other_before.cursor
+        other_after_history = other_after.history >> other_before.cursor
 
         # Compare the first parts of the self and other before histories
         max_cursor = max(self.cursor, other_before.cursor)
@@ -78,6 +82,12 @@ class ControlFlowManager:
         self_history = self_history & ((1 << displacement) - 1)
         other_before_history = other_before_history & ((1 << displacement) - 1)
         other_after_history = other_after_history & ((1 << displacement) - 1)
+
+        if other_before_history != other_after_history:
+            # TODO: We cannot deal with histories where a backtrack has occurred without knowing *where* the backtrack
+            #  occurred; we need to know whether the backtrack occured due to a feature present in the other history
+            #  which is not present in this history, or vice versa.
+            return False
 
         # The histories are consistent iff this part of the self history is the same as the other before history
         return self_history == other_before_history
@@ -108,8 +118,8 @@ class ControlFlowManager:
         self_history_masked = self.history - (self.history & (mask << self.cursor))
 
         if other_before_history != other_after_history:
-            # There was a backtracking branch at some point. Hence, the subsequent history of the other was erased, and
-            # so we must erase the subsequent history of self as well.
+            # There was a backtracking branch at some point. So, the subsequent history of the other was erased, and
+            # we must erase the subsequent history of self as well.
             self_history_masked = self_history_masked & ((1 << self.cursor) - 1)
 
         spliced_history = self_history_masked | (other_after_history << self.cursor)
@@ -120,6 +130,18 @@ class ControlFlowManager:
             current_branches=other_after.current_branches,
             current_bits=other_after.current_bits,
         )
+
+    def is_consistent_with_being_a_past_of(self, future: ControlFlowManager) -> bool:
+        """
+        Checks if this control flow history is consistent with being a descendant of the other control flow history.
+        """
+        if self.cursor > future.cursor:
+            return False
+
+        # Discard history beyond self.cursor
+        mask = (1 << self.cursor) - 1
+
+        return (self.history & mask) == (future.history & mask)
 
     def replace(
         self,
@@ -141,3 +163,12 @@ class ControlFlowManager:
             self,
             **kwargs,
         )
+
+    def __repr__(self) -> str:
+        return f"ControlFlowManager(history={bin(self.history)!r}, cursor={self.cursor!r}, current_branches={self.current_branches!r}, current_bits={self.current_bits!r})"
+
+    def __rich_repr__(self) -> str:
+        yield repr(bin(self.history))
+        yield repr(self.cursor)
+        yield repr(self.current_branches)
+        yield repr(self.current_bits)
