@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import textwrap
 from dataclasses import dataclass
 from typing import Generic
 
@@ -13,27 +14,27 @@ from structural_parser.utils.typing import T
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Result(Generic[T]):
-    value: T
-    leftover: str | String
-    added_or_popped_choice: bool = False
+    value: T = field()
+    leftover: str | String = field()
     flow: ControlFlowManager = field()
 
     def replace(
         self,
         value: T = Nothing,
-        leftover: str = Nothing,
-        added_or_popped_choice: bool = Nothing,
+        leftover: str | String = Nothing,
         flow: ControlFlowManager = Nothing,
     ) -> Result[T]:
         hits["Result.replace"] += 1
         return Result(
             value=value if value is not Nothing else self.value,
             leftover=leftover if leftover is not Nothing else self.leftover,
-            added_or_popped_choice=self.added_or_popped_choice
-            if added_or_popped_choice is Nothing
-            else added_or_popped_choice,
             flow=flow if flow is not Nothing else self.flow,
         )
 
     def __hash__(self) -> int:
         return hash((type(self)))
+
+    def __repr__ (self) -> str:
+        value = textwrap.shorten(repr(self.value), width=200, placeholder="...")
+        leftover = textwrap.shorten(repr(self.leftover), width=200, placeholder="...")
+        return f"Result({value}, {leftover}, {self.flow})"
