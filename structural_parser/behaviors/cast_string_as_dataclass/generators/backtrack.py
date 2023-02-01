@@ -70,12 +70,12 @@ def persist_until_both_satisfied(
             return
         if i > 0 and not result1.flow.cursor_at_end():
             raise AssertionError("Didn't get to the end of the flow while backtracking.")
+        state2 = state_step(value, *tos, state=state, config=config, session=session, result=result1)
+        value2 = value_step(value, *tos, state=state, config=config, session=session, result=result1)
         if cast1_must_consume and result1.leftover == value:
-            # We must consume the input, but we didn't. Don't bother trying to cast2.
             pass
+            # We must consume the input, but we didn't. Don't bother trying to cast2.
         else:
-            state2 = state_step(value, *tos, state=state, config=config, session=session, result=result1)
-            value2 = value_step(value, *tos, state=state, config=config, session=session, result=result1)
             result2 = cast2(value2, *tos, state=state2, config=config, session=session)
             if result2 is not None:
                 return result1, result2
@@ -85,5 +85,6 @@ def persist_until_both_satisfied(
         if not result1.flow.can_increment_current():
             return
         state = state.replace(flow=result1.flow.forget_subsequent().increment_current().track_to(state.flow))
+        session.register_backtrack(value_start=value, value_before_fail=value2)
         hits["backtrack"] += 1
         i += 1
