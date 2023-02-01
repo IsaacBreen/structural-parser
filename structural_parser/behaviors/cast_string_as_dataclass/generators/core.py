@@ -9,6 +9,7 @@ from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
+from deepdiff import DeepDiff
 
 
 def structural_string_cast_generator(
@@ -26,24 +27,21 @@ def structural_string_cast_generator(
     if result is None:
         # If we fail while backtracking along a previously successful choice path, something has gone horribly wrong.
         if isinstance(to, Terminal) and state.flow.backtracking():
-            raise AssertionError(
-                f"Terminal returned None, but we're backtracking along a choice path."
-            )
+            raise AssertionError(f"Combinator {to} failed while backtracking.")
         return
     if __debug__:
         if state.flow.history != result.flow.history:
             state_same_flow = state.replace(flow=result.flow.track_to(state.flow))
-            result_second_call = to.generate_casts(
-                value,
-                state=state_same_flow,
-                config=config,
-                session=session
-            )
+            result_second_call = to.generate_casts(value, state=state_same_flow, config=config, session=session)
             if result != result_second_call:
-                raise AssertionError(
-                    f"Combinator {to!r} returned different results when called the second time with the flow "
-                    "of the first result."
+                error = AssertionError(
+                    f"Combinator returned different results when called the second time with the flow "
+                    f"of the first result."
                 )
+                error.add_note(f"Combinator: {to}")
+                error.add_note(f"First result: {result}")
+                error.add_note(f"Second result: {result_second_call}")
+                raise error
     if isinstance(to, Terminal):
         # Register a match
         session.register_match(value, result)
