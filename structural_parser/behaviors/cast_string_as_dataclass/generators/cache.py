@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from functools import wraps
+from typing import Callable
 from typing import MutableMapping
 
 from rich import print
@@ -17,7 +18,7 @@ from structural_parser.structures.string import String
 def caster_cache(
     cache: MutableMapping[tuple[str | String, tuple[Combinator | Terminal, ...], int], MutableMapping[State, Result]]
 ):
-    def decorator(f):
+    def decorator(f: Callable[..., Result]) -> Callable[..., Result]:
         @wraps(f)
         def wrapper(value: str | String, *tos: Combinator | Terminal, state: State, config: Config, session: Session):
             key1 = (value, tuple(tos), session.id)
@@ -40,9 +41,9 @@ def caster_cache(
                         assert state.flow.consistent(state.flow, result_flow)
                         assert state.flow.is_consistent_with_being_a_past_of(result_flow)
                         final_result = result.replace(flow=result_flow)
-                        # if __debug__:
-                        #     expected_result = f(value, *tos, state=state, config=config, session=session)
-                        #     assert final_result == expected_result
+                        if __debug__:
+                            expected_result = f(value, *tos, state=state, config=config, session=session)
+                            assert final_result == expected_result
                         if any(
                             [
                                 # final_result.flow.history
@@ -59,15 +60,18 @@ def caster_cache(
                             print("expected_result_flow=\\", expected_result.flow)
                             print(f"len(cache[key1])={len(cache[key1])}")
                             assert final_result == expected_result
+                        final_result = final_result.replace(flow=final_result.flow.prepare_to_be_return(state.flow))
                         return final_result
 
-            result = f(value, *tos, state=state, config=config, session=session)
+            state_for_execution = state.replace(flow=state.flow.prepare_to_be_arg())
+            result = f(value, *tos, state=state_for_execution, config=config, session=session)
             if result is not None:
                 # if result.flow.history == 82071500351704681947576858369362828835458633429865299624173739100034733636943644905823333999976863899908:
                 #     raise AssertionError
                 if key1 not in cache:
                     cache[key1] = {}
-                cache[key1][state] = result
+                cache[key1][state_for_execution] = result
+                result = result.replace(flow=result.flow.prepare_to_be_return(state.flow))
             return result
 
         return wrapper

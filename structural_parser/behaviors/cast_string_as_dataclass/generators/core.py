@@ -10,6 +10,7 @@ from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
 from deepdiff import DeepDiff
+from structural_parser.utils.controlflowmanager import ControlFlowManager
 
 
 def structural_string_cast_generator(
@@ -31,9 +32,11 @@ def structural_string_cast_generator(
         return
     if __debug__:
         if state.flow.history != result.flow.history:
-            state_same_flow = state.replace(flow=result.flow.track_to(state.flow))
+            state_same_flow = state.replace(flow=state.flow.replace_history(result.flow))
             result_second_call = to.generate_casts(value, state=state_same_flow, config=config, session=session)
-            if result != result_second_call:
+            result_to_compare = result.replace(flow=result.flow.forget_subsequent())
+            result_second_call_to_compare = result_second_call.replace(flow=result_second_call.flow.forget_subsequent().replace(did_backtrack=result_second_call.flow.did_backtrack or result.flow.did_backtrack))
+            if result_to_compare != result_second_call_to_compare:
                 error = AssertionError(
                     f"Combinator returned different results when called the second time with the flow "
                     f"of the first result."
@@ -47,4 +50,5 @@ def structural_string_cast_generator(
         session.register_match(value, result)
     if isinstance(to, Combinator):
         result = result.replace(value=to.init(result.value))
+    assert state.flow.cursor_max <= result.flow.cursor_max
     return result

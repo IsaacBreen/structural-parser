@@ -51,7 +51,9 @@ def value_step(
     return value
 
 
-@caster_cache(LRUCache(maxsize=1024))
+# @caster_cache(LRUCache(maxsize=512))
+# @caster_cache(LRUCache(maxsize=512))
+@caster_cache({})
 def choice_cast(
     value: str | String,
     *choices: Combinator | Terminal,
