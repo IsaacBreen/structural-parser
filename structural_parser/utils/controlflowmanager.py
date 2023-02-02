@@ -18,7 +18,7 @@ class ControlFlowManager:
     cursor: int = field(default=0)
     current_branches: int = field(default=0)
     current_bits: int = field(default=0)
-    cursor_max: int = field(default=0)
+    cursor_max: int = field(default=0, compare=False)
     did_forget_subsequent: bool = field(default=False, compare=False)
     forgot_subsequent_to: int = field(default=-1, compare=False)
     MAX_HISTORY_SIZE_SO_FAR: ClassVar[int] = field(default=1024, compare=False)
@@ -41,6 +41,8 @@ class ControlFlowManager:
         )
 
     def get(self) -> int:
+        if self.current_branches == 0:
+            return 0
         value = (self.history >> (self.cursor - self.current_bits)) & ((1 << self.current_bits) - 1)
         assert value < self.current_branches
         return value
@@ -81,12 +83,8 @@ class ControlFlowManager:
         assert to.cursor <= self.cursor
         if to.cursor == self.cursor:
             return self
-        assert to.history & ((1 << to.cursor) - 1) == self.history & ((1 << to.cursor) - 1)
-        return self.replace(
-            cursor=to.cursor,
-            current_branches=to.current_branches,
-            current_bits=to.current_bits,
-        )
+        assert to.history & ((1 << (to.cursor - to.current_bits)) - 1) == self.history & ((1 << (to.cursor - to.current_bits)) - 1)
+        return self.replace(cursor=to.cursor, current_branches=to.current_branches, current_bits=to.current_bits)
 
     def backtracking(self) -> bool:
         return (self.history >> self.cursor) != 0

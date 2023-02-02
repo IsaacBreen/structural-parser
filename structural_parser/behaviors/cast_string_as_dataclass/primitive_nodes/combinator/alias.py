@@ -31,5 +31,5 @@ class Alias(Combinator):
 
     def generate_casts(
         self, value: str | String, *, state: State, config: Config, session: Session
-    ) -> FuncResult[Result]:
+    ) -> FuncResult[Result, Exception]:
         return config.symbol_table[self.id].generate_casts(value, state=state, config=config, session=session)

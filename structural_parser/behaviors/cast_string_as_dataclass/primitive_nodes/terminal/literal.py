@@ -23,7 +23,7 @@ class LiteralProxy(Terminal):
 
     def generate_casts(
         self, value: str | String, *, state: State, config: Config, session: Session
-    ) -> FuncResult[Result]:
+    ) -> FuncResult[Result, Exception]:
         # Get the literal type's value
         # Return the result if the value starts with the literal
         if value.startswith(self.value_to_match):

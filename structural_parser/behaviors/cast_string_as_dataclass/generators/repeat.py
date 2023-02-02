@@ -26,7 +26,7 @@ def repeat_cast(
     config: Config,
     session: Session,
     min_reps: int = 0,
-) -> FuncResult[Result]:
+) -> FuncResult[Result, Exception]:
     hits["repeat_cast"] += 1
 
     state = state.replace(flow=state.flow.next(3))

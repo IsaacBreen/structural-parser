@@ -45,13 +45,13 @@ def value_step(
 
 def cast1(
     value, *tos: Combinator | Terminal, state: State, config: Config, session: Session
-) -> FuncResult[Result]:
+) -> FuncResult[Result, Exception]:
     return structural_string_cast_generator(value, tos[0], state=state, config=config, session=session)
 
 
 def cast2(
     value, *tos: Combinator | Terminal, state: State, config: Config, session: Session
-) -> FuncResult[Result]:
+) -> FuncResult[Result, Exception]:
     return sequential_cast(value, *tos[1:], state=state, config=config, session=session)
 
 
@@ -65,7 +65,7 @@ def sequential_cast(
     state: State,
     config: Config,
     session: Session,
-) -> FuncResult[Result]:
+) -> FuncResult[Result, Exception]:
     if len(tos) == 0:
         # Return an empty tuple if no types are provided
         return ok(Result(value=(), leftover=value, flow=state.flow))

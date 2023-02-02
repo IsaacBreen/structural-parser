@@ -399,13 +399,13 @@ class X:
         (X, "aa"),
         (X, "aaa"),
         (X, "aaaa"),
+        (X, "a" * 5),
         (X, "a" * 10),
         (X, "a" * 20),
         (X, "a" * 40),
         (X, "a" * 80),
     ],
 )
-@pytest.mark.skip(reason="This test is too slow")
 def test_arithmetic_expression_does_not_fail(start, string):
     cast(start, string)
 

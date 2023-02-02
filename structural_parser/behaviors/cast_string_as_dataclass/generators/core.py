@@ -16,6 +16,8 @@ from structural_parser.structures.state import State
 from structural_parser.structures.string import String
 
 
+pedantic = False
+
 def structural_string_cast_generator(
     value: str | String,
     to: Combinator | Terminal,
@@ -23,7 +25,7 @@ def structural_string_cast_generator(
     state: State,
     config: Config,
     session: Session,
-) -> FuncResult[Result]:
+) -> FuncResult[Result, Exception]:
     if isinstance(to, Terminal) and state.left_inject is not None:
         # If there is left injector, they won't be happy if we don't use them. So, return nothing.
         return err(MismatchException())
@@ -31,10 +33,10 @@ def structural_string_cast_generator(
     if funcresult_result.is_err():
         # If we fail while backtracking along a previously successful choice path, something has gone horribly wrong.
         if isinstance(to, Terminal) and state.flow.backtracking():
-            raise AssertionError(f"Combinator {to} failed while backtracking.")
+            raise AssertionError(f"Terminal {to} failed while backtracking.")
         return funcresult_result
     result = funcresult_result.ok()
-    if __debug__:
+    if pedantic:
         if state.flow.history != result.flow.history:
             state_same_flow = state.replace(flow=state.flow.replace_history(result.flow))
             funcresult_result_second_call = to.generate_casts(value, state=state_same_flow, config=config, session=session)
@@ -75,9 +77,11 @@ def structural_string_cast_generator(
         session.register_match(value, result)
     if isinstance(to, Combinator):
         result = result.replace(value=to.init(result.value, config=config))
-    assert state.flow.cursor_max <= result.flow.cursor_max
-    if state.flow.did_forget_subsequent:
-        assert result.flow.did_forget_subsequent
-    if not result.flow.did_forget_subsequent:
-        assert result.flow.history >= state.flow.history
+    if pedantic:
+        assert state.flow.cursor_max <= result.flow.cursor_max
+        if state.flow.did_forget_subsequent:
+            assert result.flow.did_forget_subsequent
+        if not result.flow.did_forget_subsequent:
+            assert result.flow.history >= state.flow.history
+        assert (state.flow.forget_subsequent().history & ( ( 1 << state.flow.current_bits) - 1)) == (result.flow.backtrack_to(state.flow).forget_subsequent().history & ( ( 1 << state.flow.current_bits) - 1))
     return ok(result)

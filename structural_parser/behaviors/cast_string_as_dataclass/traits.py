@@ -43,7 +43,7 @@ class Combinator(metaclass=ABCMeta):
     @abstractmethod
     def generate_casts(
         self, value: str | String, *, state: State, config: Config, session: Session
-    ) -> FuncResult[Result]:
+    ) -> FuncResult[Result, Exception]:
         """
         Cast a value to the combinator type.
         """
@@ -69,7 +69,7 @@ class Terminal(metaclass=ABCMeta):
 
     @staticmethod
     @abstractmethod
-    def generate_casts(cls, value: str | String, *, state: State, config: Config, session: Session) -> FuncResult[Result]:
+    def generate_casts(cls, value: str | String, *, state: State, config: Config, session: Session) -> FuncResult[Result, Exception]:
         """
         Cast a value to the terminal type.
         """

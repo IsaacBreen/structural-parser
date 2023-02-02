@@ -21,5 +21,5 @@ class NoneProxy(Terminal):
 
     def generate_casts(
         self, value: str | String, *, state: State, config: Config, session: Session
-    ) -> FuncResult[Result]:
+    ) -> FuncResult[Result, Exception]:
         return ok(Result(value=None, leftover=value, flow=state.flow))

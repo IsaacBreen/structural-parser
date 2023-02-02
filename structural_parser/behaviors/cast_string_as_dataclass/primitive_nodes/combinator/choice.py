@@ -34,5 +34,5 @@ class ChoiceProxy(Combinator):
 
     def generate_casts(
         self, value: str | String, *, state: State, config: Config, session: Session
-    ) -> FuncResult[Result]:
+    ) -> FuncResult[Result, Exception]:
         return choice_cast(value, *self.args, state=state, config=config, session=session)

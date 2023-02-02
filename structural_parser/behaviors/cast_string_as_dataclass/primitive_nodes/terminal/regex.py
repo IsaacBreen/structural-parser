@@ -24,7 +24,7 @@ class RegexProxy(Terminal):
 
     def generate_casts(
         self, value: str | String, *, state: State, config: Config, session: Session
-    ) -> FuncResult[Result]:
+    ) -> FuncResult[Result, Exception]:
         if isinstance(value, String):
             if value.stop is not None:
                 match = self.pattern.match(value.actual_string, pos=value.start, endpos=value.stop)

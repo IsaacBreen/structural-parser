@@ -62,17 +62,15 @@ def combine_results(result1: Result, result2: Result) -> Result:
     return result2
 
 
-# @caster_cache(LRUCache(maxsize=512))
-# @caster_cache(LRUCache(maxsize=512))
+@caster_cache(LRUCache(maxsize=512))
 # @caster_cache({})
-# @caster_cache(LRUCache(maxsize=1))
 def choice_cast(
     value: str | String,
     *choices: Combinator | Terminal,
     state: State,
     config: Config,
     session: Session,
-) -> FuncResult[Result]:
+) -> FuncResult[Result, Exception]:
     if state.left_inject is not None and ParseArgs(value, choices) == state.left_inject[0]:
         return ok(state.left_inject[1].replace(flow=state.flow))
     if len(choices) == 0:
@@ -105,7 +103,7 @@ def choice_cast(
     if state.flow.get() == 1:
         return make_choice(value, *choices, state=state, config=config, session=session)
 
-    return err(InvalidFlowException(state.flow))
+    return err(InvalidFlowException())
 
 
 def choice_cast_recursive(
@@ -114,7 +112,7 @@ def choice_cast_recursive(
     state: State,
     config: Config,
     session: Session,
-) -> FuncResult[Result]:
+) -> FuncResult[Result, Exception]:
     state = state.replace(flow=state.flow.next(2))
 
     if state.flow.get() == 0:
@@ -139,7 +137,7 @@ def choice_cast_recursive(
     if state.flow.get() == 1:
         return make_choice(value, *choices, state=state, config=config, session=session)
 
-    return err(InvalidFlowException(state.flow))
+    return err(InvalidFlowException())
 
 def make_choice(
     value: str | String,
@@ -147,7 +145,7 @@ def make_choice(
     state: State,
     config: Config,
     session: Session,
-) -> FuncResult[Result]:
+) -> FuncResult[Result, Exception]:
     state = state.replace(flow=state.flow.next(len(choices)))
     i = state.flow.get()
     while i < len(choices):
@@ -161,4 +159,4 @@ def make_choice(
         assert state.flow.get() == i + 1
         i = state.flow.get()
 
-    return err(InvalidFlowException(state.flow))
+    return err(InvalidFlowException())
