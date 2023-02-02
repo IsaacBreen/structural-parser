@@ -6,20 +6,25 @@ from typing import Optional
 
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
+from structural_parser.structures.exceptions import MismatchException
+from structural_parser.structures.funcresult import FuncResult
+from structural_parser.structures.funcresult import err
+from structural_parser.structures.funcresult import ok
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
 
+from structural_parser.structures.identifier import Identifier
 
 @dataclass(frozen=True)
 class RegexProxy(Terminal):
     pattern: re.Pattern
-    id: Optional[int] = None
+    id: Identifier
 
     def generate_casts(
         self, value: str | String, *, state: State, config: Config, session: Session
-    ) -> Optional[Result]:
+    ) -> FuncResult[Result]:
         if isinstance(value, String):
             if value.stop is not None:
                 match = self.pattern.match(value.actual_string, pos=value.start, endpos=value.stop)
@@ -28,13 +33,13 @@ class RegexProxy(Terminal):
             if match:
                 start, end = match.span()
                 start, end = start - value.start, end - value.start
-                return Result(value=str(value[start:end]), leftover=value[end:], flow=state.flow)
+                return ok(Result(value=str(value[start:end]), leftover=value[end:], flow=state.flow))
         else:
             assert isinstance(value, str)
             match = self.pattern.match(value)
             if match:
                 start, end = match.span()
-                return Result(value=str(value[start:end]), leftover=value[end:], flow=state.flow)
+                return ok(Result(value=str(value[start:end]), leftover=value[end:], flow=state.flow))
         # Register a mismatch
         session.register_mismatch(leftover=value, expected=self.pattern)
-        return
+        return err(MismatchException())

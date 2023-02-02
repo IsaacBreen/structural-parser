@@ -12,6 +12,9 @@ from attrs import define
 from attrs import field
 from rich.tree import Tree
 
+from structural_parser.structures.funcresult import FuncResult
+from structural_parser.structures.funcresult import err
+from structural_parser.structures.funcresult import ok
 from structural_parser.structures.result import Result
 from structural_parser.structures.string import String
 

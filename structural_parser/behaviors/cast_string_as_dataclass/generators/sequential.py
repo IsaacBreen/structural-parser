@@ -7,6 +7,9 @@ from structural_parser.behaviors.cast_string_as_dataclass.generators.core import
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
+from structural_parser.structures.funcresult import FuncResult
+from structural_parser.structures.funcresult import err
+from structural_parser.structures.funcresult import ok
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
@@ -42,14 +45,18 @@ def value_step(
 
 def cast1(
     value, *tos: Combinator | Terminal, state: State, config: Config, session: Session
-) -> Optional[Result]:
+) -> FuncResult[Result]:
     return structural_string_cast_generator(value, tos[0], state=state, config=config, session=session)
 
 
 def cast2(
     value, *tos: Combinator | Terminal, state: State, config: Config, session: Session
-) -> Optional[Result]:
+) -> FuncResult[Result]:
     return sequential_cast(value, *tos[1:], state=state, config=config, session=session)
+
+
+def combine_results(result1: Result, result2: Result) -> Result:
+    return result2.replace(value=(result1.value, *result2.value))
 
 
 def sequential_cast(
@@ -58,19 +65,16 @@ def sequential_cast(
     state: State,
     config: Config,
     session: Session,
-) -> Optional[Result]:
+) -> FuncResult[Result]:
     if len(tos) == 0:
         # Return an empty tuple if no types are provided
-        return Result(value=(), leftover=value, flow=state.flow)
+        return ok(Result(value=(), leftover=value, flow=state.flow))
     elif len(tos) == 1:
-        result = structural_string_cast_generator(value, tos[0], state=state, config=config, session=session)
-        if result is None:
-            return
-        return result.replace(value=(result.value,))
+        return structural_string_cast_generator(value, tos[0], state=state, config=config, session=session).map(lambda result: result.replace(value=(result.value,)))
     else:
 
         hits["sequential_cast calls persist_until_both_satisfied"] += 1
-        results = persist_until_both_satisfied(
+        return persist_until_both_satisfied(
             value,
             *tos,
             cast1=cast1,
@@ -79,12 +83,6 @@ def sequential_cast(
             config=config,
             session=session,
             state_step=state_step,
+            combine_results=combine_results,
             value_step=value_step,
         )
-
-        if results is None:
-            return
-
-        result1, result_rest = results
-        assert 1 + len(result_rest.value) == len(tos)
-        return result_rest.replace(value=(result1.value, *result_rest.value))

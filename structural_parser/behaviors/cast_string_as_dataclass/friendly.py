@@ -14,19 +14,23 @@ from structural_parser.structures.config import Config
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
+from structural_parser.utils.controlflowmanager import ControlFlowManager
 
 
 def cast(
     to: Type[Combinator | Terminal | RegisteredNode],
     value: str | String,
     *,
-    state: State = State(),
-    config: Config = Config(),
+    state: State = None,
+    config: Config = None,
     session: Session = None,
     allow_partial_match: bool = False,
 ):
     if session is None:
         session = Session(string=value)
+
+    if state is None:
+        state = State(flow=ControlFlowManager())
 
     # Preprocess the string.
     string_obj = value if isinstance(value, String) else String(value)
@@ -35,11 +39,15 @@ def cast(
         to = tuple[to, Literal["\0"]]
 
     # Preprocess the type into an internal representation.
-    to2, mapping = primitivize_tree(to)
+    to2, mapping, alias_mapping = primitivize_tree(to)
 
-    result = structural_string_cast_generator(string_obj, to2, state=state, config=config, session=session)
+    if config is None:
+        config = Config(symbol_table=alias_mapping)
 
-    if result is not None:
+    funcresult_result = structural_string_cast_generator(string_obj, to2, state=state, config=config, session=session)
+
+    if funcresult_result.is_ok():
+        result = funcresult_result.ok()
         # Map the internal representation back to the original type.
         result_value = unprimitivize_tree(result.value, mapping)
 

@@ -6,6 +6,9 @@ from typing import Optional
 from attrs import define
 from attrs import field
 
+from structural_parser.structures.funcresult import FuncResult
+from structural_parser.structures.funcresult import err
+from structural_parser.structures.funcresult import ok
 from structural_parser.structures.result import Result
 from structural_parser.utils.controlflowmanager import ControlFlowManager
 from structural_parser.utils.debug.profile.hit import hits
@@ -22,7 +25,8 @@ class ParseArgs:
 class State:
     skip: tuple[ParseArgs, ...] = field(default=())
     left_inject: Optional[tuple[ParseArgs, Result]] = field(default=None)
-    flow: ControlFlowManager = field(factory=ControlFlowManager)
+    # flow: ControlFlowManager = field(factory=ControlFlowManager)
+    flow: ControlFlowManager = field()
 
     def replace(
         self,

@@ -10,6 +10,13 @@ from structural_parser.behaviors.cast_string_as_dataclass.generators.core import
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
+from structural_parser.structures.exceptions import ChoiceException
+from structural_parser.structures.exceptions import InternalError
+from structural_parser.structures.exceptions import InvalidFlowException
+from structural_parser.structures.exceptions import MismatchException
+from structural_parser.structures.funcresult import FuncResult
+from structural_parser.structures.funcresult import err
+from structural_parser.structures.funcresult import ok
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import ParseArgs
@@ -51,22 +58,27 @@ def value_step(
     return value
 
 
+def combine_results(result1: Result, result2: Result) -> Result:
+    return result2
+
+
 # @caster_cache(LRUCache(maxsize=512))
 # @caster_cache(LRUCache(maxsize=512))
-@caster_cache({})
+# @caster_cache({})
+# @caster_cache(LRUCache(maxsize=1))
 def choice_cast(
     value: str | String,
     *choices: Combinator | Terminal,
     state: State,
     config: Config,
     session: Session,
-) -> Optional[Result]:
+) -> FuncResult[Result]:
     if state.left_inject is not None and ParseArgs(value, choices) == state.left_inject[0]:
-        return state.left_inject[1].replace(flow=state.flow)
+        return ok(state.left_inject[1].replace(flow=state.flow))
     if len(choices) == 0:
-        return
+        return err(MismatchException())
     if ParseArgs(value, choices) in state.skip:
-        return
+        return err(MismatchException())
 
     hits["Append to skip"] += 1
     hits["Append to skip items total"] += len(state.skip) + 1
@@ -74,7 +86,7 @@ def choice_cast(
 
     if state.flow.get() == 0:
         hits["choice_cast calls persist_until_both_satisfied"] += 1
-        results = persist_until_both_satisfied(
+        funcresult_results = persist_until_both_satisfied(
             value,
             *choices,
             cast1=make_choice,
@@ -83,15 +95,17 @@ def choice_cast(
             config=config,
             session=session,
             state_step=state_step_nonrecursive,
+            combine_results=combine_results,
             value_step=value_step,
         )
-        if results is not None:
-            result_nonrecursive, result_recursive = results
-            return result_recursive
+        if funcresult_results.is_ok():
+            return funcresult_results
         state = state.replace(flow=state.flow.forget_subsequent().increment_current())
 
     if state.flow.get() == 1:
         return make_choice(value, *choices, state=state, config=config, session=session)
+
+    return err(InvalidFlowException(state.flow))
 
 
 def choice_cast_recursive(
@@ -100,12 +114,12 @@ def choice_cast_recursive(
     state: State,
     config: Config,
     session: Session,
-) -> Optional[Result]:
+) -> FuncResult[Result]:
     state = state.replace(flow=state.flow.next(2))
 
     if state.flow.get() == 0:
         hits["choice_cast_recursive calls persist_until_both_satisfied"] += 1
-        results = persist_until_both_satisfied(
+        funcresult_results = persist_until_both_satisfied(
             value,
             *choices,
             cast1=make_choice,
@@ -115,16 +129,17 @@ def choice_cast_recursive(
             session=session,
             state_step=state_step_recursive,
             value_step=value_step,
+            combine_results=combine_results,
             cast1_must_consume=True,
         )
-        if results is not None:
-            result_nonrecursive, result_recursive = results
-            return result_recursive
+        if funcresult_results.is_ok():
+            return funcresult_results
         state = state.replace(flow=state.flow.forget_subsequent().increment_current())
 
     if state.flow.get() == 1:
         return make_choice(value, *choices, state=state, config=config, session=session)
 
+    return err(InvalidFlowException(state.flow))
 
 def make_choice(
     value: str | String,
@@ -132,15 +147,18 @@ def make_choice(
     state: State,
     config: Config,
     session: Session,
-) -> Optional[Result]:
+) -> FuncResult[Result]:
     state = state.replace(flow=state.flow.next(len(choices)))
     i = state.flow.get()
     while i < len(choices):
-        result = structural_string_cast_generator(value, choices[i], state=state, config=config, session=session)
-        if result is not None:
-            return result
+        funcresult_result = structural_string_cast_generator(value, choices[i], state=state, config=config, session=session)
+        assert isinstance(funcresult_result, FuncResult)
+        if funcresult_result.is_ok():
+            return funcresult_result
         if not state.flow.can_increment_current():
-            return
+            return err(ChoiceException())
         state = state.replace(flow=state.flow.forget_subsequent().increment_current())
         assert state.flow.get() == i + 1
         i = state.flow.get()
+
+    return err(InvalidFlowException(state.flow))

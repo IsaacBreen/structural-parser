@@ -1,8 +1,15 @@
-import re
+from __future__ import annotations
+
 from dataclasses import dataclass
-from typing import Optional
+from dataclasses import field
+from typing import TYPE_CHECKING
+
+from structural_parser.structures.identifier import Identifier
+
+if TYPE_CHECKING:
+    from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 
 
 @dataclass(frozen=True, slots=True)
 class Config:
-    pass
+    symbol_table: dict[Identifier, Combinator] = field(default_factory=dict)

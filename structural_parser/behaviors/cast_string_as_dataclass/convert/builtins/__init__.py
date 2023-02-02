@@ -64,7 +64,7 @@ class DataclassSequence(CombinatorConvertor):
 
     @staticmethod
     @cached(cache={})
-    def convert(node: PrimitivizedNode) -> Combinator:
+    def convert(node: PrimitivizedNode, id: int) -> Combinator:
         """
         Convert the dataclass fields into a combinator.
 
@@ -74,7 +74,7 @@ class DataclassSequence(CombinatorConvertor):
         Returns:
             The combinator.
         """
-        return SequenceProxy(node.children)
+        return SequenceProxy(node.children, id=id)
 
     @staticmethod
     def unflatten(node: PrimitivizedNode) -> ~Generator[Any, Any, Any]:
@@ -117,8 +117,8 @@ class ListRepeat(CombinatorConvertor):
         return PrimitivizedNode(children=tuple(typing.get_args(self)))
 
     @staticmethod
-    def convert(node: PrimitivizedNode) -> Combinator:
-        return RepeatProxy(node.children[0])
+    def convert(node: PrimitivizedNode, id: int) -> Combinator:
+        return RepeatProxy(node.children, id=id)
 
     @staticmethod
     def unflatten(node: PrimitivizedNode) -> ~Generator[Any, Any, Any]:
@@ -137,8 +137,8 @@ class LiteralLiteral(TerminalConvertor):
         return PrimitivizedNode(children=(), aux_data=typing.get_args(self)[0])
 
     @staticmethod
-    def convert(node: PrimitivizedNode) -> Terminal:
-        return LiteralProxy(node.aux_data)
+    def convert(node: PrimitivizedNode, id: int) -> Terminal:
+        return LiteralProxy(node.aux_data, id=id)
 
     @staticmethod
     def unflatten(node: PrimitivizedNode) -> ~Generator[Any, Any, Any]:
@@ -155,8 +155,8 @@ class LiteralChoice(CombinatorConvertor):
         return PrimitivizedNode(children=tuple(Literal[value] for value in typing.get_args(self)))
 
     @staticmethod
-    def convert(node: PrimitivizedNode) -> Combinator:
-        return ChoiceProxy(node.children)
+    def convert(node: PrimitivizedNode, id: int) -> Combinator:
+        return ChoiceProxy(node.children, id=id)
 
     @staticmethod
     def unflatten(node: PrimitivizedNode) -> ~Generator[Any, Any, Any]:
@@ -176,8 +176,8 @@ class NoneTypeCombinator(TerminalConvertor):
         return PrimitivizedNode(children=())
 
     @staticmethod
-    def convert(node: PrimitivizedNode) -> Terminal:
-        return NoneProxy()
+    def convert(node: PrimitivizedNode, id: int) -> Terminal:
+        return NoneProxy(id=id)
 
     @staticmethod
     def unflatten(node: PrimitivizedNode) -> ~Generator[Any, Any, Any]:
@@ -196,8 +196,8 @@ class RegexLiteral(TerminalConvertor):
         return PrimitivizedNode(children=(), aux_data=self)
 
     @staticmethod
-    def convert(node: PrimitivizedNode) -> Terminal:
-        return RegexProxy(node.aux_data)
+    def convert(node: PrimitivizedNode, id: int) -> Terminal:
+        return RegexProxy(node.aux_data, id=id)
 
     @staticmethod
     def unflatten(node: PrimitivizedNode) -> ~Generator[Any, Any, Any]:
@@ -216,8 +216,8 @@ class TupleSequence(CombinatorConvertor):
         return PrimitivizedNode(children=tuple(typing.get_args(self)))
 
     @staticmethod
-    def convert(node: PrimitivizedNode) -> Combinator:
-        return SequenceProxy(node.children)
+    def convert(node: PrimitivizedNode, id: int) -> Combinator:
+        return SequenceProxy(node.children, id=id)
 
     @staticmethod
     def unflatten(node: PrimitivizedNode) -> ~Generator[Any, Any, Any]:
@@ -238,8 +238,8 @@ class TupleRepeat(CombinatorConvertor):
         return PrimitivizedNode(children=(typing.get_args(self)[0],))
 
     @staticmethod
-    def convert(node: PrimitivizedNode) -> Combinator:
-        return RepeatProxy(node.children[0])
+    def convert(node: PrimitivizedNode, id: int) -> Combinator:
+        return RepeatProxy(node.children, id=id)
 
     @staticmethod
     def unflatten(node: PrimitivizedNode) -> ~Generator[Any, Any, Any]:
@@ -258,8 +258,8 @@ class UnionChoice(CombinatorConvertor):
         return PrimitivizedNode(children=tuple(typing.get_args(self)))
 
     @staticmethod
-    def convert(node: PrimitivizedNode) -> Combinator:
-        return ChoiceProxy(node.children)
+    def convert(node: PrimitivizedNode, id: int) -> Combinator:
+        return ChoiceProxy(node.children, id=id)
 
     @staticmethod
     def unflatten(node: PrimitivizedNode) -> ~Generator[Any, Any, Any]:

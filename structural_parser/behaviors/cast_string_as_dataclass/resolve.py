@@ -9,7 +9,9 @@ from structural_parser.behaviors.cast_string_as_dataclass.implementation_registr
 from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import terminals
 from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
+from structural_parser.behaviors.cast_string_as_dataclass.traits import CombinatorConvertor
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
+from structural_parser.behaviors.cast_string_as_dataclass.traits import TerminalConvertor
 
 
 @overload
@@ -23,7 +25,7 @@ def resolve_class(cls: Type[RegisteredNode]) -> Type[Combinator | Terminal]:
 
 
 @cached(cache={})
-def resolve_class(cls: Type[RegisteredNode | Combinator | Terminal]) -> Type[Combinator | Terminal]:
+def resolve_class(cls: Type[RegisteredNode | Combinator | Terminal]) -> Combinator | Terminal |  Type[Combinator | Terminal | CombinatorConvertor | TerminalConvertor]:
     if not isinstance(cls, Combinator | Terminal):
         assert isinstance(cls, RegisteredNode)
         if cls in combinators:

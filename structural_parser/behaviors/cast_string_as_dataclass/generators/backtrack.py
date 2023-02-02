@@ -1,11 +1,14 @@
 from __future__ import annotations
 
-from typing import Optional
 from typing import Protocol
 
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
+from structural_parser.structures.exceptions import BacktrackException
+from structural_parser.structures.funcresult import FuncResult
+from structural_parser.structures.funcresult import err
+from structural_parser.structures.funcresult import ok
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
@@ -21,7 +24,7 @@ class Caster(Protocol):
         state: State,
         config: Config,
         session: Session,
-    ) -> Optional[Result]:
+    ) -> FuncResult[Result]:
         ...
 
 
@@ -51,6 +54,11 @@ class ValueStep(Protocol):
         ...
 
 
+class CombineResults(Protocol):
+    def __call__(self, result1: Result, result2: Result) -> Result:
+        ...
+
+
 def persist_until_both_satisfied(
     value: str | String,
     *tos: Combinator | Terminal,
@@ -61,30 +69,31 @@ def persist_until_both_satisfied(
     session: Session,
     state_step: StateStep,
     value_step: ValueStep,
+    combine_results: CombineResults,
     cast1_must_consume: bool = False,
-) -> Optional[tuple[Result, Result]]:
+) -> FuncResult[Result]:
     i = 0
+    initial_state = state
     while True:
-        result1 = cast1(value, *tos, state=state, config=config, session=session)
-        if result1 is None:
-            return
-        if i > 0 and not result1.flow.cursor_at_end():
+        funcresult_result1 = cast1(value, *tos, state=state, config=config, session=session)
+        if funcresult_result1.is_err():
+            return funcresult_result1
+        result1 = funcresult_result1.ok()
+        if i > 0 and result1.flow.backtracking():
             raise AssertionError("Didn't get to the end of the flow while backtracking.")
         state2 = state_step(value, *tos, state=state, config=config, session=session, result=result1)
         value2 = value_step(value, *tos, state=state, config=config, session=session, result=result1)
         if cast1_must_consume and result1.leftover == value:
+            # Didn't consume anything. Don't bother trying to cast2.
             pass
-            # We must consume the input, but we didn't. Don't bother trying to cast2.
         else:
-            result2 = cast2(value2, *tos, state=state2, config=config, session=session)
-            if result2 is not None:
-                return result1, result2
-        if state.flow == result1.flow:
-            # There's nothing to backtrack to in the first cast.
-            return
+            funcresult_result2 = cast2(value2, *tos, state=state2, config=config, session=session)
+            if funcresult_result2.is_ok():
+                result2 = funcresult_result2.ok()
+                return ok(combine_results(result1, result2))
         if not result1.flow.can_increment_current():
-            return
-        state = state.replace(flow=result1.flow.forget_subsequent().increment_current().track_to(state.flow))
+            return err(BacktrackException())
+        state = state.replace(flow=result1.flow.increment_current().forget_subsequent().backtrack_to(state.flow))
         session.register_backtrack(value_start=value, value_before_fail=value2)
         hits["backtrack"] += 1
         i += 1

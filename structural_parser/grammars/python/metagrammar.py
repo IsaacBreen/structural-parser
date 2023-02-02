@@ -13,6 +13,9 @@ from structural_parser.behaviors.cast_string_as_dataclass.implementation_registr
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.dataclasses import field
+from structural_parser.structures.funcresult import FuncResult
+from structural_parser.structures.funcresult import err
+from structural_parser.structures.funcresult import ok
 from structural_parser.structures.result import Result
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String

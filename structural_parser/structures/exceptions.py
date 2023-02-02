@@ -16,3 +16,19 @@ class InitException(Exception):
 
 class BacktrackError(Exception):
     pass
+
+
+class BacktrackException(Exception):
+    pass
+
+
+class ChoiceException(Exception):
+    pass
+
+
+class InternalError(Exception):
+    pass
+
+
+class InvalidFlowException(Exception):
+    pass
