@@ -69,7 +69,19 @@ def choice_cast(
     if ParseArgs(value, choices) in state.skip:
         return err(MismatchException())
 
-    state = state.replace(skip=(*state.skip, ParseArgs(value, choices)), flow=state.flow.next(2))
+    state = state.replace(skip=(*state.skip, ParseArgs(value, choices)))
+
+    return choice_cast_recursive(value, *choices, state=state, config=config, session=session)
+
+
+def choice_cast_recursive(
+    value: str | String,
+    *choices: Combinator | Terminal,
+    state: State,
+    config: Config,
+    session: Session,
+) -> FuncResult[Result, Exception]:
+    state = state.replace(flow=state.flow.next(2))
 
     if state.flow.get() == 0:
         funcresult_result = make_choice(value, *choices, state=state, config=config, session=session)
@@ -86,42 +98,9 @@ def choice_cast(
             state=state,
             config=config,
             session=session,
-            state_step=state_step_nonrecursive,
-            combine_results=combine_results,
-            value_step=value_step,
-        )
-
-    return err(InvalidFlowException())
-
-
-def choice_cast_recursive(
-    value: str | String,
-    *choices: Combinator | Terminal,
-    state: State,
-    config: Config,
-    session: Session,
-) -> FuncResult[Result, Exception]:
-    state = state.replace(flow=state.flow.next(2))
-
-    if state.flow.get() == 0:
-        funcresult_results = make_choice(value, *choices, state=state, config=config, session=session)
-        if funcresult_results.is_ok():
-            return funcresult_results
-        state = state.replace(flow=state.flow.forget_subsequent().increment_current())
-
-    if state.flow.get() == 1:
-        return persist_until_both_satisfied(
-            value,
-            *choices,
-            cast1=make_choice,
-            cast2=choice_cast_recursive,
-            state=state,
-            config=config,
-            session=session,
             state_step=state_step_recursive,
             value_step=value_step,
             combine_results=combine_results,
-            cast1_must_consume=True,
         )
 
     return err(InvalidFlowException())
