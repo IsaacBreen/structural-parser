@@ -1,9 +1,6 @@
 from __future__ import annotations
 
-from cachetools import LRUCache
-
 from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import persist_until_both_satisfied
-from structural_parser.behaviors.cast_string_as_dataclass.generators.cache import caster_cache
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
@@ -59,8 +56,6 @@ def combine_results(result1: Result, result2: Result) -> Result:
     return result2
 
 
-@caster_cache(LRUCache(maxsize=256))
-# @caster_cache({})
 def choice_cast(
     value: str | String,
     *choices: Combinator | Terminal,
