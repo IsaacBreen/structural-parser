@@ -11,10 +11,11 @@ from typing import TypeVar
 T = TypeVar("T")
 V = TypeVar("V")
 
+History = int
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ControlFlowManager:
-    history: int = field(default=0)
+    history: History = field(default=0)
     cursor: int = field(default=0)
     current_branches: int = field(default=0)
     current_bits: int = field(default=0)
@@ -167,7 +168,7 @@ class ControlFlowManager:
 
     def replace(
         self,
-        history: Optional[int] = None,
+        history: Optional[History] = None,
         cursor: Optional[int] = None,
         current_branches: Optional[int] = None,
         current_bits: Optional[int] = None,
