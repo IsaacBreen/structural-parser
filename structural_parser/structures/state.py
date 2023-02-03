@@ -1,31 +1,26 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
+from dataclasses import field
 from typing import Any
 from typing import Optional
 
-from attrs import define
-from attrs import field
-
-from structural_parser.structures.funcresult import FuncResult
-from structural_parser.structures.funcresult import err
-from structural_parser.structures.funcresult import ok
 from structural_parser.structures.result import Result
 from structural_parser.utils.controlflowmanager import ControlFlowManager
 from structural_parser.utils.debug.profile.hit import hits
 from structural_parser.utils.nothing import Nothing
 
 
-@define(frozen=True, slots=True)
+@dataclass(frozen=True)
 class ParseArgs:
     value: Any
     tos: Any
 
 
-@define(frozen=True, kw_only=True, slots=True)
+@dataclass(frozen=True, kw_only=True)
 class State:
     skip: tuple[ParseArgs, ...] = field(default=())
     left_inject: Optional[tuple[ParseArgs, Result]] = field(default=None)
-    # flow: ControlFlowManager = field(factory=ControlFlowManager)
     flow: ControlFlowManager = field()
 
     def replace(
