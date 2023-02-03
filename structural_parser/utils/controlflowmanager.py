@@ -60,10 +60,12 @@ class ControlFlowManager:
     def replace_history(self, other: ControlFlowManager) -> ControlFlowManager:
         return self.replace(history=other.history)
 
-    def forget_subsequent(self) -> ControlFlowManager:
+    def forget_subsequent(self, pos: Optional[int] = None) -> ControlFlowManager:
+        if pos is None:
+            pos = self.cursor
         return self.replace(
-            history=self.history & ((1 << self.cursor) - 1),
-            forgot_subsequent_to=max(self.forgot_subsequent_to, self.cursor),
+            history=self.history & ((1 << pos) - 1),
+            forgot_subsequent_to=max(self.forgot_subsequent_to, pos),
             did_forget_subsequent=True,
         )
 
