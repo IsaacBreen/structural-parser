@@ -93,7 +93,7 @@ def persist_until_both_satisfied(
                 return ok(combine_results(result1, result2))
         if not result1.flow.can_increment_current():
             return err(BacktrackException())
-        if result1.flow == initial_state.flow:
+        if result1.flow.cursor == state.flow.cursor:
             # We can increment, but the bits available incrementing do not belong to us - they were allocated by the callee
             # (or one of its parents).
             return err(BacktrackException())
