@@ -80,7 +80,6 @@ def persist_until_both_satisfied(
             return funcresult_result1
         result1 = funcresult_result1.ok()
         if i > 0 and result1.flow.backtracking():
-            funcresult_result1 = cast1(value, *tos, state=state, config=config, session=session)
             raise AssertionError("Didn't get to the end of the flow while backtracking.")
         state2 = state_step(value, *tos, state=state, config=config, session=session, result=result1)
         value2 = value_step(value, *tos, state=state, config=config, session=session, result=result1)
