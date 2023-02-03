@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+from typing import Callable
 from typing import Protocol
+from typing import runtime_checkable
 
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
@@ -16,6 +18,7 @@ from structural_parser.structures.string import String
 from structural_parser.utils.debug.profile.hit import hits
 
 
+@runtime_checkable
 class Caster(Protocol):
     def __call__(
         self,
@@ -73,7 +76,6 @@ def persist_until_both_satisfied(
     cast1_must_consume: bool = False,
 ) -> FuncResult[Result, Exception]:
     i = 0
-    initial_state = state
     while True:
         funcresult_result1 = cast1(value, *tos, state=state, config=config, session=session)
         if funcresult_result1.is_err():
@@ -100,4 +102,40 @@ def persist_until_both_satisfied(
         state = state.replace(flow=result1.flow.increment_current().forget_subsequent().backtrack_to(state.flow))
         session.register_backtrack(value_start=value, value_before_fail=value2)
         hits["backtrack"] += 1
+        i += 1
+
+
+@runtime_checkable
+class Condition(Protocol):
+    def __call__(self, value: str | String, *tos: Combinator | Terminal, state: State, config: Config, session: Session, result: Result) -> bool:
+        ...
+
+
+def persist_until_condition_met(
+    value: str | String,
+    *tos: Combinator | Terminal,
+    cast: Caster,
+    state: State,
+    config: Config,
+    session: Session,
+    condition: Condition,
+) -> FuncResult[Result, Exception]:
+    i = 0
+    while True:
+        funcresult_result = cast(value, *tos, state=state, config=config, session=session)
+        if funcresult_result.is_err():
+            return funcresult_result
+        result = funcresult_result.ok()
+        if i > 0 and result.flow.backtracking():
+            raise AssertionError("Didn't get to the end of the flow while backtracking.")
+        if condition(value, *tos, state=state, config=config, session=session, result=result):
+            return ok(result)
+        if not result.flow.can_increment_current():
+            return err(BacktrackException())
+        if result.flow.cursor == state.flow.cursor:
+            # We can increment, but the bits available incrementing do not belong to us - they were allocated by the callee
+            # (or one of its parents).
+            return err(BacktrackException())
+        state = state.replace(flow=result.flow.increment_current().forget_subsequent().backtrack_to(state.flow))
+        session.register_backtrack(value_start=value, value_before_fail=value)
         i += 1
