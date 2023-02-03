@@ -84,6 +84,6 @@ def sequential_cast(
             config=config,
             session=session,
             state_step=state_step,
-            combine_results=combine_results,
             value_step=value_step,
+            combine_results=combine_results,
         )
