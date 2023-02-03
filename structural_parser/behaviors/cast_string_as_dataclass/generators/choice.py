@@ -16,7 +16,6 @@ from structural_parser.structures.session import Session
 from structural_parser.structures.state import ParseArgs
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
-from structural_parser.utils.debug.profile.hit import hits
 
 
 def state_step_nonrecursive(
@@ -70,19 +69,16 @@ def choice_cast(
     if ParseArgs(value, choices) in state.skip:
         return err(MismatchException())
 
-    hits["Append to skip"] += 1
-    hits["Append to skip items total"] += len(state.skip) + 1
     state = state.replace(skip=(*state.skip, ParseArgs(value, choices)), flow=state.flow.next(2))
 
     if state.flow.get() == 0:
-        hits["choice_cast calls persist_until_both_satisfied"] += 1
         funcresult_result = make_choice(value, *choices, state=state, config=config, session=session)
         if funcresult_result.is_ok():
             return funcresult_result
         state = state.replace(flow=state.flow.forget_subsequent().increment_current())
 
     if state.flow.get() == 1:
-        funcresult_result = persist_until_both_satisfied(
+        return persist_until_both_satisfied(
             value,
             *choices,
             cast1=make_choice,
@@ -94,7 +90,6 @@ def choice_cast(
             combine_results=combine_results,
             value_step=value_step,
         )
-        return funcresult_result
 
     return err(InvalidFlowException())
 
@@ -115,7 +110,7 @@ def choice_cast_recursive(
         state = state.replace(flow=state.flow.forget_subsequent().increment_current())
 
     if state.flow.get() == 1:
-        funcresult_results = persist_until_both_satisfied(
+        return persist_until_both_satisfied(
             value,
             *choices,
             cast1=make_choice,
@@ -128,8 +123,6 @@ def choice_cast_recursive(
             combine_results=combine_results,
             cast1_must_consume=True,
         )
-        if funcresult_results.is_ok():
-            return funcresult_results
 
     return err(InvalidFlowException())
 
