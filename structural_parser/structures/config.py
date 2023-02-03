@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from dataclasses import field
 from typing import TYPE_CHECKING
 
+from frozendict import frozendict
+
 from structural_parser.structures.identifier import Identifier
 
 if TYPE_CHECKING:
@@ -12,4 +14,5 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class Config:
-    symbol_table: dict[Identifier, Combinator] = field(default_factory=dict)
+    symbol_table: frozendict[Identifier, Combinator] = field(default_factory=frozendict)
+

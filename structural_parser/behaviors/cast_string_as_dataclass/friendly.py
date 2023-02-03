@@ -4,6 +4,8 @@ import textwrap
 from typing import Literal
 from typing import Type
 
+from frozendict import frozendict
+
 from structural_parser.behaviors.cast_string_as_dataclass.convert.convert import primitivize_tree
 from structural_parser.behaviors.cast_string_as_dataclass.convert.convert import unprimitivize_tree
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
@@ -42,7 +44,7 @@ def cast(
     to2, mapping, alias_mapping = primitivize_tree(to)
 
     if config is None:
-        config = Config(symbol_table=alias_mapping)
+        config = Config(symbol_table=frozendict(alias_mapping))
 
     funcresult_result = structural_string_cast_generator(string_obj, to2, state=state, config=config, session=session)
 
