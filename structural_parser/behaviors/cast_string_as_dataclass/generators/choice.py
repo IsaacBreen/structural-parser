@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Optional
 
 from cachetools import LRUCache
+from datrie import Trie
 
 from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import persist_until_both_satisfied
 from structural_parser.behaviors.cast_string_as_dataclass.generators.cache import caster_cache
