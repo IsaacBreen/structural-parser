@@ -59,7 +59,7 @@ def combine_results(result1: Result, result2: Result) -> Result:
     return result2
 
 
-@caster_cache(LRUCache(maxsize=512))
+@caster_cache(LRUCache(maxsize=256))
 # @caster_cache({})
 def choice_cast(
     value: str | String,
@@ -81,7 +81,13 @@ def choice_cast(
 
     if state.flow.get() == 0:
         hits["choice_cast calls persist_until_both_satisfied"] += 1
-        funcresult_results = persist_until_both_satisfied(
+        funcresult_result = make_choice(value, *choices, state=state, config=config, session=session)
+        if funcresult_result.is_ok():
+            return funcresult_result
+        state = state.replace(flow=state.flow.forget_subsequent().increment_current())
+
+    if state.flow.get() == 1:
+        funcresult_result = persist_until_both_satisfied(
             value,
             *choices,
             cast1=make_choice,
@@ -93,12 +99,7 @@ def choice_cast(
             combine_results=combine_results,
             value_step=value_step,
         )
-        if funcresult_results.is_ok():
-            return funcresult_results
-        state = state.replace(flow=state.flow.forget_subsequent().increment_current())
-
-    if state.flow.get() == 1:
-        return make_choice(value, *choices, state=state, config=config, session=session)
+        return funcresult_result
 
     return err(InvalidFlowException())
 
@@ -113,7 +114,12 @@ def choice_cast_recursive(
     state = state.replace(flow=state.flow.next(2))
 
     if state.flow.get() == 0:
-        hits["choice_cast_recursive calls persist_until_both_satisfied"] += 1
+        funcresult_results = make_choice(value, *choices, state=state, config=config, session=session)
+        if funcresult_results.is_ok():
+            return funcresult_results
+        state = state.replace(flow=state.flow.forget_subsequent().increment_current())
+
+    if state.flow.get() == 1:
         funcresult_results = persist_until_both_satisfied(
             value,
             *choices,
@@ -129,10 +135,6 @@ def choice_cast_recursive(
         )
         if funcresult_results.is_ok():
             return funcresult_results
-        state = state.replace(flow=state.flow.forget_subsequent().increment_current())
-
-    if state.flow.get() == 1:
-        return make_choice(value, *choices, state=state, config=config, session=session)
 
     return err(InvalidFlowException())
 
@@ -154,9 +156,11 @@ def make_choice(
         if funcresult_result.is_ok():
             return funcresult_result
         if not state.flow.can_increment_current():
+            assert not state.flow.backtracking()
             return err(ChoiceException())
         state = state.replace(flow=state.flow.forget_subsequent().increment_current())
         assert state.flow.get() == i + 1
         i = state.flow.get()
 
+    assert not state.flow.backtracking()
     return err(InvalidFlowException())
