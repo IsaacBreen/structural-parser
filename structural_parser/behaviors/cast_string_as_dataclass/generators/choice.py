@@ -136,6 +136,7 @@ def choice_cast_recursive(
 
     return err(InvalidFlowException())
 
+
 def make_choice(
     value: str | String,
     *choices: Combinator | Terminal,
@@ -146,7 +147,9 @@ def make_choice(
     state = state.replace(flow=state.flow.next(len(choices)))
     i = state.flow.get()
     while i < len(choices):
-        funcresult_result = structural_string_cast_generator(value, choices[i], state=state, config=config, session=session)
+        funcresult_result = structural_string_cast_generator(
+            value, choices[i], state=state, config=config, session=session
+        )
         assert isinstance(funcresult_result, FuncResult)
         if funcresult_result.is_ok():
             return funcresult_result
