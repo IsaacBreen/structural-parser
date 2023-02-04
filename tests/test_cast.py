@@ -155,26 +155,28 @@ def test_recursive_double_backtracking():
     execute_test_case(TestCase(cls=X, string="caa", expected=X(x=(X(x=(X(x="c"), "a")), "a"))))
 
 
-def test_recursive_b_ba_baa_etc():
-    @dataclass(frozen=True)
-    class X:
-        x: tuple[X, Literal["a"]] | Literal["b"]
+@dataclass(frozen=True)
+class X:
+    x: tuple[X, Literal["a"]] | Literal["b"]
 
-        def __post_init__(self):
-            # Some extra validation to make sure the class is being initialized correctly
-            assert isinstance(self.x, tuple) and isinstance(self.x[0], X) and self.x[1] == "a" or self.x == "b"
+    def __post_init__(self):
+        # Some extra validation to make sure the class is being initialized correctly
+        if self.x != "b":
+            assert isinstance(self.x, tuple)
+            assert isinstance(self.x[0], type(self))
+            assert self.x[1] == "a"
 
-    def make_expected(num_a: int):
-        return X(x="b") if num_a == 0 else X(x=(make_expected(num_a - 1), "a"))
+def make_expected(num_a: int):
+    return X(x="b") if num_a == 0 else X(x=(make_expected(num_a - 1), "a"))
 
-    for num_a in range(10):
-        case = TestCase(
-            cls=X,
-            string="b" + "a" * num_a,
-            expected=make_expected(num_a),
-            description=f"Test {num_a} 'a's",
-        )
-        execute_test_case(case)
+@pytest.mark.parametrize("X, string, expected", [(X, "b" + "a" * num_a, make_expected(num_a)) for num_a in range(10)])
+def test_recursive_b_ba_baa_etc(X, string, expected):
+    case = TestCase(cls=X, string=string, expected=expected)
+    cls = case.cls
+    string1 = case.string
+    expected1 = case.expected
+    actual = cast(cls, string1)
+    assert actual == expected1
 
 
 def test_recursive_c_ca_cb_caa_cab_cba_cbb_etc():
