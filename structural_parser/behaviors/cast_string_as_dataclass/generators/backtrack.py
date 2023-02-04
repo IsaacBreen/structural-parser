@@ -119,35 +119,7 @@ def recurse_non_greedy(
     initial_result: Result | None = None,
 ) -> FuncResult[Result, Exception]:
     initial_state = state
-
-    if initial_result is None:
-        state = state.replace(flow=state.flow.next(2))
-
-        funcresult_result = cast(value, *tos, state=state, config=config, session=session)
-
-        if funcresult_result.is_err():
-            while state.flow.can_try_another_subsequent_to(initial_state.flow.cursor):
-                state = state.replace(flow=state.flow.try_another())
-                funcresult_result = cast(value, *tos, state=state, config=config, session=session)
-                if funcresult_result.is_ok():
-                    break
-            else:
-                return funcresult_result
-
-        result = funcresult_result.ok()
-
-        if state.flow.get() == 0:
-            return ok(result)
-
-        assert state.flow.get() == 1
-
-        state = state_step(value, *tos, state=state, config=config, session=session, result=result)
-        value = value_step(value, *tos, state=state, config=config, session=session, result=result)
-
-        prev_result = result
-    else:
-        prev_result = initial_result
-
+    prev_result = initial_result
     while True:
         state = state.replace(flow=state.flow.next(2))
 
@@ -164,7 +136,7 @@ def recurse_non_greedy(
 
         result = funcresult_result.ok()
 
-        prev_result = combine_results(prev_result, result)
+        prev_result = result if prev_result is None else combine_results(prev_result, result)
 
         if state.flow.get() == 0:
             return ok(prev_result)
