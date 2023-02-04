@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import persist_until_both_satisfied
+from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import recurse_non_greedy
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
@@ -16,17 +17,6 @@ from structural_parser.structures.session import Session
 from structural_parser.structures.state import ParseArgs
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
-
-
-def state_step_nonrecursive(
-    value: str | String,
-    *choices: Combinator | Terminal,
-    state: State,
-    config: Config,
-    session: Session,
-    result: Result,
-) -> State:
-    return state.replace(left_inject=(ParseArgs(value, choices), result), flow=result.flow)
 
 
 def state_step_recursive(
@@ -71,39 +61,17 @@ def choice_cast(
 
     state = state.replace(skip=(*state.skip, ParseArgs(value, choices)))
 
-    return choice_cast_recursive(value, *choices, state=state, config=config, session=session)
-
-
-def choice_cast_recursive(
-    value: str | String,
-    *choices: Combinator | Terminal,
-    state: State,
-    config: Config,
-    session: Session,
-) -> FuncResult[Result, Exception]:
-    state = state.replace(flow=state.flow.next(2))
-
-    if state.flow.get() == 0:
-        funcresult_result = make_choice(value, *choices, state=state, config=config, session=session)
-        if funcresult_result.is_ok():
-            return funcresult_result
-        state = state.replace(flow=state.flow.forget_subsequent().increment_current())
-
-    if state.flow.get() == 1:
-        return persist_until_both_satisfied(
-            value,
-            *choices,
-            cast1=make_choice,
-            cast2=choice_cast_recursive,
-            state=state,
-            config=config,
-            session=session,
-            state_step=state_step_recursive,
-            value_step=value_step,
-            combine_results=combine_results,
-        )
-
-    return err(InvalidFlowException())
+    return recurse_non_greedy(
+        value,
+        *choices,
+        cast=make_choice,
+        state=state,
+        config=config,
+        session=session,
+        state_step=state_step_recursive,
+        value_step=value_step,
+        combine_results=combine_results,
+    )
 
 
 def make_choice(
@@ -113,21 +81,21 @@ def make_choice(
     config: Config,
     session: Session,
 ) -> FuncResult[Result, Exception]:
-    state = state.replace(flow=state.flow.next(len(choices)))
-    i = state.flow.get()
+    i = 0
     while i < len(choices):
-        funcresult_result = structural_string_cast_generator(
-            value, choices[i], state=state, config=config, session=session
-        )
-        assert isinstance(funcresult_result, FuncResult)
-        if funcresult_result.is_ok():
-            return funcresult_result
-        if not state.flow.can_increment_current():
-            assert not state.flow.backtracking()
-            return err(ChoiceException())
-        state = state.replace(flow=state.flow.forget_subsequent().increment_current())
-        assert state.flow.get() == i + 1
-        i = state.flow.get()
+        state = state.replace(flow=state.flow.next(2))
+
+        if state.flow.get() == 0:
+            funcresult_result = structural_string_cast_generator(
+                value, choices[i], state=state, config=config, session=session
+            )
+
+            if funcresult_result.is_ok():
+                return funcresult_result
+            state = state.replace(flow=state.flow.try_another())
+
+        if state.flow.get() == 1:
+            i += 1
 
     assert not state.flow.backtracking()
     return err(InvalidFlowException())

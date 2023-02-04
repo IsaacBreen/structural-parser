@@ -18,7 +18,7 @@ class ControlFlowManager:
     history: History = field(default=0)
     cursor: int = field(default=0)
     current_branches: int = field(default=0)
-    current_bits: int = field(default=0)
+    current_bits: int = field(default=1)
     cursor_max: int = field(default=0, compare=False)
     did_forget_subsequent: bool = field(default=False, compare=False)
     forgot_subsequent_to: int = field(default=-1, compare=False)
@@ -30,10 +30,13 @@ class ControlFlowManager:
         assert self.current_bits >= 0
         assert self.cursor_max >= 0
         assert self.cursor <= self.cursor_max
+        assert self.current_bits == 1
 
     def next(self, branches: int) -> ControlFlowManager:
-        branches += 1  # leave room for an invalid backtracking branch
-        bits_required = branches.bit_length()
+        assert branches == 2
+        # branches += 1  # leave room for an invalid backtracking branch
+        # bits_required = branches.bit_length()
+        bits_required = 1
         return self.replace(
             current_branches=branches,
             current_bits=bits_required,
@@ -86,11 +89,28 @@ class ControlFlowManager:
         assert to.cursor <= self.cursor
         if to.cursor == self.cursor:
             return self
-        assert to.history & ((1 << (to.cursor - to.current_bits)) - 1) == self.history & ((1 << (to.cursor - to.current_bits)) - 1)
+        # assert to.history & ((1 << (to.cursor - to.current_bits)) - 1) == self.history & ((1 << (to.cursor - to.current_bits)) - 1)
         return self.replace(cursor=to.cursor, current_branches=to.current_branches, current_bits=to.current_bits)
 
     def backtracking(self) -> bool:
         return (self.history >> self.cursor) != 0
+
+    def try_another(self) -> Optional[ControlFlowManager]:
+        """
+        Increment the left-most non-zero bit in the history and discard everything after it.
+        """
+        cursor = self.cursor - 1
+        while (self.history >> cursor) & 1 != 0:
+            cursor -= 1
+        return self.replace(history=(self.history + (1 << cursor) ) & ((1 << (cursor + 1)) - 1), cursor=cursor + 1)
+
+    def can_try_another_subsequent_to(self, pos: int) -> bool:
+        """
+        Returns true if there is an unset bit between the given position and the cursor.
+        """
+        assert pos <= self.cursor
+        return ((self.history >> pos) & ((1 << (self.cursor - pos)) - 1)) != ((1 << (self.cursor - pos)) - 1)
+
 
     def relative_to(self, pos: int) -> ControlFlowManager:
         assert pos <= self.cursor

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from functools import partial
 from typing import Callable
 from typing import Protocol
 from typing import runtime_checkable
@@ -93,13 +94,82 @@ def persist_until_both_satisfied(
             if funcresult_result2.is_ok():
                 result2 = funcresult_result2.ok()
                 return ok(combine_results(result1, result2))
-        if not result1.flow.can_increment_current():
-            return err(BacktrackException())
         if result1.flow.cursor == state.flow.cursor:
             # We can increment, but the bits available incrementing do not belong to us - they were allocated by the callee
             # (or one of its parents).
             return err(BacktrackException())
-        state = state.replace(flow=result1.flow.increment_current().forget_subsequent().backtrack_to(state.flow))
+        if not result1.flow.can_try_another_subsequent_to(state.flow.cursor):
+            return err(BacktrackException())
+        state = state.replace(flow=result1.flow.try_another().backtrack_to(state.flow))
         session.register_backtrack(value_start=value, value_before_fail=value2)
         hits["backtrack"] += 1
         i += 1
+
+
+def recurse_non_greedy(
+    value: str | String,
+    *tos: Combinator | Terminal,
+    cast: Caster,
+    state: State,
+    config: Config,
+    session: Session,
+    state_step: StateStep,
+    value_step: ValueStep,
+    combine_results: CombineResults,
+    initial_result: Result | None = None,
+) -> FuncResult[Result, Exception]:
+    initial_state = state
+
+    if initial_result is None:
+        state = state.replace(flow=state.flow.next(2))
+
+        funcresult_result = cast(value, *tos, state=state, config=config, session=session)
+
+        if funcresult_result.is_err():
+            while state.flow.can_try_another_subsequent_to(initial_state.flow.cursor):
+                state = state.replace(flow=state.flow.try_another())
+                funcresult_result = cast(value, *tos, state=state, config=config, session=session)
+                if funcresult_result.is_ok():
+                    break
+            else:
+                return funcresult_result
+
+        result = funcresult_result.ok()
+
+        if state.flow.get() == 0:
+            return ok(result)
+
+        assert state.flow.get() == 1
+
+        state = state_step(value, *tos, state=state, config=config, session=session, result=result)
+        value = value_step(value, *tos, state=state, config=config, session=session, result=result)
+
+        prev_result = result
+    else:
+        prev_result = initial_result
+
+    while True:
+        state = state.replace(flow=state.flow.next(2))
+
+        funcresult_result = cast(value, *tos, state=state, config=config, session=session)
+
+        if funcresult_result.is_err():
+            while state.flow.can_try_another_subsequent_to(initial_state.flow.cursor):
+                state = state.replace(flow=state.flow.try_another())
+                funcresult_result = cast(value, *tos, state=state, config=config, session=session)
+                if funcresult_result.is_ok():
+                    break
+            else:
+                return funcresult_result
+
+        result = funcresult_result.ok()
+
+        prev_result = combine_results(prev_result, result)
+
+        if state.flow.get() == 0:
+            return ok(prev_result)
+
+        assert state.flow.get() == 1
+
+        state = state_step(value, *tos, state=state, config=config, session=session, result=result)
+        value = value_step(value, *tos, state=state, config=config, session=session, result=result)
