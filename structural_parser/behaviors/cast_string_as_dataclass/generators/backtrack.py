@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from functools import partial
+from typing import Any
 from typing import Callable
 from typing import Protocol
 from typing import runtime_checkable
@@ -106,7 +107,7 @@ def persist_until_both_satisfied(
         i += 1
 
 
-def recurse_non_greedy(
+def recurse(
     value: str | String,
     *tos: Combinator | Terminal,
     cast: Caster,
@@ -116,10 +117,28 @@ def recurse_non_greedy(
     state_step: StateStep,
     value_step: ValueStep,
     combine_results: CombineResults,
-    initial_result: Result | None = None,
+    initial_value: Any = None,
+    greedy: bool = False,
 ) -> FuncResult[Result, Exception]:
+    greedy = 1 - int(greedy)
+    not_greedy = 1 - greedy
+
     initial_state = state
-    prev_result = initial_result
+
+    if initial_value is not None:
+        state = state.replace(flow=state.flow.next(2))
+
+        result = Result(value=initial_value, leftover=value, flow=state.flow)
+
+        if state.flow.get() == not_greedy:
+            return ok(result)
+
+        assert state.flow.get() == greedy
+
+        prev_result = result
+    else:
+        prev_result = None
+
     while True:
         state = state.replace(flow=state.flow.next(2))
 
@@ -132,16 +151,19 @@ def recurse_non_greedy(
                 if funcresult_result.is_ok():
                     break
             else:
-                return funcresult_result
+                if not greedy:
+                    return ok(prev_result)
+                else:
+                    return funcresult_result
 
         result = funcresult_result.ok()
 
         prev_result = result if prev_result is None else combine_results(prev_result, result)
 
-        if state.flow.get() == 0:
+        if state.flow.get() == not_greedy:
             return ok(prev_result)
 
-        assert state.flow.get() == 1
+        assert state.flow.get() == greedy
 
         state = state_step(value, *tos, state=state, config=config, session=session, result=result)
         value = value_step(value, *tos, state=state, config=config, session=session, result=result)

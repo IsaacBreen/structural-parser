@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import persist_until_both_satisfied
-from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import recurse_non_greedy
+from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import recurse
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
@@ -61,7 +61,7 @@ def choice_cast(
 
     state = state.replace(skip=(*state.skip, ParseArgs(value, choices)))
 
-    return recurse_non_greedy(
+    return recurse(
         value,
         *choices,
         cast=make_choice,
