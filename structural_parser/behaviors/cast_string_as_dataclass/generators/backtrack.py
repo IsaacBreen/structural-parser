@@ -29,6 +29,7 @@ class Caster(Protocol):
         ...
 
 
+@runtime_checkable
 class StateStep(Protocol):
     def __call__(
         self,
@@ -42,6 +43,7 @@ class StateStep(Protocol):
         ...
 
 
+@runtime_checkable
 class ValueStep(Protocol):
     def __call__(
         self,
