@@ -4,6 +4,8 @@ from typing import Any
 from typing import TYPE_CHECKING
 
 from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import Caster
+from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import StateStep
+from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import ValueStep
 from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import persist_until_all_satisfied
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
@@ -16,14 +18,7 @@ from structural_parser.structures.state import State
 from structural_parser.structures.string import String
 
 
-def state_step(
-    value: str | String,
-    *tos: Combinator | Terminal,
-    state: State,
-    config: Config,
-    session: Session,
-    result: Result,
-) -> State:
+def state_step(value: str | String, *_, state: State, result: Result, **__) -> State:
     state = state.replace(flow=result.flow)
     if result.leftover != value:
         # The input has advanced, so we relax the left-recursion avoidance stuff.
@@ -31,31 +26,8 @@ def state_step(
     return state
 
 
-def value_step(
-    value: str | String,
-    *tos: Combinator | Terminal,
-    state: State,
-    config: Config,
-    session: Session,
-    result: Result,
-) -> str | String:
+def value_step(*_, result: Result, **__) -> str | String:
     return result.leftover
-
-
-def cast1(
-    value, *tos: Combinator | Terminal, state: State, config: Config, session: Session
-) -> FuncResult[Result, Exception]:
-    return structural_string_cast_generator(value, tos[0], state=state, config=config, session=session)
-
-
-def cast2(
-    value, *tos: Combinator | Terminal, state: State, config: Config, session: Session
-) -> FuncResult[Result, Exception]:
-    return sequential_cast(value, *tos[1:], state=state, config=config, session=session)
-
-
-def combine_results(result1: Result, result2: Result) -> Result:
-    return result2.replace(value=(result1.value, *result2.value))
 
 
 def combine_result_values(*values: Any) -> Any:
@@ -71,6 +43,9 @@ def sequential_cast(
 ) -> FuncResult[Result, Exception]:
     if TYPE_CHECKING:
         assert isinstance(structural_string_cast_generator, Caster)
+        assert isinstance(state_step, StateStep)
+        assert isinstance(value_step, ValueStep)
+
     return persist_until_all_satisfied(
         value,
         *tos,
