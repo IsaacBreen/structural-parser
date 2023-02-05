@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 from typing import Protocol
+from typing import TYPE_CHECKING
 from typing import runtime_checkable
 
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
@@ -119,114 +120,6 @@ def persist_until_all_satisfied(
     return ok(result.replace(value=combine_result_values(*result_value_stack)))
 
 
-def recurse_non_greedy(
-    value: str | String,
-    *tos: Combinator | Terminal,
-    cast: Caster,
-    state: State,
-    config: Config,
-    session: Session,
-    state_step: StateStep,
-    value_step: ValueStep,
-    combine_result_values: CombineResultValues,
-    initial_value: Any = None,
-) -> FuncResult[Result, Exception]:
-    initial_state = state
-
-    if initial_value is None:
-        result = None
-    else:
-        state = state.replace(flow=state.flow.next(2))
-
-        result = Result(value=initial_value, leftover=value, flow=state.flow)
-
-        if state.flow.get() == 0:
-            return ok(result)
-        assert state.flow.get() == 1
-
-        state = state_step(value, *tos, state=state, config=config, session=session, result=result)
-        value = value_step(value, *tos, state=state, config=config, session=session, result=result)
-
-    while True:
-        state = state.replace(flow=state.flow.next(2))
-
-        funcresult_result = cast(value, *tos, state=state, config=config, session=session)
-
-        if funcresult_result.is_err():
-            if not state.flow.can_try_another_subsequent_to(initial_state.flow.cursor):
-                return funcresult_result
-            state = state.replace(flow=state.flow.try_another().backtrack())
-
-        else:
-            prev_result = result
-            result = funcresult_result.ok()
-            if prev_result is not None:
-                result = result.replace(value=combine_result_values(prev_result.value, result.value))
-
-            if state.flow.get() == 0:
-                return ok(result)
-            assert state.flow.get() == 1
-
-            state = state_step(value, *tos, state=state, config=config, session=session, result=result)
-            value = value_step(value, *tos, state=state, config=config, session=session, result=result)
-
-
-def recurse_greedy(
-    value: str | String,
-    *tos: Combinator | Terminal,
-    cast: Caster,
-    state: State,
-    config: Config,
-    session: Session,
-    state_step: StateStep,
-    value_step: ValueStep,
-    combine_result_values: CombineResultValues,
-    initial_value: Any = None,
-) -> FuncResult[Result, Exception]:
-    initial_state = state
-
-    if initial_value is None:
-        funcresult_result = cast(value, *tos, state=state, config=config, session=session)
-        if funcresult_result.is_err():
-            return funcresult_result
-        result = funcresult_result.ok()
-
-        state = state_step(value, *tos, state=state, config=config, session=session, result=result)
-        value = value_step(value, *tos, state=state, config=config, session=session, result=result)
-    else:
-        result = Result(value=initial_value, leftover=value, flow=state.flow)
-
-    state = state_step(value, *tos, state=state, config=config, session=session, result=result)
-    value = value_step(value, *tos, state=state, config=config, session=session, result=result)
-    prev_result = result
-
-    state = state.replace(flow=state.flow.next(2))
-    if state.flow.get() == 1:
-        return ok(result)
-    assert state.flow.get() == 0
-
-    while True:
-        funcresult_result = cast(value, *tos, state=state, config=config, session=session)
-
-        if funcresult_result.is_err():
-            if not state.flow.can_try_another_subsequent_to(initial_state.flow.cursor):
-                return ok(prev_result)
-            state = state.replace(flow=state.flow.try_another())
-
-        else:
-            result = funcresult_result.ok()
-            result = result.replace(value=combine_result_values(prev_result.value, result.value))
-
-            state = state_step(value, *tos, state=state, config=config, session=session, result=result)
-            value = value_step(value, *tos, state=state, config=config, session=session, result=result)
-            prev_result = result
-
-            state = state.replace(flow=state.flow.next(2))
-            if state.flow.get() == 1:
-                return ok(result)
-            assert state.flow.get() == 0
-
-
 def recurse(
     value: str | String,
     *tos: Combinator | Terminal,
@@ -240,16 +133,44 @@ def recurse(
     initial_value: Any = None,
     greedy: bool = False,
 ) -> FuncResult[Result, Exception]:
-    f = recurse_greedy if greedy else recurse_non_greedy
-    return f(
-        value,
-        *tos,
-        cast=cast,
-        state=state,
-        config=config,
-        session=session,
-        state_step=state_step,
-        value_step=value_step,
-        combine_result_values=combine_result_values,
-        initial_value=initial_value,
-    )
+    initial_state = state
+
+    state = state.replace(flow=state.flow.next(2))
+
+    if greedy and initial_value is not None:
+        prev_result = Result(value=initial_value, leftover=value, flow=state.flow)
+    else:
+        prev_result = None
+
+    if greedy or initial_value is None:
+        funcresult_result = cast(value, *tos, state=state, config=config, session=session)
+    else:
+        funcresult_result = ok(Result(value=initial_value, leftover=value, flow=state.flow))
+
+    while True:
+        if funcresult_result.is_err():
+            if not state.flow.can_try_another_subsequent_to(initial_state.flow.cursor):
+                if not greedy or prev_result is None:
+                    return funcresult_result
+                else:
+                    if TYPE_CHECKING:
+                        assert isinstance(prev_result, Result)
+                    return ok(prev_result)
+            state = state.replace(flow=state.flow.try_another())
+
+        else:
+            result = funcresult_result.ok()
+            if prev_result is not None:
+                result = result.replace(value=combine_result_values(prev_result.value, result.value))
+
+            if state.flow.get() == greedy:
+                return ok(result)
+            assert state.flow.get() != greedy
+
+            state = state_step(value, *tos, state=state, config=config, session=session, result=result)
+            value = value_step(value, *tos, state=state, config=config, session=session, result=result)
+
+            state = state.replace(flow=state.flow.next(2))
+            prev_result = result
+
+        funcresult_result = cast(value, *tos, state=state, config=config, session=session)
