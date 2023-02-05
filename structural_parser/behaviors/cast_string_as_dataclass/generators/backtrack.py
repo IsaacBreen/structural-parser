@@ -71,53 +71,36 @@ def persist_until_all_satisfied(
     value_step: ValueStep,
     combine_result_values: CombineResultValues,
 ) -> FuncResult[Result, Exception]:
-    value_stack = [value]
-    tos_stack = list(reversed(tos))
-    tos_done_stack = []
-    state_stack = [state]
-    result_value_stack = []
-
-    while True:
-        value = value_stack.pop()
-        state = state_stack.pop()
-        to = tos_stack.pop()
+    result = Result(value=combine_result_values(()), leftover=value, flow=state.flow)
+    value_state_result_value_stack = []
+    i = 0
+    while i < len(tos):
+        to = tos[i]
 
         funcresult_result = cast(value, to, state=state, config=config, session=session)
 
         if funcresult_result.is_err():
-            while state_stack:
-                value = value_stack.pop()
-                state_prev = state_stack.pop()
-                result_value_stack.pop()
+            while i > 0:
+                i -= 1
+                value, state_prev, result_value = value_state_result_value_stack.pop()
                 if state.flow.can_try_another_subsequent_to(state_prev.flow.cursor):
-                    state_prev_backtracked = state_prev.replace(
-                        flow=state.flow.try_another().backtrack_to(state_prev.flow)
-                    )
-                    value_stack.append(value)
-                    state_stack.append(state_prev_backtracked)
+                    state = state_prev.replace(flow=state.flow.try_another().backtrack_to(state_prev.flow))
                     break
             else:
                 return funcresult_result
 
-            tos_stack.append(to)
-            tos_stack.append(tos_done_stack.pop())
-
         else:
             result = funcresult_result.ok()
 
-            value_stack.append(value)
-            value_stack.append(value_step(value, to, state=state, config=config, session=session, result=result))
+            value_state_result_value_stack.append((value, state, result.value))
 
-            tos_done_stack.append(to)
+            value_new = value_step(value, to, state=state, config=config, session=session, result=result)
+            state_new = state_step(value, to, state=state, config=config, session=session, result=result)
+            value, state = value_new, state_new
+            i += 1
 
-            state_stack.append(state)
-            state_stack.append(state_step(value, to, state=state, config=config, session=session, result=result))
-
-            result_value_stack.append(result.value)
-
-            if not tos_stack:
-                break
-    return ok(result.replace(value=combine_result_values(*result_value_stack)))
+    result_values = [item[2] for item in value_state_result_value_stack]
+    return ok(result.replace(value=combine_result_values(*result_values)))
 
 
 def recurse(
