@@ -22,9 +22,7 @@ from structural_parser.structures.state import State
 from structural_parser.structures.string import String
 
 
-def state_step_recursive(
-    value: str | String, *choices: Combinator | Terminal, state: State, result: Result, **__
-) -> State:
+def state_step(value: str | String, *choices: Combinator | Terminal, state: State, result: Result, **__) -> State:
     return state.replace(left_inject=(ParseArgs(value, choices), result), flow=result.flow)
 
 
@@ -53,7 +51,7 @@ def choice_cast(
     state = state.replace(skip=(*state.skip, ParseArgs(value, choices)))
 
     if TYPE_CHECKING:
-        assert isinstance(state_step_recursive, StateStep)
+        assert isinstance(state_step, StateStep)
         assert isinstance(value_step, ValueStep)
 
     return recurse(
@@ -63,7 +61,7 @@ def choice_cast(
         state=state,
         config=config,
         session=session,
-        state_step=state_step_recursive,
+        state_step=state_step,
         value_step=value_step,
         combine_result_values=combine_result_values,
     )
