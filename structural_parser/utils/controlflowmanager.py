@@ -85,8 +85,8 @@ class ControlFlowManager:
 
         return self.replace(history=self.history + (1 << (self.cursor - self.current_bits)))
 
-    def backtrack_to(self, to: ControlFlowManager) -> ControlFlowManager:
         assert to.cursor <= self.cursor
+    def backtrack_to(self, to: ControlFlowManager) -> ControlFlowManager:
         if to.cursor == self.cursor:
             return self
         # assert to.history & ((1 << (to.cursor - to.current_bits)) - 1) == self.history & ((1 << (to.cursor - to.current_bits)) - 1)
@@ -94,6 +94,9 @@ class ControlFlowManager:
 
     def backtracking(self) -> bool:
         return (self.history >> self.cursor) != 0
+
+    def backtrack(self, n: int = 1) -> ControlFlowManager:
+        return self.replace(cursor=self.cursor - n)
 
     def try_another(self) -> Optional[ControlFlowManager]:
         """
