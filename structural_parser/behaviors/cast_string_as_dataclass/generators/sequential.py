@@ -1,21 +1,19 @@
 from __future__ import annotations
 
-from typing import Optional
+from typing import Any
+from typing import TYPE_CHECKING
 
-from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import persist_until_both_satisfied
-from structural_parser.behaviors.cast_string_as_dataclass.generators.cache import caster_cache
+from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import Caster
+from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import persist_until_all_satisfied
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.funcresult import FuncResult
-from structural_parser.structures.funcresult import err
-from structural_parser.structures.funcresult import ok
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
-from structural_parser.utils.debug.profile.hit import hits
 
 
 def state_step(
@@ -60,6 +58,10 @@ def combine_results(result1: Result, result2: Result) -> Result:
     return result2.replace(value=(result1.value, *result2.value))
 
 
+def combine_result_values(*values: Any) -> Any:
+    return values
+
+
 def sequential_cast(
     value: str | String,
     *tos: Combinator | Terminal,
@@ -67,23 +69,16 @@ def sequential_cast(
     config: Config,
     session: Session,
 ) -> FuncResult[Result, Exception]:
-    if len(tos) == 0:
-        # Return an empty tuple if no types are provided
-        return ok(Result(value=(), leftover=value, flow=state.flow))
-    elif len(tos) == 1:
-        return structural_string_cast_generator(value, tos[0], state=state, config=config, session=session).map(lambda result: result.replace(value=(result.value,)))
-    else:
-
-        hits["sequential_cast calls persist_until_both_satisfied"] += 1
-        return persist_until_both_satisfied(
-            value,
-            *tos,
-            cast1=cast1,
-            cast2=cast2,
-            state=state,
-            config=config,
-            session=session,
-            state_step=state_step,
-            value_step=value_step,
-            combine_results=combine_results,
-        )
+    if TYPE_CHECKING:
+        assert isinstance(structural_string_cast_generator, Caster)
+    return persist_until_all_satisfied(
+        value,
+        *tos,
+        cast=structural_string_cast_generator,
+        state=state,
+        config=config,
+        session=session,
+        state_step=state_step,
+        value_step=value_step,
+        combine_result_values=combine_result_values,
+    )

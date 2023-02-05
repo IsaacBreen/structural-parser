@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from typing import Any
+from typing import TYPE_CHECKING
+
 from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import Caster
 from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import recurse
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
@@ -35,8 +38,8 @@ def value_step_repeat(
     return result.leftover
 
 
-def combine_results_repeat(result1: Result, result2: Result) -> Result:
-    return result2.replace(value=(*result1.value, result2.value))
+def combine_result_values_repeat(value1: Any, value2: Any) -> Any:
+    return (*value1, value2)
 
 
 def repeat_cast(
@@ -47,7 +50,8 @@ def repeat_cast(
     config: Config,
     session: Session,
 ) -> FuncResult[Result, Exception]:
-    assert isinstance(structural_string_cast_generator, Caster)
+    if TYPE_CHECKING:
+        assert isinstance(structural_string_cast_generator, Caster)
     return recurse(
         value,
         to_repeat,
@@ -56,7 +60,7 @@ def repeat_cast(
         session=session,
         state_step=state_step_repeat,
         value_step=value_step_repeat,
-        combine_results=combine_results_repeat,
+        combine_result_values=combine_result_values_repeat,
         initial_value=(),
         cast=structural_string_cast_generator,
         greedy=True,

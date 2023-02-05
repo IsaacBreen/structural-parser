@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-from functools import partial
 from typing import Any
-from typing import Callable
 from typing import Protocol
 from typing import runtime_checkable
 
@@ -17,7 +15,6 @@ from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
-from structural_parser.utils.debug.profile.hit import hits
 
 
 @runtime_checkable
@@ -59,52 +56,117 @@ class ValueStep(Protocol):
         ...
 
 
-class CombineResults(Protocol):
-    def __call__(self, result1: Result, result2: Result) -> Result:
+class CombineResultValues(Protocol):
+    def __call__(self, value1: Any, value2: Any) -> Any:
         ...
 
 
-def persist_until_both_satisfied(
+def recurse_non_greedy(
     value: str | String,
     *tos: Combinator | Terminal,
-    cast1: Caster,
-    cast2: Caster,
+    cast: Caster,
     state: State,
     config: Config,
     session: Session,
     state_step: StateStep,
     value_step: ValueStep,
-    combine_results: CombineResults,
-    cast1_must_consume: bool = False,
+    combine_result_values: CombineResultValues,
+    initial_value: Any = None,
 ) -> FuncResult[Result, Exception]:
-    i = 0
+    initial_state = state
+
+    if initial_value is None:
+        result = None
+    else:
+        state = state.replace(flow=state.flow.next(2))
+
+        result = Result(value=initial_value, leftover=value, flow=state.flow)
+
+        if state.flow.get() == 0:
+            return ok(result)
+        assert state.flow.get() == 1
+
+        state = state_step(value, *tos, state=state, config=config, session=session, result=result)
+        value = value_step(value, *tos, state=state, config=config, session=session, result=result)
+
     while True:
-        funcresult_result1 = cast1(value, *tos, state=state, config=config, session=session)
-        if funcresult_result1.is_err():
-            return funcresult_result1
-        result1 = funcresult_result1.ok()
-        if i > 0 and result1.flow.backtracking():
-            raise AssertionError("Didn't get to the end of the flow while backtracking.")
-        state2 = state_step(value, *tos, state=state, config=config, session=session, result=result1)
-        value2 = value_step(value, *tos, state=state, config=config, session=session, result=result1)
-        if cast1_must_consume and result1.leftover == value:
-            # Didn't consume anything. Don't bother trying to cast2.
-            pass
+        state = state.replace(flow=state.flow.next(2))
+
+        funcresult_result = cast(value, *tos, state=state, config=config, session=session)
+
+        if funcresult_result.is_err():
+            if not state.flow.can_try_another_subsequent_to(initial_state.flow.cursor):
+                return funcresult_result
+            state = state.replace(flow=state.flow.try_another().backtrack())
+
         else:
-            funcresult_result2 = cast2(value2, *tos, state=state2, config=config, session=session)
-            if funcresult_result2.is_ok():
-                result2 = funcresult_result2.ok()
-                return ok(combine_results(result1, result2))
-        if result1.flow.cursor == state.flow.cursor:
-            # We can increment, but the bits available incrementing do not belong to us - they were allocated by the callee
-            # (or one of its parents).
-            return err(BacktrackException())
-        if not result1.flow.can_try_another_subsequent_to(state.flow.cursor):
-            return err(BacktrackException())
-        state = state.replace(flow=result1.flow.try_another().backtrack_to(state.flow))
-        session.register_backtrack(value_start=value, value_before_fail=value2)
-        hits["backtrack"] += 1
-        i += 1
+            prev_result = result
+            result = funcresult_result.ok()
+            if prev_result is not None:
+                result = result.replace(value=combine_result_values(prev_result.value, result.value))
+
+            if state.flow.get() == 0:
+                return ok(result)
+            assert state.flow.get() == 1
+
+            state = state_step(value, *tos, state=state, config=config, session=session, result=result)
+            value = value_step(value, *tos, state=state, config=config, session=session, result=result)
+
+
+def recurse_greedy(
+    value: str | String,
+    *tos: Combinator | Terminal,
+    cast: Caster,
+    state: State,
+    config: Config,
+    session: Session,
+    state_step: StateStep,
+    value_step: ValueStep,
+    combine_result_values: CombineResultValues,
+    initial_value: Any = None,
+) -> FuncResult[Result, Exception]:
+    initial_state = state
+
+    if initial_value is None:
+        funcresult_result = cast(value, *tos, state=state, config=config, session=session)
+        if funcresult_result.is_err():
+            return funcresult_result
+        result = funcresult_result.ok()
+
+        state = state_step(value, *tos, state=state, config=config, session=session, result=result)
+        value = value_step(value, *tos, state=state, config=config, session=session, result=result)
+    else:
+        result = Result(value=initial_value, leftover=value, flow=state.flow)
+
+    state = state_step(value, *tos, state=state, config=config, session=session, result=result)
+    value = value_step(value, *tos, state=state, config=config, session=session, result=result)
+    prev_result = result
+
+    state = state.replace(flow=state.flow.next(2))
+    if state.flow.get() == 1:
+        return ok(result)
+    assert state.flow.get() == 0
+
+    while True:
+        funcresult_result = cast(value, *tos, state=state, config=config, session=session)
+
+        if funcresult_result.is_err():
+            if not state.flow.can_try_another_subsequent_to(initial_state.flow.cursor):
+                return ok(prev_result)
+            state = state.replace(flow=state.flow.try_another())
+
+        else:
+            result = funcresult_result.ok()
+            result = result.replace(value=combine_result_values(prev_result.value, result.value))
+
+            state = state_step(value, *tos, state=state, config=config, session=session, result=result)
+            value = value_step(value, *tos, state=state, config=config, session=session, result=result)
+            prev_result = result
+
+            state = state.replace(flow=state.flow.next(2))
+            if state.flow.get() == 1:
+                return ok(result)
+            assert state.flow.get() == 0
 
 
 def recurse(
@@ -116,54 +178,80 @@ def recurse(
     session: Session,
     state_step: StateStep,
     value_step: ValueStep,
-    combine_results: CombineResults,
+    combine_result_values: CombineResultValues,
     initial_value: Any = None,
     greedy: bool = False,
 ) -> FuncResult[Result, Exception]:
-    greedy = 1 - int(greedy)
-    not_greedy = 1 - greedy
+    f = recurse_greedy if greedy else recurse_non_greedy
+    return f(
+        value,
+        *tos,
+        cast=cast,
+        state=state,
+        config=config,
+        session=session,
+        state_step=state_step,
+        value_step=value_step,
+        combine_result_values=combine_result_values,
+        initial_value=initial_value,
+    )
 
-    initial_state = state
 
-    if initial_value is not None:
-        state = state.replace(flow=state.flow.next(2))
-
-        result = Result(value=initial_value, leftover=value, flow=state.flow)
-
-        if state.flow.get() == not_greedy:
-            return ok(result)
-
-        assert state.flow.get() == greedy
-
-        prev_result = result
-    else:
-        prev_result = None
+def persist_until_all_satisfied(
+    value: str | String,
+    *tos: Combinator | Terminal,
+    cast: Caster,
+    state: State,
+    config: Config,
+    session: Session,
+    state_step: StateStep,
+    value_step: ValueStep,
+    combine_result_values: CombineResultValues,
+) -> FuncResult[Result, Exception]:
+    value_stack = [value]
+    tos_stack = list(reversed(tos))
+    tos_done_stack = []
+    state_stack = [state]
+    result_value_stack = []
 
     while True:
-        state = state.replace(flow=state.flow.next(2))
+        value = value_stack.pop()
+        state = state_stack.pop()
+        to = tos_stack.pop()
 
-        funcresult_result = cast(value, *tos, state=state, config=config, session=session)
+        funcresult_result = cast(value, to, state=state, config=config, session=session)
 
         if funcresult_result.is_err():
-            while state.flow.can_try_another_subsequent_to(initial_state.flow.cursor):
-                state = state.replace(flow=state.flow.try_another())
-                funcresult_result = cast(value, *tos, state=state, config=config, session=session)
-                if funcresult_result.is_ok():
+            while state_stack:
+                value = value_stack.pop()
+                state_prev = state_stack.pop()
+                result_value_stack.pop()
+                if state.flow.can_try_another_subsequent_to(state_prev.flow.cursor):
+                    state_prev_backtracked = state_prev.replace(
+                        flow=state.flow.try_another().backtrack_to(state_prev.flow)
+                    )
+                    value_stack.append(value)
+                    state_stack.append(state_prev_backtracked)
                     break
             else:
-                if not greedy:
-                    return ok(prev_result)
-                else:
-                    return funcresult_result
+                return funcresult_result
 
-        result = funcresult_result.ok()
+            tos_stack.append(to)
+            tos_stack.append(tos_done_stack.pop())
 
-        prev_result = result if prev_result is None else combine_results(prev_result, result)
+        else:
+            result = funcresult_result.ok()
 
-        if state.flow.get() == not_greedy:
-            return ok(prev_result)
+            value_stack.append(value)
+            value_stack.append(value_step(value, to, state=state, config=config, session=session, result=result))
 
-        assert state.flow.get() == greedy
+            tos_done_stack.append(to)
 
-        state = state_step(value, *tos, state=state, config=config, session=session, result=result)
-        value = value_step(value, *tos, state=state, config=config, session=session, result=result)
+            state_stack.append(state)
+            state_stack.append(state_step(value, to, state=state, config=config, session=session, result=result))
+
+            result_value_stack.append(result.value)
+
+            if not tos_stack:
+                break
+    return ok(result.replace(value=combine_result_values(*result_value_stack)))

@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import persist_until_both_satisfied
+from typing import Any
+
 from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import recurse
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
-from structural_parser.structures.exceptions import ChoiceException
 from structural_parser.structures.exceptions import InvalidFlowException
 from structural_parser.structures.exceptions import MismatchException
 from structural_parser.structures.funcresult import FuncResult
@@ -41,8 +41,8 @@ def value_step(
     return value
 
 
-def combine_results(result1: Result, result2: Result) -> Result:
-    return result2
+def combine_result_values(value1: Any, value2: Any) -> Any:
+    return value2
 
 
 def choice_cast(
@@ -70,7 +70,8 @@ def choice_cast(
         session=session,
         state_step=state_step_recursive,
         value_step=value_step,
-        combine_results=combine_results,
+        combine_result_values=combine_result_values,
+        greedy=False,
     )
 
 
