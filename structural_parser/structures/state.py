@@ -19,9 +19,9 @@ class ParseArgs:
 
 @dataclass(frozen=True, kw_only=True)
 class State:
+    flow: ControlFlowManager = field()
     skip: tuple[ParseArgs, ...] = field(default=())
     left_inject: Optional[tuple[ParseArgs, Result]] = field(default=None)
-    flow: ControlFlowManager = field()
 
     def replace(
         self,
