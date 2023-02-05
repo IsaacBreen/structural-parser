@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 from typing import Any
+from typing import TYPE_CHECKING
 
+from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import StateStep
+from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import ValueStep
 from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import recurse
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
@@ -20,28 +23,16 @@ from structural_parser.structures.string import String
 
 
 def state_step_recursive(
-    value: str | String,
-    *choices: Combinator | Terminal,
-    state: State,
-    config: Config,
-    session: Session,
-    result: Result,
+    value: str | String, *choices: Combinator | Terminal, state: State, result: Result, **__
 ) -> State:
     return state.replace(left_inject=(ParseArgs(value, choices), result), flow=result.flow)
 
 
-def value_step(
-    value: str | String,
-    *choices: Combinator | Terminal,
-    state: State,
-    config: Config,
-    session: Session,
-    result: Result,
-) -> str | String:
+def value_step(value: str | String, *_, **__) -> str | String:
     return value
 
 
-def combine_result_values(value1: Any, value2: Any) -> Any:
+def combine_result_values(_: Any, value2: Any) -> Any:
     return value2
 
 
@@ -61,6 +52,10 @@ def choice_cast(
 
     state = state.replace(skip=(*state.skip, ParseArgs(value, choices)))
 
+    if TYPE_CHECKING:
+        assert isinstance(state_step_recursive, StateStep)
+        assert isinstance(value_step, ValueStep)
+
     return recurse(
         value,
         *choices,
@@ -71,7 +66,6 @@ def choice_cast(
         state_step=state_step_recursive,
         value_step=value_step,
         combine_result_values=combine_result_values,
-        greedy=False,
     )
 
 
