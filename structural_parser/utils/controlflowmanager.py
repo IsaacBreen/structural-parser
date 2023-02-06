@@ -14,7 +14,7 @@ class ControlFlowManager:
     cursor: int = field(default=0)
     current_bits: int = field(default=1)
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         """
         Validate the instance after it has been created.
         """
