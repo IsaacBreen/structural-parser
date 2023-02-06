@@ -120,7 +120,7 @@ def recurse(
 ) -> FuncResult[Result, Exception]:
     initial_state = state
 
-    state = state.replace(flow=state.flow.next(2))
+    state = state.replace(flow=state.flow.alloc(1))
 
     if greedy and initial_value is not None:
         prev_result = Result(value=initial_value, leftover=value, flow=state.flow)
@@ -155,7 +155,7 @@ def recurse(
             state = state_step(value, *tos, state=state, config=config, session=session, result=result)
             value = value_step(value, *tos, state=state, config=config, session=session, result=result)
 
-            state = state.replace(flow=state.flow.next(2))
+            state = state.replace(flow=state.flow.alloc(1))
             prev_result = result
 
         funcresult_result = cast(value, *tos, state=state, config=config, session=session)

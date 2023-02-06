@@ -23,11 +23,11 @@ class ControlFlowManager:
         assert self.current_bits >= 0
         assert self.current_bits == 1
 
-    def next(self, branches: int) -> ControlFlowManager:
         assert branches == 2
         # branches += 1  # leave room for an invalid backtracking branch
         # bits_required = branches.bit_length()
         bits_required = 1
+    def alloc(self, bits: int) -> ControlFlowManager:
         return self.replace(
             current_bits=bits_required,
             cursor=self.cursor + bits_required,

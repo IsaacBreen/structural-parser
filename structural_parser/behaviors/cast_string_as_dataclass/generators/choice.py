@@ -76,7 +76,7 @@ def make_choice(
 ) -> FuncResult[Result, Exception]:
     i = 0
     while i < len(choices):
-        state = state.replace(flow=state.flow.next(2))
+        state = state.replace(flow=state.flow.alloc(1))
 
         if state.flow.get() == 0:
             funcresult_result = structural_string_cast_generator(
