@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from dataclasses import field
-from dataclasses import replace
 from typing import Optional
 
 History = int
@@ -20,7 +19,6 @@ class ControlFlowManager:
         """
         assert self.history >= 0, "history must be non-negative"
         assert self.current_bits >= 0, "current_bits must be non-negative"
-        assert self.current_bits == 1, "current_bits must be equal to 1 (for now)"
 
     def alloc(self, bits: int) -> ControlFlowManager:
         """
@@ -52,13 +50,15 @@ class ControlFlowManager:
             return self
         return self.replace(cursor=to.cursor, current_bits=to.current_bits)
 
-    def backtracking(self) -> bool:
+    def can_try_another_subsequent_to(self, pos: int) -> bool:
         """
-        Determine if the control flow history is backtracking.
+        Returns true if there is an unset bit between the given position and the cursor.
 
-        :return: `True` if the control flow history is backtracking, `False` otherwise.
+        :param pos: The position to check.
+        :return: `True` if there is an unset bit between the given position and the cursor, `False` otherwise.
         """
-        return (self.history >> self.cursor) != 0
+        assert pos <= self.cursor
+        return ((self.history >> pos) & ((1 << (self.cursor - pos)) - 1)) != ((1 << (self.cursor - pos)) - 1)
 
     def try_another(self) -> Optional[ControlFlowManager]:
         """
@@ -72,15 +72,13 @@ class ControlFlowManager:
         history = (self.history + (1 << cursor)) & ((1 << (cursor + 1)) - 1)
         return self.replace(history=history, cursor=cursor + 1, current_bits=1)
 
-    def can_try_another_subsequent_to(self, pos: int) -> bool:
+    def backtracking(self) -> bool:
         """
-        Returns true if there is an unset bit between the given position and the cursor.
+        Determine if the control flow history is backtracking.
 
-        :param pos: The position to check.
-        :return: `True` if there is an unset bit between the given position and the cursor, `False` otherwise.
+        :return: `True` if the control flow history is backtracking, `False` otherwise.
         """
-        assert pos <= self.cursor
-        return ((self.history >> pos) & ((1 << (self.cursor - pos)) - 1)) != ((1 << (self.cursor - pos)) - 1)
+        return (self.history >> self.cursor) != 0
 
     def replace(
         self,
@@ -90,11 +88,11 @@ class ControlFlowManager:
     ) -> ControlFlowManager:
         """
         Replace the current instance with a new instance.
-
         :param history: The new value of the control flow history.
         :param cursor: The new value of the cursor.
         :param current_bits: The new value of the current bits.
         :return: The updated instance of `ControlFlowManager`.
+        :return: `True` if the control flow history is backtracking, `False` otherwise.
         """
         kwargs = {}
         if history is not None:
