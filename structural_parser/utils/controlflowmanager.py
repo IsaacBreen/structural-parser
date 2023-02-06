@@ -6,9 +6,6 @@ from dataclasses import replace
 from typing import Optional
 from typing import TypeVar
 
-T = TypeVar("T")
-V = TypeVar("V")
-
 History = int
 
 
@@ -23,14 +20,11 @@ class ControlFlowManager:
         assert self.current_bits >= 0
         assert self.current_bits == 1
 
-        assert branches == 2
-        # branches += 1  # leave room for an invalid backtracking branch
-        # bits_required = branches.bit_length()
-        bits_required = 1
     def alloc(self, bits: int) -> ControlFlowManager:
+        assert bits == 1
         return self.replace(
-            current_bits=bits_required,
-            cursor=self.cursor + bits_required,
+            current_bits=bits,
+            cursor=self.cursor + bits,
         )
 
     def get(self) -> int:
@@ -40,7 +34,6 @@ class ControlFlowManager:
     def backtrack_to(self, to: ControlFlowManager) -> ControlFlowManager:
         if to.cursor == self.cursor:
             return self
-        # assert to.history & ((1 << (to.cursor - to.current_bits)) - 1) == self.history & ((1 << (to.cursor - to.current_bits)) - 1)
         return self.replace(cursor=to.cursor, current_bits=to.current_bits)
 
     def backtracking(self) -> bool:
