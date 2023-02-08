@@ -165,13 +165,6 @@ def recurse_without_initial_value(
                 result = funcresult_result.ok()
                 result_values = list(result_values) + [result.value]
                 return ok(result.replace(value=combine_result_values(*result_values)))
-            else:
-                if state.flow.has_prescribed_future():
-                    state = state.replace(flow=state.flow.increment().backtrack())
-                elif continuation_stack:
-                    value, state, result_values = continuation_stack.pop()
-                else:
-                    return funcresult_result
 
         elif state.flow.get() == (not greedy):
             if funcresult_result.is_ok():
@@ -187,18 +180,11 @@ def recurse_without_initial_value(
                 value = value_step(value, *tos, state=state, config=config, session=session, result=result)
                 state = state_step(value, *tos, state=state, config=config, session=session, result=result)
 
-            else:
-                if state.flow.has_prescribed_future():
-                    state = state.replace(flow=state.flow.increment().backtrack())
-                elif continuation_stack:
-                    value, state, result_values = continuation_stack.pop()
-                else:
-                    return funcresult_result
+                continue
 
+        if state.flow.has_prescribed_future():
+            state = state.replace(flow=state.flow.increment().backtrack())
+        elif continuation_stack:
+            value, state, result_values = continuation_stack.pop()
         else:
-            if state.flow.has_prescribed_future():
-                state = state.replace(flow=state.flow.increment().backtrack())
-            elif continuation_stack:
-                value, state, result_values = continuation_stack.pop()
-            else:
-                return err(InvalidFlowException())
+            return err(InvalidFlowException())
