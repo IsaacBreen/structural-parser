@@ -79,16 +79,12 @@ def persist_until_all_satisfied(
     result_values = ()
     i = 0
     while i < len(tos):
-        to = tos[i]
-
-        funcresult_result = cast(value, to, state=state, config=config, session=session)
+        funcresult_result = cast(value, tos[i], state=state, config=config, session=session)
 
         if funcresult_result.is_err():
-            if continuation_stack:
-                i, value, state, result_values = continuation_stack.pop()
-                continue
-            else:
+            if not continuation_stack:
                 return funcresult_result
+            i, value, state, result_values = continuation_stack.pop()
 
         else:
             result = funcresult_result.ok()
@@ -99,8 +95,8 @@ def persist_until_all_satisfied(
 
             result_values += (result.value,)
 
-            value_new = value_step(value, to, state=state, config=config, session=session, result=result)
-            state_new = state_step(value, to, state=state, config=config, session=session, result=result)
+            value_new = value_step(value, *tos, state=state, config=config, session=session, result=result)
+            state_new = state_step(value, *tos, state=state, config=config, session=session, result=result)
             value, state = value_new, state_new
             i += 1
 
@@ -120,54 +116,28 @@ def recurse_with_initial_value(
     greedy: bool = False,
 ) -> FuncResult[Result, Exception]:
     state = state.replace(flow=state.flow.alloc(1))
-    if not greedy:
-        if state.flow.get() == 0:
-            return ok(Result(value=combine_result_values(), leftover=value, flow=state.flow))
+    if state.flow.get() == (not greedy):
+        funcresult_result = recurse_without_initial_value(
+            value,
+            *tos,
+            cast=cast,
+            state=state,
+            config=config,
+            session=session,
+            state_step=state_step,
+            value_step=value_step,
+            combine_result_values=combine_result_values,
+            greedy=greedy,
+        )
+        if not greedy or funcresult_result.is_ok():
+            return funcresult_result
+        else:
+            state = state.replace(flow=state.flow.increment())
 
-        if state.flow.get() == 1:
-            funcresult_result = recurse_without_initial_value(
-                value,
-                *tos,
-                cast=cast,
-                state=state,
-                config=config,
-                session=session,
-                state_step=state_step,
-                value_step=value_step,
-                combine_result_values=combine_result_values,
-                greedy=greedy,
-            )
-            if funcresult_result.is_ok():
-                result = funcresult_result.ok()
-                return ok(result.replace(value=combine_result_values(result.value)))
-            else:
-                return funcresult_result
+    if state.flow.get() == greedy:
+        return ok(Result(value=combine_result_values(), leftover=value, flow=state.flow))
 
-        return err(InvalidFlowException())
-
-    else:
-        if state.flow.get() == 0:
-            funcresult_result = recurse_without_initial_value(
-                value,
-                *tos,
-                cast=cast,
-                state=state,
-                config=config,
-                session=session,
-                state_step=state_step,
-                value_step=value_step,
-                combine_result_values=combine_result_values,
-                greedy=greedy,
-            )
-            if funcresult_result.is_ok():
-                return funcresult_result
-            else:
-                state = state.replace(flow=state.flow.increment())
-
-        if state.flow.get() == 1:
-            return ok(Result(value=combine_result_values(), leftover=value, flow=state.flow))
-
-        return err(InvalidFlowException())
+    return err(InvalidFlowException())
 
 
 def recurse_without_initial_value(
@@ -182,116 +152,53 @@ def recurse_without_initial_value(
     combine_result_values: CombineResultValues,
     greedy: bool = False,
 ) -> FuncResult[Result, Exception]:
-    if not greedy:
-        continuation_stack = []
-        result_values = ()
+    continuation_stack = []
+    result_values = ()
 
-        while True:
-            state = state.replace(flow=state.flow.alloc(1))
+    while True:
+        state = state.replace(flow=state.flow.alloc(1))
 
-            funcresult_result = cast(value, *tos, state=state, config=config, session=session)
+        funcresult_result = cast(value, *tos, state=state, config=config, session=session)
 
-            if state.flow.get() == 0:
-                if funcresult_result.is_ok():
-                    result = funcresult_result.ok()
-                    result_values = list(result_values) + [result.value]
-                    return ok(result.replace(value=combine_result_values(*result_values)))
+        if state.flow.get() == greedy:
+            if funcresult_result.is_ok():
+                result = funcresult_result.ok()
+                result_values = list(result_values) + [result.value]
+                return ok(result.replace(value=combine_result_values(*result_values)))
+            else:
+                if state.flow.has_prescribed_future():
+                    state = state.replace(flow=state.flow.increment().backtrack())
+                elif continuation_stack:
+                    value, state, result_values = continuation_stack.pop()
                 else:
-                    if state.flow.has_prescribed_future():
-                        state = state.replace(flow=state.flow.increment().backtrack())
-                        continue
-                    elif continuation_stack:
-                        value, state, result_values = continuation_stack.pop()
-                        continue
-                    else:
-                        return funcresult_result
+                    return funcresult_result
 
-            elif state.flow.get() == 1:
-                if funcresult_result.is_ok():
-                    result = funcresult_result.ok()
+        elif state.flow.get() == (not greedy):
+            if funcresult_result.is_ok():
+                result = funcresult_result.ok()
 
-                    if state.flow.cursor != result.flow.cursor:
-                        state_continuation = state.replace(flow=result.flow.increment().backtrack_to(state.flow).backtrack(1))
-                        continuation_stack.append((value, state_continuation, result_values))
+                state_continuation = state.replace(
+                    flow=result.flow.increment().backtrack_to(state.flow).backtrack(1)
+                )
+                continuation_stack.append((value, state_continuation, result_values))
 
-                    result_values += (result.value,)
+                result_values += (result.value,)
 
-                    value = value_step(value, *tos, state=state, config=config, session=session, result=result)
-                    state = state_step(value, *tos, state=state, config=config, session=session, result=result)
-
-                else:
-                    if state.flow.has_prescribed_future():
-                        state = state.replace(flow=state.flow.increment().backtrack())
-                        continue
-                    elif continuation_stack:
-                        value, state, result_values = continuation_stack.pop()
-                        continue
-                    else:
-                        return funcresult_result
+                value = value_step(value, *tos, state=state, config=config, session=session, result=result)
+                state = state_step(value, *tos, state=state, config=config, session=session, result=result)
 
             else:
                 if state.flow.has_prescribed_future():
                     state = state.replace(flow=state.flow.increment().backtrack())
-                    continue
                 elif continuation_stack:
                     value, state, result_values = continuation_stack.pop()
-                    continue
                 else:
-                    return err(InvalidFlowException())
+                    return funcresult_result
 
-    else:
-        continuation_stack = []
-        result_values = ()
-
-        while True:
-            state = state.replace(flow=state.flow.alloc(1))
-
-            funcresult_result = cast(value, *tos, state=state, config=config, session=session)
-
-            if state.flow.get() == 0:
-                if funcresult_result.is_ok():
-                    result = funcresult_result.ok()
-
-                    state_continuation = state.replace(flow=result.flow.increment().backtrack_to(state.flow).backtrack(1))
-                    continuation_stack.append((value, state_continuation, result_values))
-
-                    result_values += (result.value,)
-
-                    value = value_step(value, *tos, state=state, config=config, session=session, result=result)
-                    state = state_step(value, *tos, state=state, config=config, session=session, result=result)
-
-                else:
-                    if state.flow.has_prescribed_future():
-                        state = state.replace(flow=state.flow.increment().backtrack())
-                        continue
-                    elif continuation_stack:
-                        value, state, result_values = continuation_stack.pop()
-                        continue
-                    else:
-                        return funcresult_result
-
-            elif state.flow.get() == 1:
-                if funcresult_result.is_ok():
-                    result = funcresult_result.ok()
-                    result_values = list(result_values) + [result.value]
-                    return ok(result.replace(value=combine_result_values(*result_values)))
-                else:
-                    if state.flow.has_prescribed_future():
-                        state = state.replace(flow=state.flow.increment().backtrack())
-                        continue
-                    elif continuation_stack:
-                        value, state, result_values = continuation_stack.pop()
-                        continue
-                    else:
-                        return funcresult_result
-
-
+        else:
+            if state.flow.has_prescribed_future():
+                state = state.replace(flow=state.flow.increment().backtrack())
+            elif continuation_stack:
+                value, state, result_values = continuation_stack.pop()
             else:
-                if state.flow.has_prescribed_future():
-                    state = state.replace(flow=state.flow.increment().backtrack())
-                    continue
-                elif continuation_stack:
-                    value, state, result_values = continuation_stack.pop()
-                    continue
-                else:
-                    return err(InvalidFlowException())
+                return err(InvalidFlowException())
