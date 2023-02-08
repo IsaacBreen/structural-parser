@@ -84,12 +84,12 @@ def test_tuple_with_ellipsis():
         execute_test_case(case)
 
 
-def test_list():
-    X = list[Literal["a"]]
+X = list[Literal["a"]]
 
-    cases = [TestCase(cls=X, string="a" * i, expected=["a"] * i) for i in range(10)]
-    for case in cases:
-        execute_test_case(case)
+
+@pytest.mark.parametrize("case", [TestCase(cls=X, string="a" * i, expected=["a"] * i) for i in range(10)])
+def test_list(case):
+    execute_test_case(case)
 
 
 X = Optional[list[Literal["a"]]]
@@ -142,19 +142,6 @@ def test_backtracking():
     execute_test_case(case)
 
 
-def test_recursive_double_backtracking():
-    @dataclass(frozen=True)
-    class X:
-        x: tuple[X, Literal["a"]] | Literal["b"] | Literal["c"]
-
-    execute_test_case(TestCase(cls=X, string="b", expected=X(x="b")))
-    execute_test_case(TestCase(cls=X, string="c", expected=X(x="c")))
-    execute_test_case(TestCase(cls=X, string="ba", expected=X(x=(X(x="b"), "a"))))
-    execute_test_case(TestCase(cls=X, string="ca", expected=X(x=(X(x="c"), "a"))))
-    execute_test_case(TestCase(cls=X, string="baa", expected=X(x=(X(x=(X(x="b"), "a")), "a"))))
-    execute_test_case(TestCase(cls=X, string="caa", expected=X(x=(X(x=(X(x="c"), "a")), "a"))))
-
-
 @dataclass(frozen=True)
 class X:
     x: tuple[X, Literal["a"]] | Literal["b"]
@@ -166,8 +153,10 @@ class X:
             assert isinstance(self.x[0], type(self))
             assert self.x[1] == "a"
 
+
 def make_expected(num_a: int):
     return X(x="b") if num_a == 0 else X(x=(make_expected(num_a - 1), "a"))
+
 
 @pytest.mark.parametrize("X, string, expected", [(X, "b" + "a" * num_a, make_expected(num_a)) for num_a in range(10)])
 def test_recursive_b_ba_baa_etc(X, string, expected):
@@ -177,6 +166,29 @@ def test_recursive_b_ba_baa_etc(X, string, expected):
     expected1 = case.expected
     actual = cast(cls, string1)
     assert actual == expected1
+
+
+@dataclass(frozen=True, slots=True)
+class X:
+    x: tuple[Literal["a"], tuple[Literal["b"] | Literal["a"]] | X]
+    # x: tuple[Literal["a"], Literal["b"] | Literal["a"] | X]
+
+
+@pytest.mark.parametrize(
+    "start,string",
+    [
+        (X, "aa"),
+        (X, "aaa"),
+        (X, "aaaa"),
+        (X, "a" * 5),
+        (X, "a" * 10),
+        (X, "a" * 20),
+        (X, "a" * 40),
+        (X, "a" * 80),
+    ],
+)
+def test_arithmetic_expression_does_not_fail(start, string):
+    cast(start, string)
 
 
 def test_recursive_c_ca_cb_caa_cab_cba_cbb_etc():
@@ -251,6 +263,19 @@ def test_recursive_c_ca_cb_caa_cab_cba_cbb_etc_with_forward_refs():
             expected=X(x=(Y(x=Z(x=X(x=(Y(x=Z(x=X(x=(Y(x=Z(x=X(x="c"))), "a")))), "a")))), "a")),
         )
     )
+
+
+def test_recursive_double_backtracking():
+    @dataclass(frozen=True)
+    class X:
+        x: tuple[X, Literal["a"]] | Literal["b"] | Literal["c"]
+
+    execute_test_case(TestCase(cls=X, string="b", expected=X(x="b")))
+    execute_test_case(TestCase(cls=X, string="c", expected=X(x="c")))
+    execute_test_case(TestCase(cls=X, string="ba", expected=X(x=(X(x="b"), "a"))))
+    execute_test_case(TestCase(cls=X, string="ca", expected=X(x=(X(x="c"), "a"))))
+    execute_test_case(TestCase(cls=X, string="baa", expected=X(x=(X(x=(X(x="b"), "a")), "a"))))
+    execute_test_case(TestCase(cls=X, string="caa", expected=X(x=(X(x=(X(x="c"), "a")), "a"))))
 
 
 def test_abd_cd():
@@ -387,29 +412,6 @@ def test_recursive_with_absorbing_state():
             expected=X((Y((Z((Z((Z((Z("g"), "f")), "f")), "f")), "d")), "a")),
         )
     )
-
-
-@dataclass(frozen=True, slots=True)
-class X:
-    x: tuple[Literal["a"], tuple[Literal["b"] | Literal["a"]] | X]
-    # x: tuple[Literal["a"], Literal["b"] | Literal["a"] | X]
-
-
-@pytest.mark.parametrize(
-    "start,string",
-    [
-        (X, "aa"),
-        (X, "aaa"),
-        (X, "aaaa"),
-        (X, "a" * 5),
-        (X, "a" * 10),
-        (X, "a" * 20),
-        (X, "a" * 40),
-        (X, "a" * 80),
-    ],
-)
-def test_arithmetic_expression_does_not_fail(start, string):
-    cast(start, string)
 
 
 @dataclass(frozen=True, slots=True)

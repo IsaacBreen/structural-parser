@@ -76,7 +76,7 @@ def persist_until_all_satisfied(
 ) -> FuncResult[Result, Exception]:
     result = Result(value=(), leftover=value, flow=state.flow)
     continuation_stack = []
-    result_values = ()
+    result_values = []
     i = 0
     while i < len(tos):
         funcresult_result = cast(value, tos[i], state=state, config=config, session=session)
@@ -84,16 +84,17 @@ def persist_until_all_satisfied(
         if funcresult_result.is_err():
             if not continuation_stack:
                 return funcresult_result
-            i, value, state, result_values = continuation_stack.pop()
+            i, value, state = continuation_stack.pop()
+            result_values.pop()
 
         else:
             result = funcresult_result.ok()
 
             if state.flow.cursor != result.flow.cursor:
                 state_continuation = state.replace(flow=result.flow.increment().backtrack_to(state.flow))
-                continuation_stack.append((i, value, state_continuation, result_values))
+                continuation_stack.append((i, value, state_continuation))
 
-            result_values += (result.value,)
+            result_values.append(result.value)
 
             value_new = value_step(value, *tos, state=state, config=config, session=session, result=result)
             state_new = state_step(value, *tos, state=state, config=config, session=session, result=result)
@@ -153,7 +154,7 @@ def recurse_without_initial_value(
     greedy: bool = False,
 ) -> FuncResult[Result, Exception]:
     continuation_stack = []
-    result_values = ()
+    result_values = []
 
     while True:
         state = state.replace(flow=state.flow.alloc(1))
@@ -163,7 +164,7 @@ def recurse_without_initial_value(
         if state.flow.get() == greedy:
             if funcresult_result.is_ok():
                 result = funcresult_result.ok()
-                result_values = list(result_values) + [result.value]
+                result_values.append(result.value)
                 return ok(result.replace(value=combine_result_values(*result_values)))
 
         elif state.flow.get() == (not greedy):
@@ -173,9 +174,9 @@ def recurse_without_initial_value(
                 state_continuation = state.replace(
                     flow=result.flow.increment().backtrack_to(state.flow).backtrack(1)
                 )
-                continuation_stack.append((value, state_continuation, result_values))
+                continuation_stack.append((value, state_continuation))
 
-                result_values += (result.value,)
+                result_values.append(result.value)
 
                 value = value_step(value, *tos, state=state, config=config, session=session, result=result)
                 state = state_step(value, *tos, state=state, config=config, session=session, result=result)
@@ -185,6 +186,7 @@ def recurse_without_initial_value(
         if state.flow.has_prescribed_future():
             state = state.replace(flow=state.flow.increment().backtrack())
         elif continuation_stack:
-            value, state, result_values = continuation_stack.pop()
+            value, state = continuation_stack.pop()
+            result_values.pop()
         else:
             return err(InvalidFlowException())

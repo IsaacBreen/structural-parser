@@ -76,16 +76,6 @@ class ControlFlowManager:
     def has_prescribed_future(self) -> bool:
         return len(self.history) > self.cursor
 
-    def try_another(self) -> ControlFlowManager:
-        """
-        Increment the second-last value in the control flow history.
-
-        :return: The updated instance of `ControlFlowManager`.
-        """
-        history = self.history.copy()
-        history[-1] += 1
-        return self.replace(history=history)
-
     def backtracking(self) -> bool:
         """
         Determine if the control flow history is backtracking.
