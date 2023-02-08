@@ -159,29 +159,29 @@ def recurse_without_initial_value(
     while True:
         state = state.replace(flow=state.flow.alloc(1))
 
-        funcresult_result = cast(value, *tos, state=state, config=config, session=session)
+        if state.flow.get() <= 1:
+            funcresult_result = cast(value, *tos, state=state, config=config, session=session)
 
-        if state.flow.get() == greedy:
             if funcresult_result.is_ok():
-                result = funcresult_result.ok()
-                result_values.append(result.value)
-                return ok(result.replace(value=combine_result_values(*result_values)))
+                if state.flow.get() == greedy:
+                        result = funcresult_result.ok()
+                        result_values.append(result.value)
+                        return ok(result.replace(value=combine_result_values(*result_values)))
 
-        elif state.flow.get() == (not greedy):
-            if funcresult_result.is_ok():
-                result = funcresult_result.ok()
+                elif state.flow.get() == (not greedy):
+                    result = funcresult_result.ok()
 
-                state_continuation = state.replace(
-                    flow=result.flow.forget_subsequent().increment().backtrack_to(state.flow).backtrack(1)
-                )
-                continuation_stack.append((value, state_continuation))
+                    state_continuation = state.replace(
+                        flow=result.flow.forget_subsequent().increment().backtrack_to(state.flow).backtrack(1)
+                    )
+                    continuation_stack.append((value, state_continuation))
 
-                result_values.append(result.value)
+                    result_values.append(result.value)
 
-                value = value_step(value, *tos, state=state, config=config, session=session, result=result)
-                state = state_step(value, *tos, state=state, config=config, session=session, result=result)
+                    value = value_step(value, *tos, state=state, config=config, session=session, result=result)
+                    state = state_step(value, *tos, state=state, config=config, session=session, result=result)
 
-                continue
+                    continue
 
         if state.flow.has_prescribed_future():
             state = state.replace(flow=state.flow.forget_subsequent().increment().backtrack())
