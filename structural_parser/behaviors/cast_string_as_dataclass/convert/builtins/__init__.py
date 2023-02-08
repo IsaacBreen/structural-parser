@@ -105,26 +105,6 @@ class DataclassSequence(CombinatorConvertor):
         return value
 
 
-class ListRepeat(CombinatorConvertor):
-    __node_behaviour__: ClassVar[Literal["sequence", "choice", "repeat"]] = "repeat"
-
-    @staticmethod
-    def __target_check__(cls: type) -> bool:
-        return get_origin(cls) in (list, List)
-
-    @staticmethod
-    def flatten(self) -> PrimitivizedNode:
-        return PrimitivizedNode(children=tuple(typing.get_args(self)))
-
-    @staticmethod
-    def convert(node: PrimitivizedNode, id: int) -> Combinator:
-        return RepeatProxy(node.children, id=id)
-
-    @staticmethod
-    def unflatten(node: PrimitivizedNode) -> ~Generator[Any, Any, Any]:
-        return list(node.children)
-
-
 class LiteralLiteral(TerminalConvertor):
     __node_behaviour__: ClassVar[Literal["literal", "regex"]] = "literal"
 
@@ -221,7 +201,7 @@ class TupleSequence(CombinatorConvertor):
 
     @staticmethod
     def unflatten(node: PrimitivizedNode) -> ~Generator[Any, Any, Any]:
-        return node.children
+        return tuple(node.children)
 
 
 class TupleRepeat(CombinatorConvertor):
@@ -243,7 +223,27 @@ class TupleRepeat(CombinatorConvertor):
 
     @staticmethod
     def unflatten(node: PrimitivizedNode) -> ~Generator[Any, Any, Any]:
-        return node.children
+        return tuple(node.children)
+
+
+class ListRepeat(CombinatorConvertor):
+    __node_behaviour__: ClassVar[Literal["sequence", "choice", "repeat"]] = "repeat"
+
+    @staticmethod
+    def __target_check__(cls: type) -> bool:
+        return get_origin(cls) in (list, List)
+
+    @staticmethod
+    def flatten(self) -> PrimitivizedNode:
+        return PrimitivizedNode(children=tuple(typing.get_args(self)))
+
+    @staticmethod
+    def convert(node: PrimitivizedNode, id: int) -> Combinator:
+        return RepeatProxy(node.children, id=id)
+
+    @staticmethod
+    def unflatten(node: PrimitivizedNode) -> ~Generator[Any, Any, Any]:
+        return list(node.children)
 
 
 class UnionChoice(CombinatorConvertor):

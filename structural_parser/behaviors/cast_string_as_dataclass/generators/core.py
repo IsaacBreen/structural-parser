@@ -5,6 +5,7 @@ from typing import Optional
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
+from structural_parser.structures.exceptions import BacktrackException
 from structural_parser.structures.exceptions import InternalError
 from structural_parser.structures.exceptions import MismatchException
 from structural_parser.structures.funcresult import FuncResult
@@ -34,7 +35,10 @@ def structural_string_cast_generator(
         # If we fail while backtracking along a previously successful choice path, something has gone horribly wrong.
         if isinstance(to, Terminal) and state.flow.backtracking():
             raise AssertionError(f"Terminal {to} failed while backtracking.")
-        return funcresult_result
+        # elif isinstance(to, Combinator) and state.flow.backtracking() and not isinstance(funcresult_result.err(), BacktrackException):
+        #     to.generate_casts(value, state=state, config=config, session=session)
+        #     raise InternalError(f"Combinator {to} failed while backtracking, even though it succeeded the first time.")
+        return err(BacktrackException())
     result = funcresult_result.ok()
     # if pedantic:
     #     if state.flow.history != result.flow.history:
@@ -77,6 +81,7 @@ def structural_string_cast_generator(
         session.register_match(value, result)
     if isinstance(to, Combinator):
         result = result.replace(value=to.init(result.value, config=config))
+    assert result.flow.history[: (l:=min(len(result.flow.history), len(state.flow.history)))] >= state.flow.history[:l]
     # if pedantic:
     #     assert state.flow.cursor_max <= result.flow.cursor_max
     #     if state.flow.did_forget_subsequent:

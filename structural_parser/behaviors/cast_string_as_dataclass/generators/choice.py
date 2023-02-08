@@ -5,11 +5,13 @@ from typing import TYPE_CHECKING
 
 from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import StateStep
 from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import ValueStep
-from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import recurse
+from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import recurse_with_initial_value
+from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import recurse_without_initial_value
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
+from structural_parser.structures.exceptions import BacktrackException
 from structural_parser.structures.exceptions import InvalidFlowException
 from structural_parser.structures.exceptions import MismatchException
 from structural_parser.structures.funcresult import FuncResult
@@ -30,8 +32,9 @@ def value_step(value: str | String, *_, **__) -> str | String:
     return value
 
 
-def combine_result_values(_: Any, value2: Any) -> Any:
-    return value2
+def combine_result_values(*values: Any) -> Any:
+    assert len(values) > 0
+    return values[-1]
 
 
 def choice_cast(
@@ -54,7 +57,7 @@ def choice_cast(
         assert isinstance(state_step, StateStep)
         assert isinstance(value_step, ValueStep)
 
-    return recurse(
+    return recurse_without_initial_value(
         value,
         *choices,
         cast=make_choice,
@@ -74,21 +77,24 @@ def make_choice(
     config: Config,
     session: Session,
 ) -> FuncResult[Result, Exception]:
-    i = 0
-    while i < len(choices):
-        state = state.replace(flow=state.flow.alloc(1))
+    state = state.replace(flow=state.flow.alloc(len(choices).bit_length()))
+    while True:
+        i = state.flow.get()
 
-        if state.flow.get() == 0:
-            funcresult_result = structural_string_cast_generator(
-                value, choices[i], state=state, config=config, session=session
-            )
+        if i >= len(choices):
+            assert not state.flow.backtracking()
+            return err(BacktrackException())
 
-            if funcresult_result.is_ok():
-                return funcresult_result
-            state = state.replace(flow=state.flow.try_another())
+        funcresult_result = structural_string_cast_generator(
+            value, choices[i], state=state, config=config, session=session
+        )
 
-        if state.flow.get() == 1:
-            i += 1
+        if funcresult_result.is_ok():
+            return funcresult_result
 
-    assert not state.flow.backtracking()
-    return err(InvalidFlowException())
+        if i + 1 == len(choices):
+            return funcresult_result
+
+        state = state.replace(flow=state.flow.increment())
+
+    raise InvalidFlowException()
