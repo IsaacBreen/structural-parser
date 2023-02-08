@@ -10,12 +10,13 @@ from typing import Optional
 class ControlFlowManager:
     history: list[int] = field(default_factory=list)
     cursor: int = field(default=0)
+    len_history: int = field(init=False)
 
     def __post_init__(self) -> None:
         """
         Validate the instance after it has been created.
         """
-        assert all(x >= 0 for x in self.history), "history must be non-negative"
+        object.__setattr__(self, "len_history", len(self.history))
 
     def alloc(self, bits: int) -> ControlFlowManager:
         """
@@ -24,50 +25,55 @@ class ControlFlowManager:
         :param bits: The number of bits to allocate.
         :return: The updated instance of `ControlFlowManager`.
         """
-        if self.cursor < len(self.history):
+        if self.cursor < self.len_history:
             return self.replace(cursor=self.cursor + 1)
-        return self.replace(history=self.history + [0], cursor=self.cursor + 1)
+        self.history.append(0)
+        return self.replace(cursor=self.cursor + 1)
 
-    def get(self, index: Optional[int] = None) -> int:
+    def get(self, cursor: Optional[int] = None) -> int:
         """
         Get the current value of the control flow history.
 
         :param index: The index of the value to get.
         :return: The current value of the control flow history.
         """
-        if index is not None:
-            return self.history[index]
-        return self.history[self.cursor - 1]
+        if cursor is None:
+            cursor = self.cursor
+        assert cursor <= self.cursor
+        return self.history[cursor - 1]
 
-    def set(self, value: int, index: Optional[int] = None) -> ControlFlowManager:
+    def set(self, value: int, cursor: Optional[int] = None) -> ControlFlowManager:
         """
         Set the current value of the control flow history.
 
         :param value: The new value of the control flow history.
         :return: The updated instance of `ControlFlowManager`.
         """
-        history = self.history.copy()
-        history[-1] = value
-        return self.replace(history=history)
+        if cursor is None:
+            cursor = self.cursor
+        assert cursor <= self.cursor
+        self.history[cursor - 1] = value
+        return self.replace()
 
-    def increment(self, index: Optional[int] = None) -> ControlFlowManager:
+    def increment(self, cursor: Optional[int] = None) -> ControlFlowManager:
         """
         Increment the current value of the control flow history.
 
         :return: The updated instance of `ControlFlowManager`.
         """
-        return self.set(self.get(index) + 1, index)
+        return self.set(self.get(cursor) + 1, cursor)
 
-    def forget_subsequent(self, index: Optional[int] = None) -> ControlFlowManager:
+    def forget_subsequent(self, cursor: Optional[int] = None) -> ControlFlowManager:
         """
         Forget all subsequent values of the control flow history.
 
         :return: The updated instance of `ControlFlowManager`.
         """
-        if index is not None:
-            assert index < self.cursor
-            return self.replace(history=self.history[: index + 1])
-        return self.replace(history=self.history[: self.cursor])
+        if cursor is None:
+            cursor = self.cursor
+        assert cursor <= self.cursor
+        del self.history[cursor:]
+        return self.replace()
 
     def backtrack(self, steps: int = 1) -> ControlFlowManager:
         """
@@ -77,6 +83,15 @@ class ControlFlowManager:
         :return: The updated instance of `ControlFlowManager`.
         """
         return self.replace(cursor=self.cursor - steps)
+
+    def backtrack_to_cursor(self, cursor: int) -> ControlFlowManager:
+        """
+        Backtrack the control flow history to the given cursor.
+
+        :param index: The cursor to backtrack to.
+        :return: The updated instance of `ControlFlowManager`.
+        """
+        return self.replace(cursor=cursor)
 
     def backtrack_to(self, to: ControlFlowManager) -> ControlFlowManager:
         """
@@ -88,7 +103,7 @@ class ControlFlowManager:
         return self.replace(cursor=to.cursor)
 
     def has_prescribed_future(self) -> bool:
-        return len(self.history) > self.cursor
+        return self.len_history > self.cursor
 
     def backtracking(self) -> bool:
         """
@@ -96,7 +111,7 @@ class ControlFlowManager:
 
         :return: `True` if the control flow history is backtracking, `False` otherwise.
         """
-        return self.cursor != len(self.history)
+        return self.cursor != self.len_history
 
     def replace(
         self,

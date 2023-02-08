@@ -84,15 +84,15 @@ def persist_until_all_satisfied(
         if funcresult_result.is_err():
             if not continuation_stack:
                 return funcresult_result
-            i, value, state = continuation_stack.pop()
+            i, value, state_prev, flow_cursor_before, flow_cursor_after, state_continuation = continuation_stack.pop()
+            state = state_prev.replace(flow=state.flow.forget_subsequent(flow_cursor_after).increment(flow_cursor_after).backtrack_to_cursor(flow_cursor_before))
             result_values.pop()
-
         else:
             result = funcresult_result.ok()
 
             if state.flow.cursor != result.flow.cursor:
-                state_continuation = state.replace(flow=result.flow.forget_subsequent().increment().backtrack_to(state.flow))
-                continuation_stack.append((i, value, state_continuation))
+                state_continuation = None
+                continuation_stack.append((i, value, state, state.flow.cursor, result.flow.cursor, state_continuation))
 
             result_values.append(result.value)
 
@@ -171,10 +171,8 @@ def recurse_without_initial_value(
                 elif state.flow.get() == (not greedy):
                     result = funcresult_result.ok()
 
-                    state_continuation = state.replace(
-                        flow=result.flow.forget_subsequent().increment().backtrack_to(state.flow).backtrack(1)
-                    )
-                    continuation_stack.append((value, state_continuation))
+                    state_continuation = None
+                    continuation_stack.append((value, state, state.flow.cursor - 1, result.flow.cursor, state_continuation))
 
                     result_values.append(result.value)
 
@@ -186,7 +184,8 @@ def recurse_without_initial_value(
         if state.flow.has_prescribed_future():
             state = state.replace(flow=state.flow.forget_subsequent().increment().backtrack())
         elif continuation_stack:
-            value, state = continuation_stack.pop()
+            value, state_prev, flow_cursor_before, flow_cursor_after, state_continuation = continuation_stack.pop()
+            state = state_prev.replace(flow=state.flow.forget_subsequent(flow_cursor_after).increment(flow_cursor_after).backtrack_to_cursor(flow_cursor_before))
             result_values.pop()
         else:
             return err(InvalidFlowException())
