@@ -91,7 +91,7 @@ def persist_until_all_satisfied(
             result = funcresult_result.ok()
 
             if state.flow.cursor != result.flow.cursor:
-                state_continuation = state.replace(flow=result.flow.increment().backtrack_to(state.flow))
+                state_continuation = state.replace(flow=result.flow.forget_subsequent().increment().backtrack_to(state.flow))
                 continuation_stack.append((i, value, state_continuation))
 
             result_values.append(result.value)
@@ -133,7 +133,7 @@ def recurse_with_initial_value(
         if not greedy or funcresult_result.is_ok():
             return funcresult_result
         else:
-            state = state.replace(flow=state.flow.increment())
+            state = state.replace(flow=state.flow.forget_subsequent().increment())
 
     if state.flow.get() == greedy:
         return ok(Result(value=combine_result_values(), leftover=value, flow=state.flow))
@@ -172,7 +172,7 @@ def recurse_without_initial_value(
                 result = funcresult_result.ok()
 
                 state_continuation = state.replace(
-                    flow=result.flow.increment().backtrack_to(state.flow).backtrack(1)
+                    flow=result.flow.forget_subsequent().increment().backtrack_to(state.flow).backtrack(1)
                 )
                 continuation_stack.append((value, state_continuation))
 
@@ -184,7 +184,7 @@ def recurse_without_initial_value(
                 continue
 
         if state.flow.has_prescribed_future():
-            state = state.replace(flow=state.flow.increment().backtrack())
+            state = state.replace(flow=state.flow.forget_subsequent().increment().backtrack())
         elif continuation_stack:
             value, state = continuation_stack.pop()
             result_values.pop()

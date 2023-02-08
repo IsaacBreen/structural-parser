@@ -95,6 +95,6 @@ def make_choice(
         if i + 1 == len(choices):
             return funcresult_result
 
-        state = state.replace(flow=state.flow.increment())
+        state = state.replace(flow=state.flow.forget_subsequent().increment())
 
     raise InvalidFlowException()
