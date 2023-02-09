@@ -15,6 +15,9 @@ setuptools = "^66.1.1"
 cython = "^0.29.33"
 immutabledict = "^2.2.3"
 rstr = "^3.2.0"
+cachetools = "^5.3.0"
+typing-inspect = "^0.8.0"
+tqdm = "^4.64.1"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^7.2.0"
