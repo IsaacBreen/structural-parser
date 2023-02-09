@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from structural_parser.behaviors.parse.primitive_nodes.traits import Combinator
-from structural_parser.behaviors.parse.primitive_nodes.traits import Terminal
+from structural_parser.behavior.parse.primitive_nodes.traits import Combinator
+from structural_parser.behavior.parse.primitive_nodes.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.exceptions import MismatchException
 from structural_parser.structures.funcresult import FuncResult

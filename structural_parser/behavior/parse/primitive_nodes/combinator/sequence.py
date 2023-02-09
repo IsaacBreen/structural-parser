@@ -4,10 +4,10 @@ from dataclasses import dataclass
 from typing import Any
 from typing import Generator
 
-from structural_parser.behaviors.parse.generators.sequential import sequential_parse
-from structural_parser.behaviors.parse.primitive_nodes.postponed_init import PostponedInit
-from structural_parser.behaviors.parse.primitive_nodes.traits import Combinator
-from structural_parser.behaviors.parse.primitive_nodes.traits import Terminal
+from structural_parser.behavior.parse.generators.sequential import sequential_parse
+from structural_parser.behavior.parse.primitive_nodes.postponed_init import PostponedInit
+from structural_parser.behavior.parse.primitive_nodes.traits import Combinator
+from structural_parser.behavior.parse.primitive_nodes.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.funcresult import FuncResult
 from structural_parser.structures.identifier import Identifier

@@ -4,8 +4,8 @@ from typing import Any
 from typing import Protocol
 from typing import runtime_checkable
 
-from structural_parser.behaviors.parse.primitive_nodes.traits import Combinator
-from structural_parser.behaviors.parse.primitive_nodes.traits import Terminal
+from structural_parser.behavior.parse.primitive_nodes.traits import Combinator
+from structural_parser.behavior.parse.primitive_nodes.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.exceptions import InvalidFlowException
 from structural_parser.structures.funcresult import FuncResult

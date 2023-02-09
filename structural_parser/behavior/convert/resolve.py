@@ -4,14 +4,14 @@ from typing import Type
 from typing import overload
 
 from cachetools import cached
-from structural_parser.behaviors.parse.implementation_registry import combinators
-from structural_parser.behaviors.parse.implementation_registry import terminals
+from structural_parser.behavior.parse.implementation_registry import combinators
+from structural_parser.behavior.parse.implementation_registry import terminals
 
-from structural_parser.behaviors.convert.special_types import RegisteredNode
-from structural_parser.behaviors.parse.primitive_nodes.traits import Combinator
-from structural_parser.behaviors.parse.primitive_nodes.traits import CombinatorConvertor
-from structural_parser.behaviors.parse.primitive_nodes.traits import Terminal
-from structural_parser.behaviors.parse.primitive_nodes.traits import TerminalConvertor
+from structural_parser.behavior.convert.special_types import RegisteredNode
+from structural_parser.behavior.parse.primitive_nodes.traits import Combinator
+from structural_parser.behavior.parse.primitive_nodes.traits import CombinatorConvertor
+from structural_parser.behavior.parse.primitive_nodes.traits import Terminal
+from structural_parser.behavior.parse.primitive_nodes.traits import TerminalConvertor
 
 
 @overload

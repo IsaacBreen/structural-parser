@@ -10,7 +10,7 @@ from typing import Union
 
 import pytest
 
-from structural_parser.behaviors.parse import parse
+from structural_parser.behavior.parse import parse
 from structural_parser.useful.separated_list import SepList
 from structural_parser.utils.resolve_types import resolve_types
 from structural_parser.utils.typing import T

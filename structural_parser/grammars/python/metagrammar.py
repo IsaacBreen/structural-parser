@@ -8,9 +8,9 @@ from typing import Literal
 from typing import Optional
 from typing import Union
 
-from structural_parser.behaviors.parse.implementation_registry import terminals
+from structural_parser.behavior.parse.implementation_registry import terminals
 
-from structural_parser.behaviors.parse.primitive_nodes.traits import Terminal
+from structural_parser.behavior.parse.primitive_nodes.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.dataclasses import dataclass
 from structural_parser.structures.dataclasses import field

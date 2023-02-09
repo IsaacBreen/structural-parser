@@ -4,10 +4,7 @@ from dataclasses import dataclass
 from typing import Any
 from typing import Generator
 
-from structural_parser.behaviors.parse.generators.repeat import repeat_parse
-from structural_parser.behaviors.parse.primitive_nodes.postponed_init import PostponedInit
-from structural_parser.behaviors.parse.primitive_nodes.traits import Combinator
-from structural_parser.behaviors.parse.primitive_nodes.traits import Terminal
+from structural_parser.behavior.parse.primitive_nodes.traits import Combinator
 from structural_parser.structures.config import Config
 from structural_parser.structures.funcresult import FuncResult
 from structural_parser.structures.identifier import Identifier
@@ -15,26 +12,23 @@ from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.statefulstring import StatefulString
+from structural_parser.utils.tree_util.registry import PrimitivizedNode
 
 
-@dataclass(frozen=True, eq=False)
-class RepeatProxy(Combinator):
-    args: tuple[Combinator | Terminal, ...]
+@dataclass(frozen=True)
+class Alias(Combinator):
     id: Identifier
 
-    def tree_primitivize(self) -> tuple[Combinator | Terminal, ...]:
-        return self.args
-
-    def tree_unprimitivize(self, args: tuple[Combinator | Terminal, ...]) -> RepeatProxy:
-        return RepeatProxy(id=self.id, args=args)
+    def tree_primitivize(self) -> PrimitivizedNode:
+        raise NotImplementedError
 
     def init(self, args, *, config: Config) -> ~Generator[Any, Any, Any]:
-        return PostponedInit(id=self.id, args=args)
+        return config.symbol_table[self.id].init(args, config=config)
 
     def parse_generator(
         self, value: str | StatefulString, *, state: State, config: Config, session: Session
     ) -> FuncResult[Result, Exception]:
-        return repeat_parse(value, *self.args, state=state, config=config, session=session)
+        return config.symbol_table[self.id].parse_generator(value, state=state, config=config, session=session)
 
     def is_terminal(self, *, config: Config) -> bool:
-        return False
+        return config.symbol_table[self.id].is_terminal(config=config)

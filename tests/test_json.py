@@ -5,9 +5,9 @@ import pathlib
 import numpy as np
 import pytest
 
-from structural_parser.behaviors.cast_dataclass_as_string import cast_dataclass_instance_as_string
-from structural_parser.behaviors.parse import parse
-from structural_parser.behaviors.utils.generate_random import generate_random_node
+from structural_parser.behavior.cast_dataclass_as_string import cast_dataclass_instance_as_string
+from structural_parser.behavior.parse import parse
+from structural_parser.behavior.utils.generate_random import generate_random_node
 from structural_parser.grammars.json import Json
 from structural_parser.grammars.json import JsonArray
 from structural_parser.grammars.json import JsonBoolean

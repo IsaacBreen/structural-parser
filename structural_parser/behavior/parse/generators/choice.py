@@ -3,12 +3,12 @@ from __future__ import annotations
 from typing import Any
 from typing import TYPE_CHECKING
 
-from structural_parser.behaviors.parse.generators.backtrack import StateStep
-from structural_parser.behaviors.parse.generators.backtrack import ValueStep
-from structural_parser.behaviors.parse.generators.backtrack import recurse_without_initial_value
-from structural_parser.behaviors.parse.generators.core import parse_generator
-from structural_parser.behaviors.parse.primitive_nodes.traits import Combinator
-from structural_parser.behaviors.parse.primitive_nodes.traits import Terminal
+from structural_parser.behavior.parse.generators.backtrack import StateStep
+from structural_parser.behavior.parse.generators.backtrack import ValueStep
+from structural_parser.behavior.parse.generators.backtrack import recurse_without_initial_value
+from structural_parser.behavior.parse.generators.core import parse_generator
+from structural_parser.behavior.parse.primitive_nodes.traits import Combinator
+from structural_parser.behavior.parse.primitive_nodes.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.exceptions import BacktrackException
 from structural_parser.structures.exceptions import MismatchException
