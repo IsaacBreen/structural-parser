@@ -8,8 +8,8 @@ from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack i
 from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import ValueStep
 from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import persist_until_all_satisfied
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
-from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
-from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
+from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Combinator
+from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.funcresult import FuncResult
 from structural_parser.structures.result import Result

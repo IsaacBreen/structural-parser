@@ -48,6 +48,10 @@ class Combinator(metaclass=ABCMeta):
         Cast a value to the combinator type.
         """
 
+    @abstractmethod
+    def is_terminal(self, *, config: Config) -> bool:
+        return False
+
     def __eq__(self, other):
         return isinstance(other, type(self)) and self.id == other.id
 
@@ -55,10 +59,13 @@ class Combinator(metaclass=ABCMeta):
         return hash(self.id)
 
 
+
 class Terminal(Combinator, metaclass=ABCMeta):
     """
     A protocol for terminal combinators.
     """
+    def is_terminal(self, *, config: Config) -> bool:
+        return True
 
 
 class CombinatorConvertor(metaclass=ABCMeta):

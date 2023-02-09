@@ -8,10 +8,10 @@ from structural_parser.behaviors.cast_string_as_dataclass.convert.registry impor
 from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.combinator.alias import Alias
 from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.postponed_init import PostponedInit
 from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode
-from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
-from structural_parser.behaviors.cast_string_as_dataclass.traits import CombinatorConvertor
-from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
-from structural_parser.behaviors.cast_string_as_dataclass.traits import TerminalConvertor
+from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Combinator
+from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import CombinatorConvertor
+from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Terminal
+from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import TerminalConvertor
 from structural_parser.structures.identifier import Identifier
 from structural_parser.utils.tree_util.registry import PrimitivizedNode
 
@@ -86,7 +86,7 @@ def primitivize_tree(
         identifier: id_mapping[identifier] for identifier in aliased
     }
 
-    assert all(isinstance(node, Combinator | Terminal) for node in id_mapping.values())
+    assert all(isinstance(node, (Combinator, Terminal)) for node in id_mapping.values())
     id_mapping: dict[Identifier, Combinator | Terminal] = id_mapping
 
     return proxy, value_mapping, alias_mapping, id_mapping

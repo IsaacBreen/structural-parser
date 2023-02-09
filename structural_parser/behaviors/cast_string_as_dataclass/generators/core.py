@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
-from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
+from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Combinator
+from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.exceptions import MismatchException
 from structural_parser.structures.funcresult import FuncResult
@@ -22,7 +22,7 @@ def structural_string_cast_generator(
     config: Config,
     session: Session,
 ) -> FuncResult[Result, Exception]:
-    if isinstance(to, Terminal) and state.left_inject is not None:
+    if to.is_terminal(config=config) and state.left_inject is not None:
         # If there is left injector, they won't be happy if we don't use them. So, return nothing.
         return err(MismatchException())
     funcresult_result = to.generate_casts(value, state=state, config=config, session=session)
@@ -35,7 +35,7 @@ def structural_string_cast_generator(
     if isinstance(to, Terminal):
         # Register a match
         session.register_match(value, funcresult_result.ok())
-    if isinstance(to, Combinator):
+    elif isinstance(to, Combinator):
         funcresult_result = funcresult_result.map(
             lambda result: result.replace(value=to.init(result.value, config=config))
         )

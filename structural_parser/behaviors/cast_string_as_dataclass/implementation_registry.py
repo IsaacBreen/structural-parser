@@ -6,8 +6,8 @@ from typing import Type
 
 from cachetools import cached
 
-from structural_parser.behaviors.cast_string_as_dataclass.traits import CombinatorConvertor
-from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
+from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import CombinatorConvertor
+from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Terminal
 
 
 @dataclass(frozen=True, slots=True)

@@ -10,8 +10,8 @@ from structural_parser.behaviors.cast_string_as_dataclass.convert.convert import
 from structural_parser.behaviors.cast_string_as_dataclass.convert.convert import unprimitivize_tree
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
 from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode
-from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
-from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
+from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Combinator
+from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State

@@ -9,7 +9,7 @@ from frozendict import frozendict
 from structural_parser.structures.identifier import Identifier
 
 if TYPE_CHECKING:
-    from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
+    from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Combinator
 
 
 @dataclass(frozen=True, slots=True)
