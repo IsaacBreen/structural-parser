@@ -1,0 +1,47 @@
+[
+  {
+    "_id": "63ca95863d908231dba169c4",
+    "index": 0,
+    "guid": "6a5894e7-0dec-42ec-a63a-ae9b198349e7",
+    "isActive": false,
+    "balance": "$2,591.59",
+    "picture": "http://placehold.it/32x32",
+    "age": 29,
+    "eyeColor": "brown",
+    "name": "Spence Kirby",
+    "gender": "male",
+    "company": "AUTOMON",
+    "email": "spencekirby@automon.com",
+    "phone": "+1 (908) 493-2402",
+    "address": "365 Canal Avenue, Ticonderoga, North Dakota, 3127",
+    "about": "Officia commodo eiusmod veniam do minim cupidatat minim do incididunt. Ea culpa laboris exercitation adipisicing labore in aliquip nulla pariatur enim cillum. Dolor exercitation pariatur esse in nisi officia excepteur. Commodo aliqua esse ut nostrud cupidatat consectetur officia. Ad officia sint velit consequat eiusmod qui ut. Elit officia et in est aute elit adipisicing.\r\n",
+    "registered": "2017-05-30T05:16:44 -08:00",
+    "latitude": 32.757401,
+    "longitude": -34.37934,
+    "tags": [
+      "in",
+      "et",
+      "duis",
+      "sit",
+      "commodo",
+      "nostrud",
+      "Lorem"
+    ],
+    "friends": [
+      {
+        "id": 0,
+        "name": "Beverly Stafford"
+      },
+      {
+        "id": 1,
+        "name": "Kathryn Townsend"
+      },
+      {
+        "id": 2,
+        "name": "Brittany Sharp"
+      }
+    ],
+    "greeting": "Hello, Spence Kirby! You have 6 unread messages.",
+    "favoriteFruit": "banana"
+  }
+]
