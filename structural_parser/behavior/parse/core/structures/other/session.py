@@ -40,6 +40,9 @@ class Session:
         )
 
     def register_mismatch(self, leftover: str | StatefulString, expected: Any) -> None:
+        """
+        Register a mismatch.
+        """
         self.num_mismatches += 1
         if self.longest_mismatch is None or len(leftover) < len(self.longest_mismatch.leftover):
             self.longest_mismatch = MismatchInfo(leftover, [expected])
