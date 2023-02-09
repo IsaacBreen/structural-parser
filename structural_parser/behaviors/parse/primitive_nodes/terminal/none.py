@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any
 from typing import Generator
 
@@ -9,7 +10,6 @@ from structural_parser.behaviors.parse.primitive_nodes.postponed_init import Pos
 from structural_parser.behaviors.parse.primitive_nodes.traits import Combinator
 from structural_parser.behaviors.parse.primitive_nodes.traits import Terminal
 from structural_parser.structures.config import Config
-from structural_parser.structures.dataclasses import dataclass
 from structural_parser.structures.funcresult import FuncResult
 from structural_parser.structures.funcresult import ok
 from structural_parser.structures.identifier import Identifier
