@@ -50,12 +50,13 @@ def fields(
             cls, include_extras=True, globalns=globalns, localns=localns
         )
     except NameError as e:
-        e.add_note(
-            "If you are using a string annotation, make sure the type is defined in the global or local namespace."
-        )
-        e.add_note(
-            "You may also be able to resolve this issue by calling `resolve_types` on the class in the namespace in which it was defined."
-        )
+        if hasattr(e, "add_note"):
+            e.add_note(
+                "If you are using a string annotation, make sure the type is defined in the global or local namespace."
+            )
+            e.add_note(
+                "You may also be able to resolve this issue by calling `resolve_types` on the class in the namespace in which it was defined."
+            )
         raise e
     for field in fields_:
         if (

@@ -1,6 +1,8 @@
 from __future__ import annotations
+
 from dataclasses import is_dataclass
 from typing import Any
+from typing import Union
 
 from structural_parser.utils.dataclass_protocol import DataclassProtocol
 from structural_parser.utils.resolve_types import fields
@@ -19,7 +21,7 @@ def cast_value_as_string(value: Any) -> str:
         return cast_dataclass_instance_as_string(value)
     elif isinstance(value, (list, tuple)):
         return "".join(cast_value_as_string(item) for item in value)
-    elif isinstance(value, str | int | float | bool):
+    elif isinstance(value, (str, int, float, bool)):
         return str(value)
     elif value is None:
         return ""

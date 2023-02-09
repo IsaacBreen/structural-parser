@@ -69,31 +69,32 @@ def cast(
     error = ValueError(
         f"Could not cast {textwrap.shorten(str(string_obj), width=50, placeholder='...')!r} to {textwrap.shorten(str(to), width=50, placeholder='...')!r}"
     )
-    if session.longest_mismatch is None:
-        error.add_note("No terminals matched at all.")
-    else:
-        if session.longest_mismatch.leftover == "\0":
-            error.add_note("Matched the entire string except for the string terminator, which was not expected.")
-        max_chars_before = 25
-        max_chars_after = 50
-        leftover = session.longest_mismatch.leftover
-        pos = len(string_obj) - len(leftover)
-        mismatch_region_start = max(0, pos - max_chars_before)
-        mismatch_region_end = min(len(string_obj), pos + max_chars_after)
-        mismatch_region = string_obj[mismatch_region_start:mismatch_region_end]
-        # Green text for the before part, red text for the after part.
-        mismatch_pos_in_region = pos - mismatch_region_start
-        mismatch_region = f"\033[32m{mismatch_region[:mismatch_pos_in_region]}\033[31m{mismatch_region[mismatch_pos_in_region:]}\033[0m"
-        error.add_note(f"Longest mismatch at position {pos}: '{mismatch_region}'")
-        error.add_note(
-            f"Expected one of: {', '.join(textwrap.shorten(str(expected), width=50, placeholder='...') for expected in session.longest_mismatch.expected)}"
-        )
-        error.add_note(
-            f"Partial match: {str(session.longest_mismatch.leftover[:max_chars_after]) + '...' if len(session.longest_mismatch.leftover) > max_chars_after else ''!r}"
-        )
-        if not allow_partial_match:
+    if hasattr(error, "add_note"):
+        if session.longest_mismatch is None:
+            error.add_note("No terminals matched at all.")
+        else:
+            if session.longest_mismatch.leftover == "\0":
+                error.add_note("Matched the entire string except for the string terminator, which was not expected.")
+            max_chars_before = 25
+            max_chars_after = 50
+            leftover = session.longest_mismatch.leftover
+            pos = len(string_obj) - len(leftover)
+            mismatch_region_start = max(0, pos - max_chars_before)
+            mismatch_region_end = min(len(string_obj), pos + max_chars_after)
+            mismatch_region = string_obj[mismatch_region_start:mismatch_region_end]
+            # Green text for the before part, red text for the after part.
+            mismatch_pos_in_region = pos - mismatch_region_start
+            mismatch_region = f"\033[32m{mismatch_region[:mismatch_pos_in_region]}\033[31m{mismatch_region[mismatch_pos_in_region:]}\033[0m"
+            error.add_note(f"Longest mismatch at position {pos}: '{mismatch_region}'")
             error.add_note(
-                "(Note: partial matches have not been allowed, so the strings above may include a string terminator "
-                "character that was appended to the string you passed in.)"
+                f"Expected one of: {', '.join(textwrap.shorten(str(expected), width=50, placeholder='...') for expected in session.longest_mismatch.expected)}"
             )
+            error.add_note(
+                f"Partial match: {str(session.longest_mismatch.leftover[:max_chars_after]) + '...' if len(session.longest_mismatch.leftover) > max_chars_after else ''!r}"
+            )
+            if not allow_partial_match:
+                error.add_note(
+                    "(Note: partial matches have not been allowed, so the strings above may include a string terminator "
+                    "character that was appended to the string you passed in.)"
+                )
     raise error

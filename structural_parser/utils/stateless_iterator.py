@@ -134,7 +134,7 @@ from dataclasses import dataclass
 from typing import Generic
 from typing import Iterable
 from typing import NamedTuple
-from typing import Self
+from typing_extensions import Self
 from typing import TypeVar
 
 T = TypeVar("T")

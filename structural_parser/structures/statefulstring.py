@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import UserString
-from dataclasses import dataclass
+from structural_parser.structures.dataclasses import dataclass
 from typing import Optional
 
 from cachetools import LRUCache

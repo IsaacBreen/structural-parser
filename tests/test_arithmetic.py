@@ -1,4 +1,7 @@
 from __future__ import annotations
+
+from typing import Union
+
 import numpy as np
 import pytest
 
@@ -12,8 +15,7 @@ from structural_parser.grammars.arithmetic import Number
 from structural_parser.grammars.arithmetic import Sum
 from structural_parser.grammars.arithmetic import Term
 
-Node = ArithmeticExpression | Sum | Term | Factor | NestedExpression | Number
-
+Node = Union[ArithmeticExpression, Sum, Term, Factor, NestedExpression, Number]
 
 @pytest.mark.parametrize(
     "string",

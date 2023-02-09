@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from structural_parser.structures.dataclasses import dataclass
 from typing import Any
 from typing import Generator
-from typing import Self
+from typing_extensions import Self
 
 from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.postponed_init import PostponedInit
 from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Combinator

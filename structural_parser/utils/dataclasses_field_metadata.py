@@ -4,6 +4,7 @@ from functools import singledispatch
 from types import MappingProxyType
 from typing import Any
 from typing import Hashable
+from typing import Union
 
 
 @singledispatch
@@ -13,7 +14,7 @@ def set_metadata(
     entry_key: Hashable,
     value: Any,
     overwrite: bool = False,
-) -> dict | Field:
+) -> Union[dict, Field]:
     """
     Set `metadata[module_key][entry_key] = value`, where `metadata` is `metadata_or_field.metadata` if
     `metadata_or_field` is a `Field`, and `metadata_or_field` otherwise.
@@ -29,9 +30,10 @@ def set_metadata(
     raise NotImplementedError(f"Dispatch not implemented for {type(metadata_or_field)}")
 
 
-@set_metadata.register
+@set_metadata.register(MappingProxyType)
+@set_metadata.register(dict)
 def _(
-    metadata: MappingProxyType | dict,
+    metadata: Union[MappingProxyType, dict],
     module_key,
     entry_key,
     value: Any,

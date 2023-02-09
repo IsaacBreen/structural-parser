@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from structural_parser.structures.dataclasses import dataclass
 from dataclasses import field
 from typing import Type
 

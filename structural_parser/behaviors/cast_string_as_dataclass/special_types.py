@@ -2,9 +2,11 @@ from __future__ import annotations
 import re
 import types
 import typing
-
+import sys
 from structural_parser.utils.dataclass_protocol import DataclassProtocol
 
-RegisteredNode = types.GenericAlias | typing._GenericAlias | DataclassProtocol | types.UnionType | type(
-    types.NoneType
-) | re.Pattern
+
+RegisteredNode = typing.Union[types.GenericAlias, typing._GenericAlias, DataclassProtocol, type(None), re.Pattern]
+
+if sys.version_info >= (3, 10):
+    RegisteredNode = typing.Union[RegisteredNode, types.UnionType]

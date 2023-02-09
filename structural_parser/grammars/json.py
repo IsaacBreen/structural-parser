@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from structural_parser.structures.dataclasses import dataclass
 from functools import partial
 from typing import Literal
 from typing import Optional
@@ -55,7 +55,7 @@ class JsonString:
 
 @dataclass(frozen=True)
 class JsonNumber:
-    value: JsonFloat | JsonInteger
+    value: Union[JsonFloat, JsonInteger]
 
 
 @dataclass(frozen=True)
@@ -73,7 +73,7 @@ class JsonInteger:
 
 @dataclass(frozen=True)
 class JsonBoolean:
-    value: Token[Literal["true"]] | Token[Literal["false"]]
+    value: Union[Token[Literal["true"]], Token[Literal["false"]]]
 
 
 @dataclass(frozen=True)

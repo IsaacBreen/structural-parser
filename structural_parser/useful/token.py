@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import Field
-from dataclasses import dataclass
+from structural_parser.structures.dataclasses import dataclass
 from typing import Generic
 
 from delegatefn import delegate

@@ -1,5 +1,6 @@
 from __future__ import annotations
 import dataclasses
+import sys
 from typing import Any
 
 from cachetools import cached
@@ -51,3 +52,18 @@ def get_matcher(field: dataclasses.Field) -> Any:
         return field.metadata.get(METADATA_KEY, {})["matcher"]
     else:
         return field.type
+
+
+@delegate(dataclasses.dataclass)
+def dataclass(cls: type = None, /, **kwargs: object) -> type:
+    """
+    A wrapper around `dataclasses.dataclass` that adds metadata to the fields.
+
+    :param cls: The class to wrap.
+    :param kwargs: The keyword arguments to pass to `dataclasses.dataclass`.
+    :return: The wrapped class.
+    """
+    if sys.version_info < (3,10):
+        kwargs.pop("slots", None)
+        kwargs.pop("kw_only", None)
+    return dataclasses.dataclass(cls, **kwargs)

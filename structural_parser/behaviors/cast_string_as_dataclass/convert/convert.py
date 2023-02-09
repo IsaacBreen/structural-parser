@@ -4,6 +4,7 @@ from dataclasses import replace
 from typing import Optional
 from typing import Type
 from typing import TypeVar
+from typing import Union
 
 from structural_parser.behaviors.cast_string_as_dataclass.convert.registry import convertor_registry
 from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.combinator.alias import Alias
@@ -20,11 +21,11 @@ T = TypeVar("T")
 InternalResultNode = TypeVar("InternalResultNode")
 LeafResultNode = TypeVar("LeafResultNode")
 
-ResultNode = InternalResultNode | LeafResultNode
+ResultNode = Union[InternalResultNode, LeafResultNode]
 
 
 def primitivize_tree(
-    value: Type[Combinator | Terminal | RegisteredNode], alias_everything: bool = True
+    value: Type[Combinator | Terminal | RegisteredNode], alias_everything: bool = False
 ) -> tuple[
     Combinator | Terminal,
     dict[int, Type[Combinator | Terminal | RegisteredNode]],
@@ -101,7 +102,7 @@ def unprimitivize_tree(tree: ResultNode, mapping: dict[int, Type[T]]) -> T:
     if isinstance(tree, PostponedInit):
         cls = mapping[tree.id]
         convertor: CombinatorConvertor | TerminalConvertor = convertor_registry[cls]
-        if isinstance(tree.args, tuple | list):
+        if isinstance(tree.args, (tuple, list)):
             children = tuple(unprimitivize_tree(child, mapping) for child in tree.args)
         else:
             children = unprimitivize_tree(tree.args, mapping)

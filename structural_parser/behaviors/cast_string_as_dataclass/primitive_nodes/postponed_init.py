@@ -1,5 +1,5 @@
 from __future__ import annotations
-from dataclasses import dataclass
+from structural_parser.structures.dataclasses import dataclass
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

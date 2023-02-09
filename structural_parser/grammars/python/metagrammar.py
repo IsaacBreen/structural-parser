@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pathlib
 import re
-from dataclasses import dataclass
+from structural_parser.structures.dataclasses import dataclass
 from typing import Any
 from typing import Generator
 from typing import Literal

@@ -65,6 +65,7 @@ from typing import NamedTuple
 from typing import Optional
 from typing import Type
 from typing import TypeVar
+from typing import Union
 
 from typing_extensions import TypeVarTuple
 
@@ -80,9 +81,8 @@ Node = TypeVar("Node")
 Leaf = TypeVar("Leaf")
 AuxData = TypeVar("AuxData")
 
-PrimitiveTree = Leaf | tuple["PrimitiveTree", ...]
-AuxDataTree = AuxData | tuple["AuxDataTree", ...]
-
+PrimitiveTree = Union[Leaf, tuple["PrimitiveTree", ...]]
+AuxDataTree = Union[AuxData, tuple["AuxDataTree", ...]]
 
 class NodeWithData(NamedTuple):
     """A node with data."""
