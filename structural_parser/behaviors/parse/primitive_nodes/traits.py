@@ -59,11 +59,11 @@ class Combinator(metaclass=ABCMeta):
         return hash(self.id)
 
 
-
 class Terminal(Combinator, metaclass=ABCMeta):
     """
     A protocol for terminal combinators.
     """
+
     def is_terminal(self, *, config: Config) -> bool:
         return True
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 import dataclasses
 import sys
+from functools import wraps
 from typing import Any
 
 from cachetools import cached
@@ -54,6 +55,7 @@ def get_matcher(field: dataclasses.Field) -> Any:
         return field.type
 
 
+@wraps(dataclasses.dataclass)
 @delegate(dataclasses.dataclass)
 def dataclass(cls: type = None, /, **kwargs: object) -> type:
     """
