@@ -25,11 +25,6 @@ class Combinator(metaclass=ABCMeta):
 
     id: Identifier
 
-    def __post_init__(self):
-        assert isinstance(self.id, Identifier)
-        if hasattr(self, "args"):
-            assert isinstance(self.args, tuple)
-
     @classmethod
     @abstractmethod
     def init(cls, args, *, config: Config) -> ~Generator[Any, Any, Any]:
