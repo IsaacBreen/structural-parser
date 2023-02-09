@@ -15,14 +15,14 @@ from structural_parser.structures.funcresult import FuncResult
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
-from structural_parser.structures.string import String
+from structural_parser.structures.statefulstring import StatefulString
 
 
 def state_step(*_, state: State, result: Result, **__) -> State:
     return state.replace(flow=result.flow)
 
 
-def value_step(*_, result: Result, **__) -> str | String:
+def value_step(*_, result: Result, **__) -> str | StatefulString:
     return result.leftover
 
 
@@ -31,7 +31,7 @@ def combine_result_values(*values: Any) -> Any:
 
 
 def repeat_cast(
-    value: str | String,
+    value: str | StatefulString,
     to_repeat: Combinator | Terminal,
     *,
     state: State,

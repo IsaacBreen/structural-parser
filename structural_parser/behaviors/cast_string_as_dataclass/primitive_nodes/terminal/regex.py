@@ -13,7 +13,7 @@ from structural_parser.structures.funcresult import ok
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
-from structural_parser.structures.string import String
+from structural_parser.structures.statefulstring import StatefulString
 
 from structural_parser.structures.identifier import Identifier
 
@@ -23,9 +23,9 @@ class RegexProxy(Terminal):
     id: Identifier
 
     def generate_casts(
-        self, value: str | String, *, state: State, config: Config, session: Session
+        self, value: str | StatefulString, *, state: State, config: Config, session: Session
     ) -> FuncResult[Result, Exception]:
-        if isinstance(value, String):
+        if isinstance(value, StatefulString):
             if value.stop is not None:
                 match = self.pattern.match(value.actual_string, pos=value.start, endpos=value.stop)
             else:
@@ -33,13 +33,13 @@ class RegexProxy(Terminal):
             if match:
                 start, end = match.span()
                 start, end = start - value.start, end - value.start
-                return ok(Result(value=str(value[start:end]), leftover=value[end:], flow=state.flow))
+                return ok(Result(value=value[start:end].minimal(), leftover=value[end:], flow=state.flow))
         else:
             assert isinstance(value, str)
             match = self.pattern.match(value)
             if match:
                 start, end = match.span()
-                return ok(Result(value=str(value[start:end]), leftover=value[end:], flow=state.flow))
+                return ok(Result(value=value[start:end].minimal(), leftover=value[end:], flow=state.flow))
         # Register a mismatch
         session.register_mismatch(leftover=value, expected=self.pattern)
         return err(MismatchException())

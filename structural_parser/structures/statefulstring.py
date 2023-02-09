@@ -11,8 +11,9 @@ from structural_parser.structures.dataclasses import field
 from structural_parser.utils.nothing import Nothing
 
 
+
 @dataclass(frozen=True, slots=True)
-class String(UserString):
+class StatefulString(UserString):
     actual_string: str = field()
     start: int = field(default=0)
     stop: Optional[int] = field(default=None)
@@ -30,8 +31,8 @@ class String(UserString):
         index: int = Nothing,
         stop: int = Nothing,
         indent_stack: tuple[int, ...] = Nothing,
-    ) -> String:
-        return String(
+    ) -> StatefulString:
+        return StatefulString(
             actual_string=_string if _string is not Nothing else self.actual_string,
             start=index if index is not Nothing else self.start,
             stop=stop if stop is not Nothing else self.stop,
@@ -52,7 +53,7 @@ class String(UserString):
     def data(self) -> str:
         return self.actual_string[self.start : self.stop]
 
-    def __getitem__(self, item: int | slice) -> String:
+    def __getitem__(self, item: int | slice) -> StatefulString:
         if isinstance(item, slice):
             if item.step is not None:
                 raise ValueError("Cannot slice with a step.")
@@ -99,7 +100,7 @@ class String(UserString):
     def __eq__(self, other: object) -> bool:
         if isinstance(other, str):
             return self.actual_string[self.start: self.stop] == other
-        elif isinstance(other, String):
+        elif isinstance(other, StatefulString):
             if self.actual_string is other.actual_string:
                 return self.bounds == other.bounds
             else:
@@ -112,3 +113,6 @@ class String(UserString):
 
     def __hash__(self) -> int:
         return hash((self.actual_string, self.start, self.stop))
+
+    def minimal(self) -> str:
+        return str(self)

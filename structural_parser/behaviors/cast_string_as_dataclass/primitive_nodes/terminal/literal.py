@@ -12,7 +12,7 @@ from structural_parser.structures.funcresult import ok
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
-from structural_parser.structures.string import String
+from structural_parser.structures.statefulstring import StatefulString
 
 from structural_parser.structures.identifier import Identifier
 
@@ -22,13 +22,13 @@ class LiteralProxy(Terminal):
     id: Identifier
 
     def generate_casts(
-        self, value: str | String, *, state: State, config: Config, session: Session
+        self, value: str | StatefulString, *, state: State, config: Config, session: Session
     ) -> FuncResult[Result, Exception]:
         # Get the literal type's value
         # Return the result if the value starts with the literal
         if value.startswith(self.value_to_match):
             return ok(Result(
-                value=str(value[: len(self.value_to_match)]),
+                value=value[: len(self.value_to_match)].minimal(),
                 leftover=value[len(self.value_to_match):],
                 flow=state.flow,
             ))

@@ -15,13 +15,13 @@ from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
-from structural_parser.structures.string import String
+from structural_parser.structures.statefulstring import StatefulString
 from structural_parser.utils.controlflowmanager import ControlFlowManager
 
 
 def cast(
     to: Type[Combinator | Terminal | RegisteredNode],
-    value: str | String,
+    value: str | StatefulString,
     *,
     state: State = None,
     config: Config = None,
@@ -35,7 +35,7 @@ def cast(
         state = State(flow=ControlFlowManager())
 
     # Preprocess the string.
-    string_obj = value if isinstance(value, String) else String(value)
+    string_obj = value if isinstance(value, StatefulString) else StatefulString(value)
     if not allow_partial_match:
         string_obj = string_obj + "\0"
         to = tuple[to, Literal["\0"]]

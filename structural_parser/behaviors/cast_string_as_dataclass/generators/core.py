@@ -9,13 +9,13 @@ from structural_parser.structures.funcresult import err
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
-from structural_parser.structures.string import String
+from structural_parser.structures.statefulstring import StatefulString
 
 pedantic = False
 
 
 def structural_string_cast_generator(
-    value: str | String,
+    value: str | StatefulString,
     to: Combinator | Terminal,
     *,
     state: State,

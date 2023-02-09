@@ -14,14 +14,14 @@ from structural_parser.structures.funcresult import ok
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
-from structural_parser.structures.string import String
+from structural_parser.structures.statefulstring import StatefulString
 
 
 @runtime_checkable
 class Caster(Protocol):
     def __call__(
         self,
-        value: str | String,
+        value: str | StatefulString,
         *tos: Combinator | Terminal,
         state: State,
         config: Config,
@@ -34,7 +34,7 @@ class Caster(Protocol):
 class StateStep(Protocol):
     def __call__(
         self,
-        value: str | String,
+        value: str | StatefulString,
         *tos: Combinator | Terminal,
         state: State,
         config: Config,
@@ -48,13 +48,13 @@ class StateStep(Protocol):
 class ValueStep(Protocol):
     def __call__(
         self,
-        value: str | String,
+        value: str | StatefulString,
         *tos: Combinator | Terminal,
         state: State,
         config: Config,
         session: Session,
         result: Result,
-    ) -> str | String:
+    ) -> str | StatefulString:
         ...
 
 
@@ -64,7 +64,7 @@ class CombineResultValues(Protocol):
 
 
 def persist_until_all_satisfied(
-    value: str | String,
+    value: str | StatefulString,
     *tos: Combinator | Terminal,
     cast: Caster,
     state: State,
@@ -108,7 +108,7 @@ def persist_until_all_satisfied(
 
 
 def recurse_with_initial_value(
-    value: str | String,
+    value: str | StatefulString,
     *tos: Combinator | Terminal,
     cast: Caster,
     state: State,
@@ -145,7 +145,7 @@ def recurse_with_initial_value(
 
 
 def recurse_without_initial_value(
-    value: str | String,
+    value: str | StatefulString,
     *tos: Combinator | Terminal,
     cast: Caster,
     state: State,

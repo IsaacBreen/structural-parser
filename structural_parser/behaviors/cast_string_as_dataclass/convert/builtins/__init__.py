@@ -122,7 +122,7 @@ class LiteralLiteral(TerminalConvertor):
 
     @staticmethod
     def unflatten(node: PrimitivizedNode) -> ~Generator[Any, Any, Any]:
-        return node.children
+        return str(node.children)
 
 
 class LiteralChoice(CombinatorConvertor):
@@ -181,7 +181,7 @@ class RegexLiteral(TerminalConvertor):
 
     @staticmethod
     def unflatten(node: PrimitivizedNode) -> ~Generator[Any, Any, Any]:
-        return node.children
+        return str(node.children)
 
 
 class TupleSequence(CombinatorConvertor):

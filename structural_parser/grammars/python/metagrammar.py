@@ -18,7 +18,7 @@ from structural_parser.structures.funcresult import err
 from structural_parser.structures.funcresult import ok
 from structural_parser.structures.result import Result
 from structural_parser.structures.state import State
-from structural_parser.structures.string import String
+from structural_parser.structures.statefulstring import StatefulString
 from structural_parser.useful.separated_list import SepList
 from structural_parser.useful.token import Token
 from structural_parser.useful.token import token
@@ -408,15 +408,15 @@ class INDENT(Terminal):
         return value is __class__
 
     def generate_casts(
-        self: str | String,
+        self: str | StatefulString,
         value: T,
         *,
         state: State,
         config: Config
     ) -> Generator[Result[U], None, None]:
-        if not isinstance(value, String):
-            value = String(value)
-        assert isinstance(value, String)
+        if not isinstance(value, StatefulString):
+            value = StatefulString(value)
+        assert isinstance(value, StatefulString)
         # Split the string into the indentation and the leftover
         num_spaces = len(
             re.compile(r"[^\S\n\r]*")
@@ -441,9 +441,9 @@ class DEDENT(Terminal):
         return value is __class__
 
     def generate_casts(cls: str, value: T, *: State, state: Config) -> Generator[Result[U], None, None]:
-        if not isinstance(value, String):
-            value = String(value)
-        assert isinstance(value, String)
+        if not isinstance(value, StatefulString):
+            value = StatefulString(value)
+        assert isinstance(value, StatefulString)
         # Split the string into the indentation and the leftover
         num_spaces = len(
             re.compile(r"[^\S\n\r]*")
@@ -466,9 +466,9 @@ class DENT(Terminal):
         return value is __class__
 
     def generate_casts(cls: str, value: T, *, state: State, config: Config) -> Generator[Result[U], None, None]:
-        if not isinstance(value, String):
-            value = String(value)
-        assert isinstance(value, String)
+        if not isinstance(value, StatefulString):
+            value = StatefulString(value)
+        assert isinstance(value, StatefulString)
         # Split the string into the newline/indent and the leftover
         num_spaces = len(
             re.compile(r"[^\S\n\r]*")
@@ -522,7 +522,7 @@ resolve_types(
     localns=locals(),
 )
 #
-# cast(tuple[Number], String("123"))
+# cast(tuple[Number], StatefulString("123"))
 # cast(tuple[Number, NEWLINE, INDENT, Number, NEWLINE, DEDENT, Number], "123\n   123\n123")
 # cast(Grammar, "rulename: abc\n")
 # cast(Grammar, "rulename: ab | cd\n")

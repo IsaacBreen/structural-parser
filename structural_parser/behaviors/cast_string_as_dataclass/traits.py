@@ -15,7 +15,7 @@ from structural_parser.structures.funcresult import ok
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
-from structural_parser.structures.string import String
+from structural_parser.structures.statefulstring import StatefulString
 from structural_parser.utils.tree_util.registry import PrimitivizedNode
 
 T = TypeVar("T")
@@ -42,7 +42,7 @@ class Combinator(metaclass=ABCMeta):
 
     @abstractmethod
     def generate_casts(
-        self, value: str | String, *, state: State, config: Config, session: Session
+        self, value: str | StatefulString, *, state: State, config: Config, session: Session
     ) -> FuncResult[Result, Exception]:
         """
         Cast a value to the combinator type.
@@ -69,7 +69,7 @@ class Terminal(metaclass=ABCMeta):
 
     @staticmethod
     @abstractmethod
-    def generate_casts(cls, value: str | String, *, state: State, config: Config, session: Session) -> FuncResult[Result, Exception]:
+    def generate_casts(cls, value: str | StatefulString, *, state: State, config: Config, session: Session) -> FuncResult[Result, Exception]:
         """
         Cast a value to the terminal type.
         """
