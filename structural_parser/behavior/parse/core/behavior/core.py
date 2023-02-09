@@ -30,14 +30,14 @@ def parse_generator(
 
     if funcresult_result.is_err():
         # If we fail while backtracking along a previously successful choice path, something has gone horribly wrong.
-        if pedantic and isinstance(to, Terminal) and state.flow.backtracking():
+        if pedantic and to.is_terminal(config=config) and state.flow.backtracking():
             raise AssertionError(f"Terminal {to} failed while backtracking.")
         return funcresult_result
 
-    if isinstance(to, Terminal):
+    if to.is_terminal(config=config):
         # Register a match
         session.register_match(value, funcresult_result.ok())
-    elif isinstance(to, Combinator):
+    else:
         funcresult_result = funcresult_result.map(
             lambda result: result.replace(value=to.init(result.value, config=config))
         )
