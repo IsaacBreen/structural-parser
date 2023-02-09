@@ -1,10 +1,8 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any
 from typing import Generator
-
-import cython
-from cython.dataclasses import dataclass
 
 from structural_parser.behavior.parse.core.behavior.sequential import sequential_parse
 from structural_parser.behavior.parse.core.structures.base_classes import Combinator
@@ -18,7 +16,6 @@ from structural_parser.structures.funcresult import FuncResult
 from structural_parser.structures.identifier import Identifier
 
 
-@cython.cclass
 @dataclass(frozen=True)
 class SequenceProxy(Combinator):
     args: tuple[Combinator, ...]

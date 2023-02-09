@@ -1,10 +1,8 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any
 from typing import Generator
-
-import cython
-from cython.dataclasses import dataclass
 
 from structural_parser.behavior.parse.core.behavior.choice import choice_parse
 from structural_parser.behavior.parse.core.structures.base_classes import Combinator
@@ -19,7 +17,6 @@ from structural_parser.structures.identifier import Identifier
 from structural_parser.utils.tree_util.registry import PrimitivizedNode
 
 
-@cython.cclass
 @dataclass(frozen=True)
 class ChoiceProxy(Combinator):
     args: tuple[Combinator, ...]

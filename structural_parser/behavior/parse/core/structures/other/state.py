@@ -1,25 +1,21 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
+from dataclasses import field
 from typing import Any
 from typing import Optional
-
-import cython
-from cython.dataclasses import dataclass
-from cython.dataclasses import field
 
 from structural_parser.behavior.parse.core.structures.other.result import Result
 from structural_parser.utils.controlflowmanager import ControlFlowManager
 from structural_parser.utils.nothing import Nothing
 
 
-@cython.cclass
 @dataclass(frozen=True)
 class ParseArgs:
     value: Any
     tos: Any
 
 
-@cython.cclass
 @dataclass(frozen=True)
 class State:
     flow: ControlFlowManager = field()

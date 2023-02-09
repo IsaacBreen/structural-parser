@@ -15,18 +15,15 @@ from structural_parser.behavior.parse.core.structures.other.statefulstring impor
 T = TypeVar("T")
 P = ParamSpec("P")
 
-import cython
-from cython.dataclasses import dataclass, field
+from dataclasses import dataclass, field
 
 
-@cython.cclass
 @dataclass(frozen=True)
 class MismatchInfo:
     leftover: str
     expected: list[Any]
 
 
-@cython.cclass
 @dataclass(frozen=False)
 class Session:
     string: StatefulString

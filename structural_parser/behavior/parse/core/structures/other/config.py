@@ -1,17 +1,15 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
+from dataclasses import field
 from typing import Mapping
 
-import cython
-from cython.dataclasses import dataclass
-from cython.dataclasses import field
 from immutabledict import immutabledict
 
 from structural_parser.behavior.parse.core.structures.base_classes import Combinator
 from structural_parser.structures.identifier import Identifier
 
 
-@cython.cclass
 @dataclass(frozen=True)
 class Config:
     symbol_table: immutabledict[Identifier, Combinator] = field(default_factory=immutabledict)

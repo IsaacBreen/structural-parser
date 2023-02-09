@@ -1,11 +1,9 @@
 from __future__ import annotations
 
 import textwrap
+from dataclasses import dataclass
+from dataclasses import field
 from typing import Generic
-
-import cython
-from cython.dataclasses import dataclass
-from cython.dataclasses import field
 
 from structural_parser.behavior.parse.core.structures.other.statefulstring import StatefulString
 from structural_parser.utils.controlflowmanager import ControlFlowManager
@@ -13,7 +11,6 @@ from structural_parser.utils.nothing import Nothing
 from structural_parser.utils.typing import T
 
 
-@cython.cclass
 @dataclass(frozen=True)
 class Result(Generic[T]):
     value: T = field()

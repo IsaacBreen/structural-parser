@@ -1,12 +1,10 @@
 from __future__ import annotations
 
 from collections import UserString
+from dataclasses import dataclass
+from dataclasses import field
 from dataclasses import replace
 from typing import Optional
-
-import cython
-from cython.dataclasses import dataclass
-from cython.dataclasses import field
 
 
 def resolve_slice(s: slice, length: int) -> tuple[int, int]:
@@ -19,7 +17,6 @@ def resolve_slice(s: slice, length: int) -> tuple[int, int]:
     return start, stop
 
 
-@cython.cclass
 @dataclass(frozen=False)
 class StatefulString(UserString):
     value: str = field()
