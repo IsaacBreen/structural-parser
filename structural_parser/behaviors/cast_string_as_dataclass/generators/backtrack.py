@@ -189,11 +189,12 @@ def recurse_without_initial_value(
         elif continuation_stack:
             value, state_prev, flow_cursor_before, flow_cursor_after = continuation_stack.pop()
             state = state_prev.replace(
-                flow=state.flow.backtrack_to_cursor(flow_cursor_before)
-                .backtrack()
-                .forget_subsequent(flow_cursor_after)
-                .increment(flow_cursor_after)
+                flow=state.flow.backtrack_to_cursor(flow_cursor_before).backtrack().forget_subsequent(flow_cursor_after)
             )
+            if greedy and state.flow.get(flow_cursor_before) == 0:
+                state = state.replace(flow=state.flow.increment(flow_cursor_before))
+            else:
+                state = state.replace(flow=state.flow.increment(flow_cursor_after))
             result_values.pop()
         else:
             return err(InvalidFlowException())
