@@ -41,9 +41,9 @@ class RegexProxy(Terminal):
     ) -> FuncResult[Result, Exception]:
         if isinstance(value, StatefulString):
             if value.stop is not None:
-                match = self.pattern.match(value.actual_string, pos=value.start, endpos=value.stop)
+                match = self.pattern.match(value.value, pos=value.start, endpos=value.stop)
             else:
-                match = self.pattern.match(value.actual_string, pos=value.start)
+                match = self.pattern.match(value.value, pos=value.start)
             if match:
                 start, end = match.span()
                 start, end = start - value.start, end - value.start
