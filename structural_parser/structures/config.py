@@ -1,11 +1,11 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from dataclasses import field
 from typing import TYPE_CHECKING
 
 from immutabledict import immutabledict
 
-from structural_parser.structures.dataclasses import dataclass
 from structural_parser.structures.identifier import Identifier
 
 if TYPE_CHECKING:

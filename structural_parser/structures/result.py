@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import textwrap
+from dataclasses import dataclass
 from typing import Generic
 
-from structural_parser.structures.dataclasses import dataclass
 from structural_parser.structures.dataclasses import field
 from structural_parser.structures.statefulstring import StatefulString
 from structural_parser.utils.controlflowmanager import ControlFlowManager
@@ -12,7 +12,7 @@ from structural_parser.utils.nothing import Nothing
 from structural_parser.utils.typing import T
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
+@dataclass(frozen=True)
 class Result(Generic[T]):
     value: T = field()
     leftover: str | StatefulString = field()

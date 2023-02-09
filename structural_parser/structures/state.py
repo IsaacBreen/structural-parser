@@ -1,10 +1,10 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from dataclasses import field
 from typing import Any
 from typing import Optional
 
-from structural_parser.structures.dataclasses import dataclass
 from structural_parser.structures.result import Result
 from structural_parser.utils.controlflowmanager import ControlFlowManager
 from structural_parser.utils.debug.profile.hit import hits
