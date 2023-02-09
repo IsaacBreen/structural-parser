@@ -6,7 +6,7 @@ from dataclasses import replace
 from typing import Optional
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
+@dataclass(frozen=True)
 class ControlFlowManager:
     history: list[int] = field(default_factory=list)
     cursor: int = field(default=0)
