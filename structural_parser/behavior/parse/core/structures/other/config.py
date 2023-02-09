@@ -15,3 +15,10 @@ if TYPE_CHECKING:
 @dataclass(frozen=True)
 class Config:
     symbol_table: immutabledict[Identifier, Combinator] = field(default_factory=immutabledict)
+
+    def __post_init__(self) -> None:
+        if isinstance(self.symbol_table, Mapping) and not isinstance(self.symbol_table, immutabledict):
+            object.__setattr__(self, "symbol_table", immutabledict(self.symbol_table))
+        assert isinstance(self.symbol_table, immutabledict)
+        assert all(isinstance(k, Identifier) for k in self.symbol_table)
+        assert all(isinstance(v, Combinator) for v in self.symbol_table.values())
