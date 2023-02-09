@@ -5,7 +5,7 @@ from typing import Union
 import numpy as np
 import pytest
 
-from structural_parser.behavior.cast_dataclass_as_string import cast_dataclass_instance_as_string
+from structural_parser.behavior.dump import dump
 from structural_parser.behavior.parse import parse
 from structural_parser.behavior.utils.generate_random import generate_random_node
 from structural_parser.grammars.arithmetic import ArithmeticExpression
@@ -46,6 +46,6 @@ def test_arithmetic_expression_does_not_fail(string):
 def test_random(rng_seed):
     rng = np.random.default_rng(rng_seed)
     node = generate_random_node(ArithmeticExpression, probs={Number: 0.5}, rng=rng)
-    string = cast_dataclass_instance_as_string(node)
+    string = dump(node)
     cast_node = parse(ArithmeticExpression, string)
     assert cast_node == node

@@ -7,19 +7,19 @@ from structural_parser.utils.dataclass_protocol import DataclassProtocol
 from structural_parser.utils.resolve_types import fields
 
 
-def cast_dataclass_instance_as_string(obj: DataclassProtocol) -> str:
+def dump(obj: DataclassProtocol) -> str:
     """Cast a dataclass instance as a string."""
     return "".join(
-        cast_value_as_string(getattr(obj, field.name)) for field in fields(obj)
+        _dump(getattr(obj, field.name)) for field in fields(obj)
     )
 
 
-def cast_value_as_string(value: Any) -> str:
+def _dump(value: Any) -> str:
     """Cast a field as a string."""
     if is_dataclass(value):
-        return cast_dataclass_instance_as_string(value)
+        return dump(value)
     elif isinstance(value, (list, tuple)):
-        return "".join(cast_value_as_string(item) for item in value)
+        return "".join(_dump(item) for item in value)
     elif isinstance(value, (str, int, float, bool)):
         return str(value)
     elif value is None:

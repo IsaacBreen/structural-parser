@@ -5,7 +5,7 @@ import pathlib
 import numpy as np
 import pytest
 
-from structural_parser.behavior.cast_dataclass_as_string import cast_dataclass_instance_as_string
+from structural_parser.behavior.dump import dump
 from structural_parser.behavior.parse import parse
 from structural_parser.behavior.utils.generate_random import generate_random_node
 from structural_parser.grammars.json import Json
@@ -43,7 +43,7 @@ from structural_parser.grammars.json import JsonValue
 )
 def test_json(Start, string):
     value = parse(Start, string)
-    assert cast_dataclass_instance_as_string(value) == string
+    assert dump(value) == string
 
 
 # Test failure cases
@@ -66,7 +66,7 @@ def test_json_failure(Start, string):
 def test_json_random(rng_seed):
     rng = np.random.default_rng(rng_seed)
     node = generate_random_node(Json, max_depth=20, rng=rng)
-    string = cast_dataclass_instance_as_string(node)
+    string = dump(node)
     cast_node = parse(Json, string)
     assert node == cast_node
 
