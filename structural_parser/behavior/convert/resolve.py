@@ -8,10 +8,10 @@ from structural_parser.behavior.parse.implementation_registry import combinators
 from structural_parser.behavior.parse.implementation_registry import terminals
 
 from structural_parser.behavior.convert.special_types import RegisteredNode
-from structural_parser.behavior.parse.structures.base_classes import Combinator
-from structural_parser.behavior.parse.structures.base_classes import CombinatorConvertor
-from structural_parser.behavior.parse.structures.base_classes import Terminal
-from structural_parser.behavior.parse.structures.base_classes import TerminalConvertor
+from structural_parser.behavior.parse.core.structures.base_classes import Combinator
+from structural_parser.behavior.parse.core.structures.base_classes import CombinatorConvertor
+from structural_parser.behavior.parse.core.structures.base_classes import Terminal
+from structural_parser.behavior.parse.core.structures.base_classes import TerminalConvertor
 
 
 @overload

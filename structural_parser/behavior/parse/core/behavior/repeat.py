@@ -3,18 +3,18 @@ from __future__ import annotations
 from typing import Any
 from typing import TYPE_CHECKING
 
-from structural_parser.behavior.parse.behavior.backtrack import Parser
-from structural_parser.behavior.parse.behavior.backtrack import StateStep
-from structural_parser.behavior.parse.behavior.backtrack import ValueStep
-from structural_parser.behavior.parse.behavior.backtrack import recurse_with_initial_value
-from structural_parser.behavior.parse.behavior.core import parse_generator
-from structural_parser.behavior.parse.structures.base_classes import Combinator
-from structural_parser.behavior.parse.structures.base_classes import Terminal
-from structural_parser.behavior.parse.structures.other.config import Config
-from structural_parser.behavior.parse.structures.other.result import Result
-from structural_parser.behavior.parse.structures.other.session import Session
-from structural_parser.behavior.parse.structures.other.state import State
-from structural_parser.behavior.parse.structures.other.statefulstring import StatefulString
+from structural_parser.behavior.parse.core.behavior.backtrack import Parser
+from structural_parser.behavior.parse.core.behavior.backtrack import StateStep
+from structural_parser.behavior.parse.core.behavior.backtrack import ValueStep
+from structural_parser.behavior.parse.core.behavior.backtrack import recurse_with_initial_value
+from structural_parser.behavior.parse.core.behavior.core import parse_generator
+from structural_parser.behavior.parse.core.structures.base_classes import Combinator
+from structural_parser.behavior.parse.core.structures.base_classes import Terminal
+from structural_parser.behavior.parse.core.structures.other.config import Config
+from structural_parser.behavior.parse.core.structures.other.result import Result
+from structural_parser.behavior.parse.core.structures.other.session import Session
+from structural_parser.behavior.parse.core.structures.other.state import State
+from structural_parser.behavior.parse.core.structures.other.statefulstring import StatefulString
 from structural_parser.structures.funcresult import FuncResult
 
 

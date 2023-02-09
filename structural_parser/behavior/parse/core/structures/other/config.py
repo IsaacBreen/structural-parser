@@ -9,7 +9,7 @@ from immutabledict import immutabledict
 from structural_parser.structures.identifier import Identifier
 
 if TYPE_CHECKING:
-    from structural_parser.behavior.parse.structures.base_classes import Combinator
+    from structural_parser.behavior.parse.core.structures.base_classes import Combinator
 
 
 @dataclass(frozen=True)

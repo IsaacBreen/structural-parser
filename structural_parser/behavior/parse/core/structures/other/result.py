@@ -4,7 +4,7 @@ import textwrap
 from dataclasses import dataclass
 from typing import Generic
 
-from structural_parser.behavior.parse.structures.other.statefulstring import StatefulString
+from structural_parser.behavior.parse.core.structures.other.statefulstring import StatefulString
 from structural_parser.structures.dataclasses import field
 from structural_parser.utils.controlflowmanager import ControlFlowManager
 from structural_parser.utils.debug.profile.hit import hits

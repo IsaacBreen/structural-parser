@@ -8,9 +8,9 @@ from typing import List
 from typing import Literal
 from typing import get_origin
 
-from structural_parser.behavior.parse.structures.base_classes import Combinator
-from structural_parser.behavior.parse.structures.base_classes import CombinatorConvertor
-from structural_parser.behavior.parse.structures.combinator.repeat import RepeatProxy
+from structural_parser.behavior.parse.core.structures.base_classes import Combinator
+from structural_parser.behavior.parse.core.structures.base_classes import CombinatorConvertor
+from structural_parser.behavior.parse.core.structures.combinator.repeat import RepeatProxy
 from structural_parser.utils.tree_util.registry import PrimitivizedNode
 
 

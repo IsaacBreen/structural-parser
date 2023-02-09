@@ -4,15 +4,15 @@ from dataclasses import dataclass
 from typing import Any
 from typing import Generator
 
-from structural_parser.behavior.parse.behavior.repeat import repeat_parse
-from structural_parser.behavior.parse.structures.base_classes import Combinator
-from structural_parser.behavior.parse.structures.base_classes import Terminal
-from structural_parser.behavior.parse.structures.other.config import Config
-from structural_parser.behavior.parse.structures.other.result import Result
-from structural_parser.behavior.parse.structures.other.session import Session
-from structural_parser.behavior.parse.structures.other.state import State
-from structural_parser.behavior.parse.structures.other.statefulstring import StatefulString
-from structural_parser.behavior.parse.structures.postponed_init import PostponedInit
+from structural_parser.behavior.parse.core.behavior.repeat import repeat_parse
+from structural_parser.behavior.parse.core.structures.base_classes import Combinator
+from structural_parser.behavior.parse.core.structures.base_classes import Terminal
+from structural_parser.behavior.parse.core.structures.other.config import Config
+from structural_parser.behavior.parse.core.structures.other.result import Result
+from structural_parser.behavior.parse.core.structures.other.session import Session
+from structural_parser.behavior.parse.core.structures.other.state import State
+from structural_parser.behavior.parse.core.structures.other.statefulstring import StatefulString
+from structural_parser.behavior.parse.core.structures.postponed_init import PostponedInit
 from structural_parser.structures.funcresult import FuncResult
 from structural_parser.structures.identifier import Identifier
 
