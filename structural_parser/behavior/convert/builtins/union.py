@@ -8,9 +8,9 @@ from typing import Literal
 
 from typing_inspect import is_union_type
 
-from structural_parser.behavior.parse.structures.combinator.choice import ChoiceProxy
 from structural_parser.behavior.parse.structures.base_classes import Combinator
 from structural_parser.behavior.parse.structures.base_classes import CombinatorConvertor
+from structural_parser.behavior.parse.structures.combinator.choice import ChoiceProxy
 from structural_parser.utils.tree_util.registry import PrimitivizedNode
 
 

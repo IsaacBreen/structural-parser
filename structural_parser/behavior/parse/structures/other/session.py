@@ -11,8 +11,8 @@ from attrs import define
 from attrs import field
 from typing_extensions import ParamSpec
 
-from structural_parser.structures.result import Result
-from structural_parser.structures.statefulstring import StatefulString
+from structural_parser.behavior.parse.structures.other.result import Result
+from structural_parser.behavior.parse.structures.other.statefulstring import StatefulString
 
 T = TypeVar("T")
 P = ParamSpec("P")

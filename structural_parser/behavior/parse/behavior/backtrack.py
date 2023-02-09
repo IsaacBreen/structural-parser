@@ -6,15 +6,15 @@ from typing import runtime_checkable
 
 from structural_parser.behavior.parse.structures.base_classes import Combinator
 from structural_parser.behavior.parse.structures.base_classes import Terminal
-from structural_parser.structures.config import Config
+from structural_parser.behavior.parse.structures.other.config import Config
 from structural_parser.structures.exceptions import InvalidFlowException
 from structural_parser.structures.funcresult import FuncResult
 from structural_parser.structures.funcresult import err
 from structural_parser.structures.funcresult import ok
-from structural_parser.structures.result import Result
-from structural_parser.structures.session import Session
-from structural_parser.structures.state import State
-from structural_parser.structures.statefulstring import StatefulString
+from structural_parser.behavior.parse.structures.other.result import Result
+from structural_parser.behavior.parse.structures.other.session import Session
+from structural_parser.behavior.parse.structures.other.state import State
+from structural_parser.behavior.parse.structures.other.statefulstring import StatefulString
 
 
 @runtime_checkable

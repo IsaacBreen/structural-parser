@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from typing import Literal
 from typing import Union
 
-from dataclasses import dataclass
 from structural_parser.useful.token import Token
 from structural_parser.useful.token import token
 

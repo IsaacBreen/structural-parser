@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import Field
+from dataclasses import dataclass
 from typing import Generic
 from typing import TypeVar
 
 from delegatefn import delegate
 
-from dataclasses import dataclass
 from structural_parser.structures.dataclasses import field
 from structural_parser.utils.typing import T
 

@@ -1,10 +1,9 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from dataclasses import field
 from dataclasses import replace
 from typing import Optional
-
-from dataclasses import dataclass
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

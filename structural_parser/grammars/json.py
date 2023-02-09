@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from functools import partial
 from typing import Literal
 from typing import Optional
 from typing import Union
 
-from dataclasses import dataclass
 from structural_parser.structures.dataclasses import field
 from structural_parser.useful.separated_list import SepList
 from structural_parser.useful.token import make_token_class

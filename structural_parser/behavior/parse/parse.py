@@ -12,10 +12,10 @@ from structural_parser.behavior.convert.special_types import RegisteredNode
 from structural_parser.behavior.parse.behavior.core import parse_generator
 from structural_parser.behavior.parse.structures.base_classes import Combinator
 from structural_parser.behavior.parse.structures.base_classes import Terminal
-from structural_parser.structures.config import Config
-from structural_parser.structures.session import Session
-from structural_parser.structures.state import State
-from structural_parser.structures.statefulstring import StatefulString
+from structural_parser.behavior.parse.structures.other.config import Config
+from structural_parser.behavior.parse.structures.other.session import Session
+from structural_parser.behavior.parse.structures.other.state import State
+from structural_parser.behavior.parse.structures.other.statefulstring import StatefulString
 from structural_parser.utils.controlflowmanager import ControlFlowManager
 
 

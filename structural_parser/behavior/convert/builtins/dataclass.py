@@ -10,9 +10,9 @@ from typing import get_origin
 from cachetools import cached
 from typing_inspect import is_generic_type
 
-from structural_parser.behavior.parse.structures.combinator.sequence import SequenceProxy
 from structural_parser.behavior.parse.structures.base_classes import Combinator
 from structural_parser.behavior.parse.structures.base_classes import CombinatorConvertor
+from structural_parser.behavior.parse.structures.combinator.sequence import SequenceProxy
 from structural_parser.structures.dataclasses import METADATA_KEY
 from structural_parser.structures.dataclasses import get_matcher
 from structural_parser.utils.resolve_types import fields
