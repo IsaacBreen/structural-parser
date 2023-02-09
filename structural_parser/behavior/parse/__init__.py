@@ -1,1 +1,1 @@
-from .friendly import parse
+from .parse import parse
