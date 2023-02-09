@@ -32,7 +32,7 @@ def combine_result_values(*values: Any) -> Any:
 
 def repeat_parse(
     value: str | StatefulString,
-    to_repeat: Combinator | Terminal,
+    to_repeat: Combinator,
     *,
     state: State,
     config: Config,

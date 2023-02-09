@@ -19,13 +19,13 @@ from structural_parser.structures.identifier import Identifier
 
 @dataclass(frozen=True, eq=False)
 class RepeatProxy(Combinator):
-    args: tuple[Combinator | Terminal, ...]
+    args: tuple[Combinator, ...]
     id: Identifier
 
-    def tree_primitivize(self) -> tuple[Combinator | Terminal, ...]:
+    def tree_primitivize(self) -> tuple[Combinator, ...]:
         return self.args
 
-    def tree_unprimitivize(self, args: tuple[Combinator | Terminal, ...]) -> RepeatProxy:
+    def tree_unprimitivize(self, args: tuple[Combinator, ...]) -> RepeatProxy:
         return RepeatProxy(id=self.id, args=args)
 
     def init(self, args, *, config: Config) -> ~Generator[Any, Any, Any]:

@@ -19,10 +19,10 @@ from structural_parser.structures.identifier import Identifier
 
 @dataclass(frozen=True, eq=False)
 class SequenceProxy(Combinator):
-    args: tuple[Combinator | Terminal, ...]
+    args: tuple[Combinator, ...]
     id: Identifier
 
-    def tree_primitivize(self) -> tuple[Combinator | Terminal, ...]:
+    def tree_primitivize(self) -> tuple[Combinator, ...]:
         return self.args
 
     def init(self, args, *, config: Config) -> ~Generator[Any, Any, Any]:

@@ -26,10 +26,10 @@ class LiteralProxy(Terminal):
     value_to_match: str
     id: Identifier
 
-    def tree_primitivize(self) -> tuple[Combinator | Terminal, ...]:
+    def tree_primitivize(self) -> tuple[Combinator, ...]:
         return ()
 
-    def tree_unprimitivize(self, args: tuple[Combinator | Terminal, ...]) -> Self:
+    def tree_unprimitivize(self, args: tuple[Combinator, ...]) -> Self:
         return self
 
     def init(self, args, *, config: Config) -> ~Generator[Any, Any, Any]:

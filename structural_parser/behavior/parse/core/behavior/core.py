@@ -16,7 +16,7 @@ pedantic = False
 
 def parse_generator(
     value: str | StatefulString,
-    to: Combinator | Terminal,
+    to: Combinator,
     *,
     state: State,
     config: Config,

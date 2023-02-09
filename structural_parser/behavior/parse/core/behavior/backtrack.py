@@ -22,7 +22,7 @@ class Parser(Protocol):
     def __call__(
         self,
         value: str | StatefulString,
-        *tos: Combinator | Terminal,
+        *tos: Combinator,
         state: State,
         config: Config,
         session: Session,
@@ -35,7 +35,7 @@ class StateStep(Protocol):
     def __call__(
         self,
         value: str | StatefulString,
-        *tos: Combinator | Terminal,
+        *tos: Combinator,
         state: State,
         config: Config,
         session: Session,
@@ -49,7 +49,7 @@ class ValueStep(Protocol):
     def __call__(
         self,
         value: str | StatefulString,
-        *tos: Combinator | Terminal,
+        *tos: Combinator,
         state: State,
         config: Config,
         session: Session,
@@ -65,7 +65,7 @@ class CombineResultValues(Protocol):
 
 def persist_until_all_satisfied(
     value: str | StatefulString,
-    *tos: Combinator | Terminal,
+    *tos: Combinator,
     parsefn: Parser,
     state: State,
     config: Config,
@@ -109,7 +109,7 @@ def persist_until_all_satisfied(
 
 def recurse_with_initial_value(
     value: str | StatefulString,
-    *tos: Combinator | Terminal,
+    *tos: Combinator,
     parsefn: Parser,
     state: State,
     config: Config,
@@ -146,7 +146,7 @@ def recurse_with_initial_value(
 
 def recurse_without_initial_value(
     value: str | StatefulString,
-    *tos: Combinator | Terminal,
+    *tos: Combinator,
     parsefn: Parser,
     state: State,
     config: Config,

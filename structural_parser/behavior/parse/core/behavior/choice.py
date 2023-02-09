@@ -24,7 +24,7 @@ from structural_parser.structures.funcresult import ok
 
 def state_step(
     value: str | StatefulString,
-    *choices: Combinator | Terminal,
+    *choices: Combinator,
     state: State,
     result: Result,
     **__
@@ -43,7 +43,7 @@ def combine_result_values(*values: Any) -> Any:
 
 def choice_parse(
     value: str | StatefulString,
-    *choices: Combinator | Terminal,
+    *choices: Combinator,
     state: State,
     config: Config,
     session: Session,
@@ -75,7 +75,7 @@ def choice_parse(
 
 def make_choice(
     value: str | StatefulString,
-    *choices: Combinator | Terminal,
+    *choices: Combinator,
     state: State,
     config: Config,
     session: Session,

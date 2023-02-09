@@ -36,7 +36,7 @@ def combine_result_values(*values: Any) -> Any:
 
 def sequential_parse(
     value: str | StatefulString,
-    *tos: Combinator | Terminal,
+    *tos: Combinator,
     state: State,
     config: Config,
     session: Session,
