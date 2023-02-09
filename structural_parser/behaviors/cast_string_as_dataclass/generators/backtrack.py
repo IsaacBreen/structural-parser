@@ -166,6 +166,11 @@ def recurse_without_initial_value(
             funcresult_result = cast(value, *tos, state=state, config=config, session=session)
 
             if funcresult_result.is_ok():
+                result = funcresult_result.ok()
+                if greedy and value == result.leftover:
+                    state = state.replace(flow=state.flow.forget_subsequent().increment().backtrack())
+                    result = result.replace(flow=result.flow.increment(state.flow.cursor))
+
                 if state.flow.get() == greedy:
                     result_values.append(result.value)
                     return ok(result.replace(value=combine_result_values(*result_values)))
