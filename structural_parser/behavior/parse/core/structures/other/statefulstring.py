@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 from collections import UserString
-from dataclasses import dataclass
 from dataclasses import replace
+from typing import Optional
 
-from structural_parser.structures.dataclasses import field
+import cython
+from cython.dataclasses import dataclass
+from cython.dataclasses import field
 
 
 def resolve_slice(s: slice, length: int) -> tuple[int, int]:
@@ -17,11 +19,12 @@ def resolve_slice(s: slice, length: int) -> tuple[int, int]:
     return start, stop
 
 
-@dataclass(repr=False)
+@cython.cclass
+@dataclass(frozen=False)
 class StatefulString(UserString):
     value: str = field()
     start: int = field(default=0)
-    stop: int = field(default=None)
+    stop: Optional[int] = field(default=None)
     indent_stack: tuple[int, ...] = field(default=(0,))
 
     def __post_init__(self):

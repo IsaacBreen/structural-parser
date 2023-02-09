@@ -1,9 +1,10 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Any
 from typing import Generator
 
+import cython
+from cython.dataclasses import dataclass
 from typing_extensions import Self
 
 from structural_parser.behavior.parse.core.structures.base_classes import Combinator
@@ -19,6 +20,7 @@ from structural_parser.structures.funcresult import ok
 from structural_parser.structures.identifier import Identifier
 
 
+@cython.cclass
 @dataclass(frozen=True)
 class NoneProxy(Terminal):
     id: Identifier
