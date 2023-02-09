@@ -154,7 +154,7 @@ def test_recursive_b_ba_baa_etc(X, string, expected):
     assert actual == expected1
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class X:
     x: tuple[
         Literal["a"], tuple[Literal["b"] | Literal["a"]] | X]  # x: tuple[Literal["a"], Literal["b"] | Literal["a"] | X]
@@ -346,7 +346,7 @@ def test_recursive_with_absorbing_state():
     )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class X:
     elements: Optional[SepList[Literal["1"], Literal[","]]]
 

@@ -1,3 +1,4 @@
+from __future__ import annotations
 from dataclasses import is_dataclass
 from dataclasses import replace
 from typing import Optional

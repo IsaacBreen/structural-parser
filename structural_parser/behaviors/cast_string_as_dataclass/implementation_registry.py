@@ -10,7 +10,7 @@ from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits
 from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Terminal
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class CombinatorRegistry:
     """
     A registry of combinators.
@@ -43,7 +43,7 @@ class CombinatorRegistry:
         return combinator
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class TerminalRegistry:
     """
     A registry of terminal.

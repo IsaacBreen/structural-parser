@@ -1,6 +1,7 @@
 """
 This module provides a decorator for caching the results of a generator. It is a drop-in replacement for `functools.lru_cache` that works with generators, allowing for improved performance and memory efficiency.
 """
+from __future__ import annotations
 
 import functools
 import logging

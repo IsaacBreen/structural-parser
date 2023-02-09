@@ -7,7 +7,7 @@ readme = "README.md"
 packages = [{include = "structural_parser"}]
 
 [tool.poetry.dependencies]
-python = "^3.11"
+python = "^3.9"
 rich = "^13.0.1"
 delegatefn = "*"
 attrs = "^22.2.0"

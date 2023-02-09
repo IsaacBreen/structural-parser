@@ -1,7 +1,6 @@
 """
 A rust-like Result type for Python.
 """
-
 from __future__ import annotations
 
 from dataclasses import dataclass

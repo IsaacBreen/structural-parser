@@ -1,7 +1,7 @@
+from __future__ import annotations
 import re
 import string
 from dataclasses import is_dataclass
-from types import NoneType
 from typing import Any
 from typing import get_origin
 
@@ -123,7 +123,7 @@ def generate_random_node(
         if is_literal_type(FromNode):
             # Choose a random value from the literal
             return rng.choice(get_args(FromNode))
-        if FromNode is NoneType:
+        if FromNode is type(None):
             return None
         if isinstance(FromNode, re.Pattern):
             # rstr.Xeger needs a random number generator with choice and randint implementations

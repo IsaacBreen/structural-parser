@@ -12,7 +12,7 @@ from structural_parser.utils.nothing import Nothing
 
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class StatefulString(UserString):
     actual_string: str = field()
     start: int = field(default=0)

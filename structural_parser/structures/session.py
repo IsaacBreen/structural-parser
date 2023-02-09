@@ -4,7 +4,7 @@ import logging
 import uuid
 from typing import Any
 from typing import Callable
-from typing import ParamSpec
+from typing_extensions import ParamSpec
 from typing import TypeVar
 
 import tqdm

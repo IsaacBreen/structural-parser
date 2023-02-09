@@ -1,4 +1,5 @@
 # setup.py
+from __future__ import annotations
 
 from setuptools import Extension
 from setuptools import find_packages

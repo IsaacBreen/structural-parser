@@ -3,7 +3,6 @@ from __future__ import annotations
 import re
 import typing
 from dataclasses import is_dataclass
-from types import NoneType
 from typing import Any
 from typing import ClassVar
 from typing import Generator
@@ -149,7 +148,7 @@ class NoneTypeCombinator(TerminalConvertor):
 
     @staticmethod
     def __target_check__(cls: type) -> bool:
-        return cls is NoneType
+        return cls is type(None)
 
     @staticmethod
     def flatten(self) -> PrimitivizedNode:
