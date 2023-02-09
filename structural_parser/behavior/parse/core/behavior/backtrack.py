@@ -84,8 +84,8 @@ def persist_until_all_satisfied(
         if funcresult_result.is_err():
             if not continuation_stack:
                 return funcresult_result
-            i, value, state_prev, flow_cursor_before, flow_cursor_after = continuation_stack.pop()
-            state = state_prev.replace(
+            i, value, flow_cursor_before, flow_cursor_after = continuation_stack.pop()
+            state = state.replace(
                 flow=state.flow.forget_subsequent(flow_cursor_after)
                 .increment(flow_cursor_after)
                 .backtrack_to_cursor(flow_cursor_before)
@@ -95,7 +95,7 @@ def persist_until_all_satisfied(
             result = funcresult_result.ok()
 
             if state.flow.cursor != result.flow.cursor:
-                continuation_stack.append((i, value, state, state.flow.cursor, result.flow.cursor))
+                continuation_stack.append((i, value, state.flow.cursor, result.flow.cursor))
 
             result_values.append(result.value)
 
