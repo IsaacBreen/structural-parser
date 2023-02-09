@@ -8,7 +8,6 @@ from cython.dataclasses import dataclass
 
 from structural_parser.behavior.parse.core.behavior.choice import choice_parse
 from structural_parser.behavior.parse.core.structures.base_classes import Combinator
-from structural_parser.behavior.parse.core.structures.base_classes import Terminal
 from structural_parser.behavior.parse.core.structures.other.config import Config
 from structural_parser.behavior.parse.core.structures.other.result import Result
 from structural_parser.behavior.parse.core.structures.other.session import Session

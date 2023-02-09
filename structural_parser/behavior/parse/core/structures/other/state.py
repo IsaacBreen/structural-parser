@@ -4,11 +4,12 @@ from typing import Any
 from typing import Optional
 
 import cython
+from cython.dataclasses import dataclass
+from cython.dataclasses import field
 
 from structural_parser.behavior.parse.core.structures.other.result import Result
 from structural_parser.utils.controlflowmanager import ControlFlowManager
 from structural_parser.utils.nothing import Nothing
-from cython.dataclasses import dataclass, field
 
 
 @cython.cclass
