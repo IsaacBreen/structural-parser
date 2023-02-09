@@ -6,7 +6,7 @@ from typing import Literal
 from typing import Optional
 from typing import Union
 
-from structural_parser.structures.dataclasses import dataclass
+from dataclasses import dataclass
 from structural_parser.structures.dataclasses import field
 from structural_parser.useful.separated_list import SepList
 from structural_parser.useful.token import make_token_class

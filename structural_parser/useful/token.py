@@ -6,7 +6,7 @@ from typing import Generic
 
 from delegatefn import delegate
 
-from structural_parser.structures.dataclasses import dataclass
+from dataclasses import dataclass
 from structural_parser.structures.dataclasses import field
 from structural_parser.utils.typing import T
 

@@ -12,7 +12,7 @@ from structural_parser.behavior.parse.implementation_registry import terminals
 
 from structural_parser.behavior.parse.structures.base_classes import Terminal
 from structural_parser.structures.config import Config
-from structural_parser.structures.dataclasses import dataclass
+from dataclasses import dataclass
 from structural_parser.structures.dataclasses import field
 from structural_parser.structures.result import Result
 from structural_parser.structures.state import State

@@ -4,7 +4,7 @@ from dataclasses import field
 from dataclasses import replace
 from typing import Optional
 
-from structural_parser.structures.dataclasses import dataclass
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

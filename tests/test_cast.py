@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import sys
-from structural_parser.structures.dataclasses import dataclass
+from dataclasses import dataclass
 from typing import Literal
 from typing import NamedTuple
 from typing import Optional
