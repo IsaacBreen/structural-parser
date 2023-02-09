@@ -1,15 +1,14 @@
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from typing import Any
 from typing import Generator
 
 from typing_extensions import Self
 
-from structural_parser.behavior.parse.primitive_nodes.postponed_init import PostponedInit
-from structural_parser.behavior.parse.primitive_nodes.traits import Combinator
-from structural_parser.behavior.parse.primitive_nodes.traits import Terminal
+from structural_parser.behavior.parse.structures.postponed_init import PostponedInit
+from structural_parser.behavior.parse.structures.traits import Combinator
+from structural_parser.behavior.parse.structures.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.exceptions import MismatchException
 from structural_parser.structures.funcresult import FuncResult
@@ -23,8 +22,8 @@ from structural_parser.structures.statefulstring import StatefulString
 
 
 @dataclass(frozen=True)
-class RegexProxy(Terminal):
-    pattern: re.Pattern
+class LiteralProxy(Terminal):
+    value_to_match: str
     id: Identifier
 
     def tree_primitivize(self) -> tuple[Combinator | Terminal, ...]:
@@ -39,21 +38,17 @@ class RegexProxy(Terminal):
     def parse_generator(
         self, value: str | StatefulString, *, state: State, config: Config, session: Session
     ) -> FuncResult[Result, Exception]:
-        if isinstance(value, StatefulString):
-            if value.stop is not None:
-                match = self.pattern.match(value.actual_string, pos=value.start, endpos=value.stop)
-            else:
-                match = self.pattern.match(value.actual_string, pos=value.start)
-            if match:
-                start, end = match.span()
-                start, end = start - value.start, end - value.start
-                return ok(Result(value=value[start:end].minimal(), leftover=value[end:], flow=state.flow))
+        # Get the literal type's value
+        # Return the result if the value starts with the literal
+        if value.startswith(self.value_to_match):
+            return ok(
+                Result(
+                    value=value[: len(self.value_to_match)].minimal(),
+                    leftover=value[len(self.value_to_match):],
+                    flow=state.flow,
+                )
+            )
         else:
-            assert isinstance(value, str)
-            match = self.pattern.match(value)
-            if match:
-                start, end = match.span()
-                return ok(Result(value=value[start:end].minimal(), leftover=value[end:], flow=state.flow))
-        # Register a mismatch
-        session.register_mismatch(leftover=value, expected=self.pattern)
-        return err(MismatchException())
+            # Register a mismatch
+            session.register_mismatch(leftover=value, expected=self.value_to_match)
+            return err(MismatchException())

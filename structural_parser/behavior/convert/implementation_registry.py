@@ -5,8 +5,8 @@ from typing import Type
 
 from cachetools import cached
 
-from structural_parser.behavior.parse.primitive_nodes.traits import CombinatorConvertor
-from structural_parser.behavior.parse.primitive_nodes.traits import Terminal
+from structural_parser.behavior.parse.structures.traits import CombinatorConvertor
+from structural_parser.behavior.parse.structures.traits import Terminal
 from structural_parser.structures.dataclasses import dataclass
 
 

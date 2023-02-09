@@ -9,9 +9,9 @@ from immutabledict import immutabledict
 from structural_parser.behavior.convert.convert import primitivize_tree
 from structural_parser.behavior.convert.convert import unprimitivize_tree
 from structural_parser.behavior.convert.special_types import RegisteredNode
-from structural_parser.behavior.parse.generators.core import parse_generator
-from structural_parser.behavior.parse.primitive_nodes.traits import Combinator
-from structural_parser.behavior.parse.primitive_nodes.traits import Terminal
+from structural_parser.behavior.parse.behavior.core import parse_generator
+from structural_parser.behavior.parse.structures.traits import Combinator
+from structural_parser.behavior.parse.structures.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State

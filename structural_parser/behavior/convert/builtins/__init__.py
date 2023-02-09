@@ -16,16 +16,16 @@ from typing_inspect import is_literal_type
 from typing_inspect import is_tuple_type
 from typing_inspect import is_union_type
 
-from structural_parser.behavior.parse.primitive_nodes.combinator.choice import ChoiceProxy
-from structural_parser.behavior.parse.primitive_nodes.combinator.repeat import RepeatProxy
-from structural_parser.behavior.parse.primitive_nodes.combinator.sequence import SequenceProxy
-from structural_parser.behavior.parse.primitive_nodes.terminal.literal import LiteralProxy
-from structural_parser.behavior.parse.primitive_nodes.terminal.none import NoneProxy
-from structural_parser.behavior.parse.primitive_nodes.terminal.regex import RegexProxy
-from structural_parser.behavior.parse.primitive_nodes.traits import Combinator
-from structural_parser.behavior.parse.primitive_nodes.traits import CombinatorConvertor
-from structural_parser.behavior.parse.primitive_nodes.traits import Terminal
-from structural_parser.behavior.parse.primitive_nodes.traits import TerminalConvertor
+from structural_parser.behavior.parse.structures.combinator.choice import ChoiceProxy
+from structural_parser.behavior.parse.structures.combinator.repeat import RepeatProxy
+from structural_parser.behavior.parse.structures.combinator.sequence import SequenceProxy
+from structural_parser.behavior.parse.structures.terminal.literal import LiteralProxy
+from structural_parser.behavior.parse.structures.terminal.none import NoneProxy
+from structural_parser.behavior.parse.structures.terminal.regex import RegexProxy
+from structural_parser.behavior.parse.structures.traits import Combinator
+from structural_parser.behavior.parse.structures.traits import CombinatorConvertor
+from structural_parser.behavior.parse.structures.traits import Terminal
+from structural_parser.behavior.parse.structures.traits import TerminalConvertor
 from structural_parser.structures.dataclasses import METADATA_KEY
 from structural_parser.structures.dataclasses import get_matcher
 from structural_parser.utils.resolve_types import fields

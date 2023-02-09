@@ -9,12 +9,12 @@ from typing import Union
 
 from structural_parser.behavior.convert.registry import convertor_registry
 from structural_parser.behavior.convert.special_types import RegisteredNode
-from structural_parser.behavior.parse.primitive_nodes.combinator.alias import Alias
-from structural_parser.behavior.parse.primitive_nodes.postponed_init import PostponedInit
-from structural_parser.behavior.parse.primitive_nodes.traits import Combinator
-from structural_parser.behavior.parse.primitive_nodes.traits import CombinatorConvertor
-from structural_parser.behavior.parse.primitive_nodes.traits import Terminal
-from structural_parser.behavior.parse.primitive_nodes.traits import TerminalConvertor
+from structural_parser.behavior.parse.structures.combinator.alias import Alias
+from structural_parser.behavior.parse.structures.postponed_init import PostponedInit
+from structural_parser.behavior.parse.structures.traits import Combinator
+from structural_parser.behavior.parse.structures.traits import CombinatorConvertor
+from structural_parser.behavior.parse.structures.traits import Terminal
+from structural_parser.behavior.parse.structures.traits import TerminalConvertor
 from structural_parser.structures.identifier import Identifier
 from structural_parser.utils.tree_util.registry import PrimitivizedNode
 

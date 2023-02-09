@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Any
 from typing import Generator
 
-from structural_parser.behavior.parse.primitive_nodes.traits import Combinator
+from structural_parser.behavior.parse.structures.traits import Combinator
 from structural_parser.structures.config import Config
 from structural_parser.structures.funcresult import FuncResult
 from structural_parser.structures.identifier import Identifier
