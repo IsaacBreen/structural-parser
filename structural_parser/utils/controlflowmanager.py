@@ -17,7 +17,6 @@ class ControlFlowManager:
         Validate the instance after it has been created.
         """
         assert self.cursor <= self.head <= len(self.history)
-        object.__setattr__(self, "history", self.history.copy())
 
     def alloc(self, bits: int) -> ControlFlowManager:
         """
