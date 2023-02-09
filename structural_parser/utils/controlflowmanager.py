@@ -10,13 +10,14 @@ from typing import Optional
 class ControlFlowManager:
     history: list[int] = field(default_factory=list)
     cursor: int = field(default=0)
-    len_history: int = field(init=False)
+    head: int = field(default=0)
 
     def __post_init__(self) -> None:
         """
         Validate the instance after it has been created.
         """
-        object.__setattr__(self, "len_history", len(self.history))
+        assert self.cursor <= self.head <= len(self.history)
+        object.__setattr__(self, "history", self.history.copy())
 
     def alloc(self, bits: int) -> ControlFlowManager:
         """
@@ -25,10 +26,11 @@ class ControlFlowManager:
         :param bits: The number of bits to allocate.
         :return: The updated instance of `ControlFlowManager`.
         """
-        if self.cursor < self.len_history:
-            return self.replace(cursor=self.cursor + 1)
-        self.history.append(0)
-        return self.replace(cursor=self.cursor + 1)
+        head = self.head
+        if self.cursor >= self.head:
+            self.history.append(0)
+            head += 1
+        return self.replace(cursor=self.cursor + 1, head=head)
 
     def get(self, cursor: Optional[int] = None) -> int:
         """
@@ -39,7 +41,7 @@ class ControlFlowManager:
         """
         if cursor is None:
             cursor = self.cursor
-        assert cursor <= self.cursor
+        assert cursor >= self.cursor
         return self.history[cursor - 1]
 
     def set(self, value: int, cursor: Optional[int] = None) -> ControlFlowManager:
@@ -51,7 +53,7 @@ class ControlFlowManager:
         """
         if cursor is None:
             cursor = self.cursor
-        assert cursor <= self.cursor
+        assert cursor >= self.cursor
         self.history[cursor - 1] = value
         return self.replace()
 
@@ -71,9 +73,9 @@ class ControlFlowManager:
         """
         if cursor is None:
             cursor = self.cursor
-        assert cursor <= self.cursor
+        assert cursor >= self.cursor
         del self.history[cursor:]
-        return self.replace()
+        return self.replace(head=min(self.head, cursor))
 
     def backtrack(self, steps: int = 1) -> ControlFlowManager:
         """
@@ -100,10 +102,11 @@ class ControlFlowManager:
         :param to: The instance to backtrack to.
         :return: The updated instance of `ControlFlowManager`.
         """
+        assert to.cursor <= self.cursor
         return self.replace(cursor=to.cursor)
 
     def has_prescribed_future(self) -> bool:
-        return self.len_history > self.cursor
+        return self.head > self.cursor
 
     def backtracking(self) -> bool:
         """
@@ -111,24 +114,26 @@ class ControlFlowManager:
 
         :return: `True` if the control flow history is backtracking, `False` otherwise.
         """
-        return self.cursor != self.len_history
+        return self.cursor != self.head
 
     def replace(
         self,
         history: Optional[list[int]] = None,
         cursor: Optional[int] = None,
+        head: Optional[int] = None,
     ) -> ControlFlowManager:
         """
         Replace the current instance with a new instance.
         :param history: The new value of the control flow history.
         :param cursor: The new value of the cursor.
-        :param current_bits: The new value of the current bits.
+        :param head: The new value of the head.
         :return: The updated instance of `ControlFlowManager`.
-        :return: `True` if the control flow history is backtracking, `False` otherwise.
         """
         kwargs = {}
         if history is not None:
             kwargs["history"] = history
         if cursor is not None:
             kwargs["cursor"] = cursor
+        if head is not None:
+            kwargs["head"] = head
         return replace(self, **kwargs)
