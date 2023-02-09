@@ -41,7 +41,7 @@ def cast(
         to = tuple[to, Literal["\0"]]
 
     # Preprocess the type into an internal representation.
-    to2, mapping, alias_mapping = primitivize_tree(to)
+    to2, mapping, alias_mapping, id_mapping = primitivize_tree(to)
 
     if config is None:
         config = Config(symbol_table=frozendict(alias_mapping))

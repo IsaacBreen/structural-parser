@@ -23,10 +23,11 @@ ResultNode = InternalResultNode | LeafResultNode
 
 
 def primitivize_tree(
-    value: Type[Combinator | Terminal | RegisteredNode],
+    value: Type[Combinator | Terminal | RegisteredNode], alias_everything: bool = True
 ) -> tuple[
     Combinator | Terminal,
     dict[int, Type[Combinator | Terminal | RegisteredNode]],
+    dict[Identifier, Combinator | Terminal],
     dict[Identifier, Combinator | Terminal],
 ]:
     """
@@ -73,7 +74,11 @@ def primitivize_tree(
         proxy = replace(proxy, id=identifier)
 
         id_mapping[identifier] = proxy
-        return proxy
+        if alias_everything:
+            aliased.add(identifier)
+            return Alias(identifier)
+        else:
+            return proxy
 
     proxy = _primitivize_tree(value)
 
@@ -81,7 +86,10 @@ def primitivize_tree(
         identifier: id_mapping[identifier] for identifier in aliased
     }
 
-    return proxy, value_mapping, alias_mapping
+    assert all(isinstance(node, Combinator | Terminal) for node in id_mapping.values())
+    id_mapping: dict[Identifier, Combinator | Terminal] = id_mapping
+
+    return proxy, value_mapping, alias_mapping, id_mapping
 
 
 def unprimitivize_tree(tree: ResultNode, mapping: dict[int, Type[T]]) -> T:
