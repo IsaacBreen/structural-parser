@@ -1,14 +1,14 @@
 from __future__ import annotations
 
-from structural_parser.behavior.convert.builtins import DataclassSequence
-from structural_parser.behavior.convert.builtins import ListRepeat
-from structural_parser.behavior.convert.builtins import LiteralChoice
-from structural_parser.behavior.convert.builtins import LiteralLiteral
-from structural_parser.behavior.convert.builtins import NoneTypeCombinator
-from structural_parser.behavior.convert.builtins import RegexLiteral
-from structural_parser.behavior.convert.builtins import TupleRepeat
-from structural_parser.behavior.convert.builtins import TupleSequence
-from structural_parser.behavior.convert.builtins import UnionChoice
+from structural_parser.behavior.convert.builtins.dataclass import DataclassSequence
+from structural_parser.behavior.convert.builtins.list import ListRepeat
+from structural_parser.behavior.convert.builtins.literal import LiteralChoice
+from structural_parser.behavior.convert.builtins.literal import LiteralLiteral
+from structural_parser.behavior.convert.builtins.none import NoneTypeCombinator
+from structural_parser.behavior.convert.builtins.regex import RegexLiteral
+from structural_parser.behavior.convert.builtins.tuple import TupleRepeat
+from structural_parser.behavior.convert.builtins.tuple import TupleSequence
+from structural_parser.behavior.convert.builtins.union import UnionChoice
 from structural_parser.utils.fndict import FnDict
 
 convertor_registry = FnDict()
