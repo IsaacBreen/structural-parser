@@ -2,8 +2,6 @@ from __future__ import annotations
 
 import typing
 from typing import Any
-from typing import Any
-from typing import Any
 from typing import ClassVar
 from typing import Generator
 from typing import List
@@ -13,9 +11,6 @@ from typing import get_origin
 from structural_parser.behavior.parse.structures.combinator.repeat import RepeatProxy
 from structural_parser.behavior.parse.structures.traits import Combinator
 from structural_parser.behavior.parse.structures.traits import CombinatorConvertor
-from structural_parser.utils.tree_util.registry import PrimitivizedNode
-from structural_parser.utils.tree_util.registry import PrimitivizedNode
-from structural_parser.utils.tree_util.registry import PrimitivizedNode
 from structural_parser.utils.tree_util.registry import PrimitivizedNode
 
 

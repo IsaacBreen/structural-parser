@@ -1,9 +1,6 @@
 from __future__ import annotations
 
 from dataclasses import is_dataclass
-from dataclasses import is_dataclass
-from typing import Any
-from typing import Any
 from typing import Any
 from typing import ClassVar
 from typing import Generator
@@ -19,10 +16,6 @@ from structural_parser.behavior.parse.structures.traits import CombinatorConvert
 from structural_parser.structures.dataclasses import METADATA_KEY
 from structural_parser.structures.dataclasses import get_matcher
 from structural_parser.utils.resolve_types import fields
-from structural_parser.utils.resolve_types import fields
-from structural_parser.utils.tree_util.registry import PrimitivizedNode
-from structural_parser.utils.tree_util.registry import PrimitivizedNode
-from structural_parser.utils.tree_util.registry import PrimitivizedNode
 from structural_parser.utils.tree_util.registry import PrimitivizedNode
 
 

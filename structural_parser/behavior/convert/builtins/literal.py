@@ -3,18 +3,10 @@ from __future__ import annotations
 
 import typing
 from typing import Any
-from typing import Any
-from typing import Any
-from typing import Any
-from typing import Any
-from typing import Any
 from typing import ClassVar
 from typing import Generator
-from typing import Generator
-from typing import Literal
 from typing import Literal
 
-from typing_inspect import is_literal_type
 from typing_inspect import is_literal_type
 
 from structural_parser.behavior.parse.structures.combinator.choice import ChoiceProxy
@@ -23,13 +15,6 @@ from structural_parser.behavior.parse.structures.traits import Combinator
 from structural_parser.behavior.parse.structures.traits import CombinatorConvertor
 from structural_parser.behavior.parse.structures.traits import Terminal
 from structural_parser.behavior.parse.structures.traits import TerminalConvertor
-from structural_parser.utils.tree_util.registry import PrimitivizedNode
-from structural_parser.utils.tree_util.registry import PrimitivizedNode
-from structural_parser.utils.tree_util.registry import PrimitivizedNode
-from structural_parser.utils.tree_util.registry import PrimitivizedNode
-from structural_parser.utils.tree_util.registry import PrimitivizedNode
-from structural_parser.utils.tree_util.registry import PrimitivizedNode
-from structural_parser.utils.tree_util.registry import PrimitivizedNode
 from structural_parser.utils.tree_util.registry import PrimitivizedNode
 
 

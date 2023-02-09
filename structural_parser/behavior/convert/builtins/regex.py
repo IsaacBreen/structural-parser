@@ -2,8 +2,6 @@ from __future__ import annotations
 
 import re
 from typing import Any
-from typing import Any
-from typing import Any
 from typing import ClassVar
 from typing import Generator
 from typing import Literal
@@ -11,9 +9,6 @@ from typing import Literal
 from structural_parser.behavior.parse.structures.terminal.regex import RegexProxy
 from structural_parser.behavior.parse.structures.traits import Terminal
 from structural_parser.behavior.parse.structures.traits import TerminalConvertor
-from structural_parser.utils.tree_util.registry import PrimitivizedNode
-from structural_parser.utils.tree_util.registry import PrimitivizedNode
-from structural_parser.utils.tree_util.registry import PrimitivizedNode
 from structural_parser.utils.tree_util.registry import PrimitivizedNode
 
 
