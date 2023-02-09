@@ -24,15 +24,11 @@ class Result(Generic[T]):
         leftover: str | StatefulString = Nothing,
         flow: ControlFlowManager = Nothing,
     ) -> Result[T]:
-        hits["Result.replace"] += 1
         return Result(
             value=value if value is not Nothing else self.value,
             leftover=leftover if leftover is not Nothing else self.leftover,
             flow=flow if flow is not Nothing else self.flow,
         )
-
-    def __hash__(self) -> int:
-        return hash((type(self)))
 
     def __repr__(self) -> str:
         value = textwrap.shorten(repr(self.value), width=200, placeholder="...")

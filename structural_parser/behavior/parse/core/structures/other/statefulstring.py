@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections import UserString
 from dataclasses import dataclass
+from dataclasses import replace
 
 from structural_parser.structures.dataclasses import field
 
@@ -43,7 +44,7 @@ class StatefulString(UserString):
     def __getitem__(self, key):
         if isinstance(key, slice):
             start, stop = resolve_slice(key, len(self))
-            return self.__class__(self.value, self.start + start, self.start + stop, self.indent_stack)
+            return replace(self, value=self.value, start=self.start + start, stop=self.start + stop, indent_stack=self.indent_stack)
         else:
             return self.data[key]
 
