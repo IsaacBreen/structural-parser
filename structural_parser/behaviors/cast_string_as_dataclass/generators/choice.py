@@ -5,14 +5,12 @@ from typing import TYPE_CHECKING
 
 from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import StateStep
 from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import ValueStep
-from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import recurse_with_initial_value
 from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import recurse_without_initial_value
 from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.exceptions import BacktrackException
-from structural_parser.structures.exceptions import InvalidFlowException
 from structural_parser.structures.exceptions import MismatchException
 from structural_parser.structures.funcresult import FuncResult
 from structural_parser.structures.funcresult import err
@@ -46,8 +44,6 @@ def choice_cast(
 ) -> FuncResult[Result, Exception]:
     if state.left_inject is not None and ParseArgs(value, choices) == state.left_inject[0]:
         return ok(state.left_inject[1].replace(flow=state.flow))
-    if len(choices) == 0:
-        return err(MismatchException())
     if ParseArgs(value, choices) in state.skip:
         return err(MismatchException())
 
@@ -67,6 +63,7 @@ def choice_cast(
         state_step=state_step,
         value_step=value_step,
         combine_result_values=combine_result_values,
+        greedy=False,
     )
 
 
@@ -96,5 +93,3 @@ def make_choice(
             return funcresult_result
 
         state = state.replace(flow=state.flow.forget_subsequent().increment())
-
-    raise InvalidFlowException()

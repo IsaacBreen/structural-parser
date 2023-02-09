@@ -1,21 +1,15 @@
 from __future__ import annotations
 
-from typing import Optional
-
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Combinator
 from structural_parser.behaviors.cast_string_as_dataclass.traits import Terminal
 from structural_parser.structures.config import Config
-from structural_parser.structures.exceptions import BacktrackException
-from structural_parser.structures.exceptions import InternalError
 from structural_parser.structures.exceptions import MismatchException
 from structural_parser.structures.funcresult import FuncResult
 from structural_parser.structures.funcresult import err
-from structural_parser.structures.funcresult import ok
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
 from structural_parser.structures.string import String
-
 
 pedantic = False
 
@@ -42,5 +36,7 @@ def structural_string_cast_generator(
         # Register a match
         session.register_match(value, funcresult_result.ok())
     if isinstance(to, Combinator):
-        funcresult_result = funcresult_result.map(lambda result: result.replace(value=to.init(result.value, config=config)))
+        funcresult_result = funcresult_result.map(
+            lambda result: result.replace(value=to.init(result.value, config=config))
+        )
     return funcresult_result
