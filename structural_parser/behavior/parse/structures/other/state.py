@@ -17,7 +17,7 @@ class ParseArgs:
     tos: Any
 
 
-@dataclass(frozen=True, kw_only=True)
+@dataclass(frozen=True)
 class State:
     flow: ControlFlowManager = field()
     skip: tuple[ParseArgs, ...] = field(default=())

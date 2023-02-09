@@ -4,9 +4,6 @@ from collections import UserString
 from dataclasses import dataclass
 from typing import Optional
 
-from cachetools import LRUCache
-from cachetools import cached
-
 from structural_parser.structures.dataclasses import field
 from structural_parser.utils.nothing import Nothing
 
@@ -48,7 +45,6 @@ class StatefulString(UserString):
         return start, stop
 
     @property
-    @cached(cache=LRUCache(maxsize=1024), key=lambda self: (self.actual_string, self.start, self.stop))
     def data(self) -> str:
         return self.actual_string[self.start: self.stop]
 
