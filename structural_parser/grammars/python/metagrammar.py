@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import pathlib
 import re
-from structural_parser.structures.dataclasses import dataclass
 from typing import Any
 from typing import Generator
 from typing import Literal
@@ -10,12 +9,11 @@ from typing import Optional
 from typing import Union
 
 from structural_parser.behaviors.parse.implementation_registry import terminals
+
 from structural_parser.behaviors.parse.primitive_nodes.traits import Terminal
 from structural_parser.structures.config import Config
+from structural_parser.structures.dataclasses import dataclass
 from structural_parser.structures.dataclasses import field
-from structural_parser.structures.funcresult import FuncResult
-from structural_parser.structures.funcresult import err
-from structural_parser.structures.funcresult import ok
 from structural_parser.structures.result import Result
 from structural_parser.structures.state import State
 from structural_parser.structures.statefulstring import StatefulString

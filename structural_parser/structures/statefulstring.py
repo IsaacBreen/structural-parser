@@ -1,15 +1,14 @@
 from __future__ import annotations
 
 from collections import UserString
-from structural_parser.structures.dataclasses import dataclass
 from typing import Optional
 
 from cachetools import LRUCache
 from cachetools import cached
 
+from structural_parser.structures.dataclasses import dataclass
 from structural_parser.structures.dataclasses import field
 from structural_parser.utils.nothing import Nothing
-
 
 
 @dataclass(frozen=True)
@@ -51,7 +50,7 @@ class StatefulString(UserString):
     @property
     @cached(cache=LRUCache(maxsize=1024), key=lambda self: (self.actual_string, self.start, self.stop))
     def data(self) -> str:
-        return self.actual_string[self.start : self.stop]
+        return self.actual_string[self.start: self.stop]
 
     def __getitem__(self, item: int | slice) -> StatefulString:
         if isinstance(item, slice):

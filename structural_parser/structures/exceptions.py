@@ -1,4 +1,6 @@
 from __future__ import annotations
+
+
 class RecursionException(Exception):
     pass
 

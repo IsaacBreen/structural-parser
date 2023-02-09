@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 from structural_parser.structures.dataclasses import dataclass
 
 

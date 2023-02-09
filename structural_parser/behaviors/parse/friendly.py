@@ -8,8 +8,8 @@ from immutabledict import immutabledict
 
 from structural_parser.behaviors.convert.convert import primitivize_tree
 from structural_parser.behaviors.convert.convert import unprimitivize_tree
-from structural_parser.behaviors.parse.generators.core import parse_generator
 from structural_parser.behaviors.convert.special_types import RegisteredNode
+from structural_parser.behaviors.parse.generators.core import parse_generator
 from structural_parser.behaviors.parse.primitive_nodes.traits import Combinator
 from structural_parser.behaviors.parse.primitive_nodes.traits import Terminal
 from structural_parser.structures.config import Config

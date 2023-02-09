@@ -3,11 +3,12 @@ A rust-like Result type for Python.
 """
 from __future__ import annotations
 
-from structural_parser.structures.dataclasses import dataclass
 from typing import Callable
 from typing import Generic
 from typing import Optional
 from typing import TypeVar
+
+from structural_parser.structures.dataclasses import dataclass
 
 T = TypeVar("T")
 U = TypeVar("U")

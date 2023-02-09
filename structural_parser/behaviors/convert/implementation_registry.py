@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from structural_parser.structures.dataclasses import dataclass
 from dataclasses import field
 from typing import Type
 
@@ -8,6 +7,7 @@ from cachetools import cached
 
 from structural_parser.behaviors.parse.primitive_nodes.traits import CombinatorConvertor
 from structural_parser.behaviors.parse.primitive_nodes.traits import Terminal
+from structural_parser.structures.dataclasses import dataclass
 
 
 @dataclass(frozen=True)

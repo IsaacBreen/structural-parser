@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import textwrap
-from structural_parser.structures.dataclasses import dataclass
 from typing import Generic
 
+from structural_parser.structures.dataclasses import dataclass
 from structural_parser.structures.dataclasses import field
 from structural_parser.structures.statefulstring import StatefulString
 from structural_parser.utils.controlflowmanager import ControlFlowManager
@@ -34,7 +34,7 @@ class Result(Generic[T]):
     def __hash__(self) -> int:
         return hash((type(self)))
 
-    def __repr__ (self) -> str:
+    def __repr__(self) -> str:
         value = textwrap.shorten(repr(self.value), width=200, placeholder="...")
         leftover = textwrap.shorten(repr(self.leftover), width=200, placeholder="...")
         return f"Result({value}, {leftover}, {self.flow})"

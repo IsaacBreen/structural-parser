@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 from dataclasses import Field
 from functools import singledispatch
 from types import MappingProxyType

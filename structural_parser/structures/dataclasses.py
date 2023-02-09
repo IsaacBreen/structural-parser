@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 import dataclasses
 import sys
 from functools import wraps
@@ -65,7 +66,7 @@ def dataclass(cls: type = None, /, **kwargs: object) -> type:
     :param kwargs: The keyword arguments to pass to `dataclasses.dataclass`.
     :return: The wrapped class.
     """
-    if sys.version_info < (3,10):
+    if sys.version_info < (3, 10):
         kwargs.pop("slots", None)
         kwargs.pop("kw_only", None)
     return dataclasses.dataclass(cls, **kwargs)

@@ -84,6 +84,7 @@ AuxData = TypeVar("AuxData")
 PrimitiveTree = Union[Leaf, tuple["PrimitiveTree", ...]]
 AuxDataTree = Union[AuxData, tuple["AuxDataTree", ...]]
 
+
 class NodeWithData(NamedTuple):
     """A node with data."""
 

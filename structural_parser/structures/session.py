@@ -4,12 +4,12 @@ import logging
 import uuid
 from typing import Any
 from typing import Callable
-from typing_extensions import ParamSpec
 from typing import TypeVar
 
 import tqdm
 from attrs import define
 from attrs import field
+from typing_extensions import ParamSpec
 
 from structural_parser.structures.result import Result
 from structural_parser.structures.statefulstring import StatefulString

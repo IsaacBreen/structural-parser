@@ -1,4 +1,6 @@
 from __future__ import annotations
+
+
 class dotdict(dict):
     """dot.notation access to dictionary attributes"""
 

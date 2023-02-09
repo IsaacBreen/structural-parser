@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 import dataclasses
 from copy import copy
 from functools import partial

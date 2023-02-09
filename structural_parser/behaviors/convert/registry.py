@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 from structural_parser.behaviors.convert.builtins import DataclassSequence
 from structural_parser.behaviors.convert.builtins import ListRepeat
 from structural_parser.behaviors.convert.builtins import LiteralChoice

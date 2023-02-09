@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 from dataclasses import is_dataclass
 from dataclasses import replace
 from typing import Optional
@@ -7,9 +8,9 @@ from typing import TypeVar
 from typing import Union
 
 from structural_parser.behaviors.convert.registry import convertor_registry
+from structural_parser.behaviors.convert.special_types import RegisteredNode
 from structural_parser.behaviors.parse.primitive_nodes.combinator.alias import Alias
 from structural_parser.behaviors.parse.primitive_nodes.postponed_init import PostponedInit
-from structural_parser.behaviors.convert.special_types import RegisteredNode
 from structural_parser.behaviors.parse.primitive_nodes.traits import Combinator
 from structural_parser.behaviors.parse.primitive_nodes.traits import CombinatorConvertor
 from structural_parser.behaviors.parse.primitive_nodes.traits import Terminal

@@ -1,8 +1,10 @@
 from __future__ import annotations
+
 import textwrap
 from abc import ABCMeta
 from collections.abc import MutableMapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+from dataclasses import field
 from typing import Callable
 from typing import Iterator
 from typing import Optional

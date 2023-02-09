@@ -1,7 +1,8 @@
 from __future__ import annotations
-import re
-from structural_parser.structures.dataclasses import dataclass
 
+import re
+
+from structural_parser.structures.dataclasses import dataclass
 from structural_parser.structures.dataclasses import field
 
 

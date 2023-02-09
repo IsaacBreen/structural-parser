@@ -1,17 +1,13 @@
 from __future__ import annotations
 
-from structural_parser.structures.dataclasses import dataclass
 from typing import Any
 from typing import Generator
-from typing import Optional
 
-from structural_parser.behaviors.parse.primitive_nodes.postponed_init import PostponedInit
 from structural_parser.behaviors.parse.primitive_nodes.traits import Combinator
 from structural_parser.structures.config import Config
-from structural_parser.structures.identifier import Identifier
+from structural_parser.structures.dataclasses import dataclass
 from structural_parser.structures.funcresult import FuncResult
-from structural_parser.structures.funcresult import err
-from structural_parser.structures.funcresult import ok
+from structural_parser.structures.identifier import Identifier
 from structural_parser.structures.result import Result
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State

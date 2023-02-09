@@ -22,7 +22,13 @@ from structural_parser.structures.state import State
 from structural_parser.structures.statefulstring import StatefulString
 
 
-def state_step(value: str | StatefulString, *choices: Combinator | Terminal, state: State, result: Result, **__) -> State:
+def state_step(
+    value: str | StatefulString,
+    *choices: Combinator | Terminal,
+    state: State,
+    result: Result,
+    **__
+) -> State:
     return state.replace(left_inject=(ParseArgs(value, choices), result), flow=result.flow)
 
 

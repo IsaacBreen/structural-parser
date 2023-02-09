@@ -1,10 +1,11 @@
 from __future__ import annotations
+
 import re
+import sys
 import types
 import typing
-import sys
-from structural_parser.utils.dataclass_protocol import DataclassProtocol
 
+from structural_parser.utils.dataclass_protocol import DataclassProtocol
 
 RegisteredNode = typing.Union[types.GenericAlias, typing._GenericAlias, DataclassProtocol, type(None), re.Pattern]
 
