@@ -4,16 +4,18 @@ from abc import ABCMeta
 from abc import abstractmethod
 from typing import Any
 from typing import Generator
+from typing import TYPE_CHECKING
 from typing import TypeVar
 
-from structural_parser.behavior.parse.core.structures.other.config import Config
-from structural_parser.behavior.parse.core.structures.other.result import Result
-from structural_parser.behavior.parse.core.structures.other.session import Session
-from structural_parser.behavior.parse.core.structures.other.state import State
-from structural_parser.behavior.parse.core.structures.other.statefulstring import StatefulString
-from structural_parser.structures.funcresult import FuncResult
-from structural_parser.structures.identifier import Identifier
-from structural_parser.utils.tree_util.registry import PrimitivizedNode
+if TYPE_CHECKING:
+    from structural_parser.behavior.parse.core.structures.other.config import Config
+    from structural_parser.behavior.parse.core.structures.other.result import Result
+    from structural_parser.behavior.parse.core.structures.other.session import Session
+    from structural_parser.behavior.parse.core.structures.other.state import State
+    from structural_parser.behavior.parse.core.structures.other.statefulstring import StatefulString
+    from structural_parser.structures.funcresult import FuncResult
+    from structural_parser.structures.identifier import Identifier
+    from structural_parser.utils.tree_util.registry import PrimitivizedNode
 
 T = TypeVar("T")
 
