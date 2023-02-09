@@ -55,24 +55,10 @@ class Combinator(metaclass=ABCMeta):
         return hash(self.id)
 
 
-class Terminal(metaclass=ABCMeta):
+class Terminal(Combinator, metaclass=ABCMeta):
     """
     A protocol for terminal combinators.
     """
-
-    id: Identifier
-
-    def __post_init__(self):
-        assert isinstance(self.id, Identifier)
-        if hasattr(self, "args"):
-            assert isinstance(self.args, tuple)
-
-    @staticmethod
-    @abstractmethod
-    def generate_casts(cls, value: str | StatefulString, *, state: State, config: Config, session: Session) -> FuncResult[Result, Exception]:
-        """
-        Cast a value to the terminal type.
-        """
 
 
 class CombinatorConvertor(metaclass=ABCMeta):
@@ -101,27 +87,5 @@ class CombinatorConvertor(metaclass=ABCMeta):
         """
 
 
-class TerminalConvertor(metaclass=ABCMeta):
-    @staticmethod
-    @abstractmethod
-    def __target_check__(cls: type) -> bool:
-        """
-        Check if the given type is a target of this implementation.
-        """
-
-    @staticmethod
-    @abstractmethod
-    def flatten(self) -> PrimitivizedNode:
-        ...
-
-    @staticmethod
-    @abstractmethod
-    def unflatten(node: PrimitivizedNode) -> ~Generator[Any, Any, Any]:
-        ...
-
-    @staticmethod
-    @abstractmethod
-    def convert(node: PrimitivizedNode, id: int) -> Combinator:
-        """
-        Convert into a combinator.
-        """
+class TerminalConvertor(CombinatorConvertor, metaclass=ABCMeta):
+    ...
