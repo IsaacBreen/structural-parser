@@ -430,3 +430,34 @@ class X:
 )
 def test_sep_list(start, string, expected):
     execute_test_case(TestCase(cls=start, string=string, expected=expected))
+
+
+def test_json_slow_execution_when_recursion_is_too_greedy():
+    # Relevant commit hash: 64bb06631f95ea0552b78ee45da2212609ea2535
+    # Ultra-greedy recursion leads to exponential execution time. Consider a repetition of a choice (based on the JSON
+    # grammar):
+    @dataclass
+    class GreedPunisher:
+        lbr: Literal["["]
+        elements: list[GreedPunisher | Literal["1"]]
+
+    # The parser will try to match as the element of the list as many times as possible. The difference between greedy
+    # and ultra-greedy recursion is in how it handles an inevitable mismatch.
+    #
+    # - In the (non-ultra-)greedy case, as soon as the parser encounters a mismatch, it will yield all the matches it
+    # has found so far.
+    #
+    # - In the ultra-greedy case, as soon as the parser encounters a mismatch, it will backtrack and to match the
+    # previous repetition of the choice a different way. If this fails, it will backtrack again with the
+    # previous-previous repetition, and so on. Only once it has gone all the way back to the first repetition of the
+    # choice and tried all possible ways of matching all repetitions prior to the initial mismatch (the one that
+    # triggered this whole thing), will it give up and yield the match that the non-ultra-greedy parser would have
+    # yielded right away.
+
+    # Slow
+    string = "[1[[[[[1"
+    cast(GreedPunisher, string)
+
+    # Fast
+    string = "[[[[[1"
+    cast(GreedPunisher, string)
