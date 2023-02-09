@@ -13,10 +13,10 @@ from structural_parser.behavior.parse.implementation_registry import terminals
 
 from structural_parser.behavior.parse.structures.base_classes import Terminal
 from structural_parser.behavior.parse.structures.other.config import Config
-from structural_parser.structures.dataclasses import field
 from structural_parser.behavior.parse.structures.other.result import Result
 from structural_parser.behavior.parse.structures.other.state import State
 from structural_parser.behavior.parse.structures.other.statefulstring import StatefulString
+from structural_parser.structures.dataclasses import field
 from structural_parser.useful.separated_list import SepList
 from structural_parser.useful.token import Token
 from structural_parser.useful.token import token
