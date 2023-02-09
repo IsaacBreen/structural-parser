@@ -6,8 +6,8 @@ from typing import Generator
 from typing import Literal
 
 from structural_parser.behavior.parse.structures.terminal.none import NoneProxy
-from structural_parser.behavior.parse.structures.traits import Terminal
-from structural_parser.behavior.parse.structures.traits import TerminalConvertor
+from structural_parser.behavior.parse.structures.base_classes import Terminal
+from structural_parser.behavior.parse.structures.base_classes import TerminalConvertor
 from structural_parser.utils.tree_util.registry import PrimitivizedNode
 
 

@@ -7,8 +7,8 @@ from structural_parser.behavior.parse.behavior.backtrack import StateStep
 from structural_parser.behavior.parse.behavior.backtrack import ValueStep
 from structural_parser.behavior.parse.behavior.backtrack import recurse_without_initial_value
 from structural_parser.behavior.parse.behavior.core import parse_generator
-from structural_parser.behavior.parse.structures.traits import Combinator
-from structural_parser.behavior.parse.structures.traits import Terminal
+from structural_parser.behavior.parse.structures.base_classes import Combinator
+from structural_parser.behavior.parse.structures.base_classes import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.exceptions import BacktrackException
 from structural_parser.structures.exceptions import MismatchException

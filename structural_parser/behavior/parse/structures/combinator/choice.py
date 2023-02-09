@@ -6,8 +6,8 @@ from typing import Generator
 
 from structural_parser.behavior.parse.behavior.choice import choice_parse
 from structural_parser.behavior.parse.structures.postponed_init import PostponedInit
-from structural_parser.behavior.parse.structures.traits import Combinator
-from structural_parser.behavior.parse.structures.traits import Terminal
+from structural_parser.behavior.parse.structures.base_classes import Combinator
+from structural_parser.behavior.parse.structures.base_classes import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.funcresult import FuncResult
 from structural_parser.structures.identifier import Identifier
