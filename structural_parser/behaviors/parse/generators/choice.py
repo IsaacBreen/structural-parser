@@ -3,12 +3,12 @@ from __future__ import annotations
 from typing import Any
 from typing import TYPE_CHECKING
 
-from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import StateStep
-from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import ValueStep
-from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import recurse_without_initial_value
-from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
-from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Combinator
-from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Terminal
+from structural_parser.behaviors.parse.generators.backtrack import StateStep
+from structural_parser.behaviors.parse.generators.backtrack import ValueStep
+from structural_parser.behaviors.parse.generators.backtrack import recurse_without_initial_value
+from structural_parser.behaviors.parse.generators.core import parse_generator
+from structural_parser.behaviors.parse.primitive_nodes.traits import Combinator
+from structural_parser.behaviors.parse.primitive_nodes.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.exceptions import BacktrackException
 from structural_parser.structures.exceptions import MismatchException
@@ -35,7 +35,7 @@ def combine_result_values(*values: Any) -> Any:
     return values[-1]
 
 
-def choice_cast(
+def choice_parse(
     value: str | StatefulString,
     *choices: Combinator | Terminal,
     state: State,
@@ -56,7 +56,7 @@ def choice_cast(
     return recurse_without_initial_value(
         value,
         *choices,
-        cast=make_choice,
+        parsefn=make_choice,
         state=state,
         config=config,
         session=session,
@@ -82,7 +82,7 @@ def make_choice(
             assert not state.flow.backtracking()
             return err(BacktrackException())
 
-        funcresult_result = structural_string_cast_generator(
+        funcresult_result = parse_generator(
             value, choices[i], state=state, config=config, session=session
         )
 

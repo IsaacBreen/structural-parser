@@ -5,8 +5,8 @@ from typing import Any
 from typing import Generator
 from typing import Optional
 
-from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.postponed_init import PostponedInit
-from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Combinator
+from structural_parser.behaviors.parse.primitive_nodes.postponed_init import PostponedInit
+from structural_parser.behaviors.parse.primitive_nodes.traits import Combinator
 from structural_parser.structures.config import Config
 from structural_parser.structures.identifier import Identifier
 from structural_parser.structures.funcresult import FuncResult
@@ -29,10 +29,10 @@ class Alias(Combinator):
     def init(self, args, *, config: Config) -> ~Generator[Any, Any, Any]:
         return config.symbol_table[self.id].init(args, config=config)
 
-    def generate_casts(
+    def parse_generator(
         self, value: str | StatefulString, *, state: State, config: Config, session: Session
     ) -> FuncResult[Result, Exception]:
-        return config.symbol_table[self.id].generate_casts(value, state=state, config=config, session=session)
+        return config.symbol_table[self.id].parse_generator(value, state=state, config=config, session=session)
 
     def is_terminal(self, *, config: Config) -> bool:
         return config.symbol_table[self.id].is_terminal(config=config)

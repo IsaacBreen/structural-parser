@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from structural_parser.behaviors.cast_dataclass_as_string import cast_dataclass_instance_as_string
-from structural_parser.behaviors.cast_string_as_dataclass import cast
+from structural_parser.behaviors.parse import parse
 from structural_parser.behaviors.utils.generate_random import generate_random_node
 from structural_parser.grammars.json import Json
 from structural_parser.grammars.json import JsonArray
@@ -42,7 +42,7 @@ from structural_parser.grammars.json import JsonValue
     ],
 )
 def test_json(Start, string):
-    value = cast(Start, string)
+    value = parse(Start, string)
     assert cast_dataclass_instance_as_string(value) == string
 
 
@@ -59,7 +59,7 @@ def test_json(Start, string):
 )
 def test_json_failure(Start, string):
     with pytest.raises(ValueError):
-        cast(Start, string)
+        parse(Start, string)
 
 
 @pytest.mark.parametrize("rng_seed", [[rng_seed] for rng_seed in range(100)])
@@ -67,7 +67,7 @@ def test_json_random(rng_seed):
     rng = np.random.default_rng(rng_seed)
     node = generate_random_node(Json, max_depth=20, rng=rng)
     string = cast_dataclass_instance_as_string(node)
-    cast_node = cast(Json, string)
+    cast_node = parse(Json, string)
     assert node == cast_node
 
 
@@ -79,4 +79,4 @@ json_files = list(sorted(json_path.glob("*.json")))
 def test_json_file(path):
     with open(path) as f:
         string = f.read()
-    cast(Json, string)
+    parse(Json, string)

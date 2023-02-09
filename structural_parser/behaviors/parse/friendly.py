@@ -6,12 +6,12 @@ from typing import Type
 
 from immutabledict import immutabledict
 
-from structural_parser.behaviors.cast_string_as_dataclass.convert.convert import primitivize_tree
-from structural_parser.behaviors.cast_string_as_dataclass.convert.convert import unprimitivize_tree
-from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
-from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode
-from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Combinator
-from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Terminal
+from structural_parser.behaviors.parse.convert.convert import primitivize_tree
+from structural_parser.behaviors.parse.convert.convert import unprimitivize_tree
+from structural_parser.behaviors.parse.generators.core import parse_generator
+from structural_parser.behaviors.parse.special_types import RegisteredNode
+from structural_parser.behaviors.parse.primitive_nodes.traits import Combinator
+from structural_parser.behaviors.parse.primitive_nodes.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.session import Session
 from structural_parser.structures.state import State
@@ -19,7 +19,7 @@ from structural_parser.structures.statefulstring import StatefulString
 from structural_parser.utils.controlflowmanager import ControlFlowManager
 
 
-def cast(
+def parse(
     to: Type[Combinator | Terminal | RegisteredNode],
     value: str | StatefulString,
     *,
@@ -46,7 +46,7 @@ def cast(
     if config is None:
         config = Config(symbol_table=immutabledict(alias_mapping))
 
-    funcresult_result = structural_string_cast_generator(string_obj, to2, state=state, config=config, session=session)
+    funcresult_result = parse_generator(string_obj, to2, state=state, config=config, session=session)
 
     if funcresult_result.is_ok():
         result = funcresult_result.ok()
@@ -67,7 +67,7 @@ def cast(
 
     # If no result was returned, raise an error.
     error = ValueError(
-        f"Could not cast {textwrap.shorten(str(string_obj), width=50, placeholder='...')!r} to {textwrap.shorten(str(to), width=50, placeholder='...')!r}"
+        f"Could not parse {textwrap.shorten(str(string_obj), width=50, placeholder='...')!r} to {textwrap.shorten(str(to), width=50, placeholder='...')!r}"
     )
     if hasattr(error, "add_note"):
         if session.longest_mismatch is None:

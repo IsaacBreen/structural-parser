@@ -10,7 +10,7 @@ from typing import Union
 
 import pytest
 
-from structural_parser.behaviors.cast_string_as_dataclass import cast
+from structural_parser.behaviors.parse import parse
 from structural_parser.useful.separated_list import SepList
 from structural_parser.utils.resolve_types import resolve_types
 from structural_parser.utils.typing import T
@@ -30,7 +30,7 @@ def execute_test_case(test_case: TestCase[T]):
     string = test_case.string
     expected = test_case.expected
 
-    actual = cast(cls, string)
+    actual = parse(cls, string)
     assert actual == expected
 
 
@@ -165,7 +165,7 @@ def test_recursive_b_ba_baa_etc(X, string, expected):
     cls = case.cls
     string1 = case.string
     expected1 = case.expected
-    actual = cast(cls, string1)
+    actual = parse(cls, string1)
     assert actual == expected1
 
 
@@ -188,7 +188,7 @@ class X:
     ],
 )
 def test_arithmetic_expression_does_not_fail(start, string):
-    cast(start, string)
+    parse(start, string)
 
 
 def test_recursive_c_ca_cb_caa_cab_cba_cbb_etc():
@@ -309,7 +309,7 @@ class X:
     ],
 )
 def test_recursive_nested_choice(cls, string, expected):
-    result = cast(cls, string)
+    result = parse(cls, string)
     assert result == expected
 
 
@@ -456,8 +456,8 @@ def test_json_slow_execution_when_recursion_is_too_greedy():
 
     # Slow
     string = "[1[[[[[1"
-    cast(GreedPunisher, string)
+    parse(GreedPunisher, string)
 
     # Fast
     string = "[[[[[1"
-    cast(GreedPunisher, string)
+    parse(GreedPunisher, string)

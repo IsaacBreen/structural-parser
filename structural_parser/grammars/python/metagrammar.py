@@ -9,8 +9,8 @@ from typing import Literal
 from typing import Optional
 from typing import Union
 
-from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import terminals
-from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Terminal
+from structural_parser.behaviors.parse.implementation_registry import terminals
+from structural_parser.behaviors.parse.primitive_nodes.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.dataclasses import field
 from structural_parser.structures.funcresult import FuncResult
@@ -522,13 +522,13 @@ resolve_types(
     localns=locals(),
 )
 #
-# cast(tuple[Number], StatefulString("123"))
-# cast(tuple[Number, NEWLINE, INDENT, Number, NEWLINE, DEDENT, Number], "123\n   123\n123")
-# cast(Grammar, "rulename: abc\n")
-# cast(Grammar, "rulename: ab | cd\n")
-# cast(Grammar, "rulename: ab | cd\n |  ef\n | gh\n")
-# cast(Grammar, "x:z\n |y\n")
-# cast(Grammar, "rulename:\n | cd\n |  ef\n | gh\n")
+# parse(tuple[Number], StatefulString("123"))
+# parse(tuple[Number, NEWLINE, INDENT, Number, NEWLINE, DEDENT, Number], "123\n   123\n123")
+# parse(Grammar, "rulename: abc\n")
+# parse(Grammar, "rulename: ab | cd\n")
+# parse(Grammar, "rulename: ab | cd\n |  ef\n | gh\n")
+# parse(Grammar, "x:z\n |y\n")
+# parse(Grammar, "rulename:\n | cd\n |  ef\n | gh\n")
 
 python_grammar = open(pathlib.Path(__file__).parent / "python.gram").read()
-# cast(Grammar, python_grammar)
+# parse(Grammar, python_grammar)

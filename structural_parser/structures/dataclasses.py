@@ -19,7 +19,7 @@ def field(
     """
     A wrapper around `dataclasses.field` that adds metadata to the field.
 
-    :param matcher: The type to cast the field to.
+    :param matcher: The type to parse the field to.
     :param converter: The converter to use to convert the field.
     :param kwargs: The keyword arguments to pass to `dataclasses.field`.
     :return: The field.

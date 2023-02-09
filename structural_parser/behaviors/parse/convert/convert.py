@@ -6,14 +6,14 @@ from typing import Type
 from typing import TypeVar
 from typing import Union
 
-from structural_parser.behaviors.cast_string_as_dataclass.convert.registry import convertor_registry
-from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.combinator.alias import Alias
-from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.postponed_init import PostponedInit
-from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode
-from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Combinator
-from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import CombinatorConvertor
-from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Terminal
-from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import TerminalConvertor
+from structural_parser.behaviors.parse.convert.registry import convertor_registry
+from structural_parser.behaviors.parse.primitive_nodes.combinator.alias import Alias
+from structural_parser.behaviors.parse.primitive_nodes.postponed_init import PostponedInit
+from structural_parser.behaviors.parse.special_types import RegisteredNode
+from structural_parser.behaviors.parse.primitive_nodes.traits import Combinator
+from structural_parser.behaviors.parse.primitive_nodes.traits import CombinatorConvertor
+from structural_parser.behaviors.parse.primitive_nodes.traits import Terminal
+from structural_parser.behaviors.parse.primitive_nodes.traits import TerminalConvertor
 from structural_parser.structures.identifier import Identifier
 from structural_parser.utils.tree_util.registry import PrimitivizedNode
 

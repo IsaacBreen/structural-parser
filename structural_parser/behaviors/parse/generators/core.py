@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Combinator
-from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Terminal
+from structural_parser.behaviors.parse.primitive_nodes.traits import Combinator
+from structural_parser.behaviors.parse.primitive_nodes.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.exceptions import MismatchException
 from structural_parser.structures.funcresult import FuncResult
@@ -14,7 +14,7 @@ from structural_parser.structures.statefulstring import StatefulString
 pedantic = False
 
 
-def structural_string_cast_generator(
+def parse_generator(
     value: str | StatefulString,
     to: Combinator | Terminal,
     *,
@@ -25,7 +25,7 @@ def structural_string_cast_generator(
     if to.is_terminal(config=config) and state.left_inject is not None:
         # If there is left injector, they won't be happy if we don't use them. So, return nothing.
         return err(MismatchException())
-    funcresult_result = to.generate_casts(value, state=state, config=config, session=session)
+    funcresult_result = to.parse_generator(value, state=state, config=config, session=session)
     if funcresult_result.is_err():
         # If we fail while backtracking along a previously successful choice path, something has gone horribly wrong.
         if pedantic and isinstance(to, Terminal) and state.flow.backtracking():

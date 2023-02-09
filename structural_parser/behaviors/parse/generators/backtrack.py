@@ -4,8 +4,8 @@ from typing import Any
 from typing import Protocol
 from typing import runtime_checkable
 
-from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Combinator
-from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Terminal
+from structural_parser.behaviors.parse.primitive_nodes.traits import Combinator
+from structural_parser.behaviors.parse.primitive_nodes.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.exceptions import InvalidFlowException
 from structural_parser.structures.funcresult import FuncResult
@@ -18,7 +18,7 @@ from structural_parser.structures.statefulstring import StatefulString
 
 
 @runtime_checkable
-class Caster(Protocol):
+class Parser(Protocol):
     def __call__(
         self,
         value: str | StatefulString,
@@ -66,7 +66,7 @@ class CombineResultValues(Protocol):
 def persist_until_all_satisfied(
     value: str | StatefulString,
     *tos: Combinator | Terminal,
-    cast: Caster,
+    parsefn: Parser,
     state: State,
     config: Config,
     session: Session,
@@ -79,7 +79,7 @@ def persist_until_all_satisfied(
     result_values = []
     i = 0
     while i < len(tos):
-        funcresult_result = cast(value, tos[i], state=state, config=config, session=session)
+        funcresult_result = parsefn(value, tos[i], state=state, config=config, session=session)
 
         if funcresult_result.is_err():
             if not continuation_stack:
@@ -110,7 +110,7 @@ def persist_until_all_satisfied(
 def recurse_with_initial_value(
     value: str | StatefulString,
     *tos: Combinator | Terminal,
-    cast: Caster,
+    parsefn: Parser,
     state: State,
     config: Config,
     session: Session,
@@ -124,7 +124,7 @@ def recurse_with_initial_value(
         funcresult_result = recurse_without_initial_value(
             value,
             *tos,
-            cast=cast,
+            parsefn=parsefn,
             state=state,
             config=config,
             session=session,
@@ -147,7 +147,7 @@ def recurse_with_initial_value(
 def recurse_without_initial_value(
     value: str | StatefulString,
     *tos: Combinator | Terminal,
-    cast: Caster,
+    parsefn: Parser,
     state: State,
     config: Config,
     session: Session,
@@ -163,7 +163,7 @@ def recurse_without_initial_value(
         state = state.replace(flow=state.flow.alloc(1))
 
         if state.flow.get() <= 1:
-            funcresult_result = cast(value, *tos, state=state, config=config, session=session)
+            funcresult_result = parsefn(value, *tos, state=state, config=config, session=session)
 
             if funcresult_result.is_ok():
                 result = funcresult_result.ok()

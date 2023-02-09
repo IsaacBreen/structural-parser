@@ -41,7 +41,7 @@ class Combinator(metaclass=ABCMeta):
         """
 
     @abstractmethod
-    def generate_casts(
+    def parse_generator(
         self, value: str | StatefulString, *, state: State, config: Config, session: Session
     ) -> FuncResult[Result, Exception]:
         """

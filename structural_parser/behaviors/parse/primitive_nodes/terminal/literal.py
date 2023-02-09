@@ -5,9 +5,9 @@ from typing import Any
 from typing import Generator
 from typing_extensions import Self
 
-from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.postponed_init import PostponedInit
-from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Combinator
-from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Terminal
+from structural_parser.behaviors.parse.primitive_nodes.postponed_init import PostponedInit
+from structural_parser.behaviors.parse.primitive_nodes.traits import Combinator
+from structural_parser.behaviors.parse.primitive_nodes.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.exceptions import MismatchException
 from structural_parser.structures.funcresult import FuncResult
@@ -34,7 +34,7 @@ class LiteralProxy(Terminal):
     def init(self, args, *, config: Config) -> ~Generator[Any, Any, Any]:
         return PostponedInit(id=self.id, args=args)
 
-    def generate_casts(
+    def parse_generator(
         self, value: str | StatefulString, *, state: State, config: Config, session: Session
     ) -> FuncResult[Result, Exception]:
         # Get the literal type's value

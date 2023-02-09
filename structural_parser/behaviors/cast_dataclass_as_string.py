@@ -26,4 +26,4 @@ def cast_value_as_string(value: Any) -> str:
     elif value is None:
         return ""
     else:
-        raise TypeError(f"Cannot cast {value} as a string.")
+        raise TypeError(f"Cannot parse {value} as a string.")

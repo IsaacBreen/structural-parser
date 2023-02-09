@@ -3,13 +3,13 @@ from __future__ import annotations
 from typing import Any
 from typing import TYPE_CHECKING
 
-from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import Caster
-from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import StateStep
-from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import ValueStep
-from structural_parser.behaviors.cast_string_as_dataclass.generators.backtrack import persist_until_all_satisfied
-from structural_parser.behaviors.cast_string_as_dataclass.generators.core import structural_string_cast_generator
-from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Combinator
-from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Terminal
+from structural_parser.behaviors.parse.generators.backtrack import Parser
+from structural_parser.behaviors.parse.generators.backtrack import StateStep
+from structural_parser.behaviors.parse.generators.backtrack import ValueStep
+from structural_parser.behaviors.parse.generators.backtrack import persist_until_all_satisfied
+from structural_parser.behaviors.parse.generators.core import parse_generator
+from structural_parser.behaviors.parse.primitive_nodes.traits import Combinator
+from structural_parser.behaviors.parse.primitive_nodes.traits import Terminal
 from structural_parser.structures.config import Config
 from structural_parser.structures.funcresult import FuncResult
 from structural_parser.structures.result import Result
@@ -34,7 +34,7 @@ def combine_result_values(*values: Any) -> Any:
     return values
 
 
-def sequential_cast(
+def sequential_parse(
     value: str | StatefulString,
     *tos: Combinator | Terminal,
     state: State,
@@ -42,14 +42,14 @@ def sequential_cast(
     session: Session,
 ) -> FuncResult[Result, Exception]:
     if TYPE_CHECKING:
-        assert isinstance(structural_string_cast_generator, Caster)
+        assert isinstance(parse_generator, Parser)
         assert isinstance(state_step, StateStep)
         assert isinstance(value_step, ValueStep)
 
     return persist_until_all_satisfied(
         value,
         *tos,
-        cast=structural_string_cast_generator,
+        parsefn=parse_generator,
         state=state,
         config=config,
         session=session,

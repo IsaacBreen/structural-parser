@@ -6,13 +6,13 @@ from typing import overload
 
 from cachetools import cached
 
-from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import combinators
-from structural_parser.behaviors.cast_string_as_dataclass.implementation_registry import terminals
-from structural_parser.behaviors.cast_string_as_dataclass.special_types import RegisteredNode
-from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Combinator
-from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import CombinatorConvertor
-from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import Terminal
-from structural_parser.behaviors.cast_string_as_dataclass.primitive_nodes.traits import TerminalConvertor
+from structural_parser.behaviors.parse.implementation_registry import combinators
+from structural_parser.behaviors.parse.implementation_registry import terminals
+from structural_parser.behaviors.parse.special_types import RegisteredNode
+from structural_parser.behaviors.parse.primitive_nodes.traits import Combinator
+from structural_parser.behaviors.parse.primitive_nodes.traits import CombinatorConvertor
+from structural_parser.behaviors.parse.primitive_nodes.traits import Terminal
+from structural_parser.behaviors.parse.primitive_nodes.traits import TerminalConvertor
 
 
 @overload
