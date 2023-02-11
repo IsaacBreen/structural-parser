@@ -10,6 +10,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 assert_matches = "1.5.0"
+dyn-clone = "1.0.10"
 fancy-regex = "0.11.0"
 matches = "0.1.10"
 pyo3 = { version = "0.18.0", features = ["extension-module"] }

@@ -16,7 +16,7 @@ fn core_rust(_py: Python, m: &PyModule) -> PyResult<()> {
     m.add_class::<structures::terminal::terminals::Regex>()?;
     m.add_class::<structures::terminal::terminals::NoneProxy>()?;
 
-    m.add_class::<structures::other::result::ParseResult>()?;
+    m.add_class::<structures::other::parseresult::ParseResult>()?;
     m.add_class::<structures::other::postponed_init::PostponedInit>()?;
     m.add_class::<structures::other::controlflowmanager::ControlFlowManager>()?;
 

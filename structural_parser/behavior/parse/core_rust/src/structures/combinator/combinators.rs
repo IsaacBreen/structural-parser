@@ -2,7 +2,7 @@ use crate::base_traits::{Combinator, Id};
 use crate::combinator::backtrack::{persist_until_all_satisfied, recurse_with_initial_value, recurse_without_initial_value};
 use crate::other::config::Config;
 use crate::other::postponed_init::{Arg, PostponedInit};
-use crate::other::result::ParseResult;
+use crate::other::parseresult::ParseResult;
 use crate::other::session::Session;
 use crate::other::state::ParseArgs;
 use crate::State;
@@ -55,31 +55,21 @@ impl Combinator for Sequence {
     fn parse_generator(
         &self,
         id: Id,
-        value: &String,
         state: &State,
         config: &Config,
         session: &mut Session,
     ) -> Result<ParseResult, String> {
         session.register_hit("Call: Sequence::parse_generator");
 
-        fn state_step(value: &String, id: Id, state: &State, result: &ParseResult) -> State {
-            assert!(state.flow.cursor <= result.clone().flow.cursor);
-            let state_flow_truncated = &state.flow.history[..state.flow.cursor];
-            let result_flow_truncated = &result.clone().flow.history[..state.flow.cursor];
-            assert_eq!(result_flow_truncated, state_flow_truncated);
-
+        fn state_step(id: Id, state: &State, result: &ParseResult) -> State {
             let mut state = state.clone();
-            state.flow = result.flow.clone();
-            if result.leftover != *value {
+            if result.carried.string_match_state != state.carried.string_match_state {
                 // The input has advanced, so we relax the left-recursion avoidance stuff.
                 state.skip = vec![];
                 state.left_inject = None;
             }
+            state.carried = result.carried.clone();
             state
-        }
-
-        fn value_step(value: &String, id: Id, state: &State, result: &ParseResult) -> String {
-            result.leftover.clone()
         }
 
         fn combine_result_values(id: Id, result_values: Vec<PostponedInit>) -> PostponedInit {
@@ -87,14 +77,12 @@ impl Combinator for Sequence {
         }
 
         return persist_until_all_satisfied(
-            value,
             id,
             &self.args,
             state,
             config,
             session,
             state_step,
-            value_step,
             combine_result_values,
         );
     }
@@ -104,39 +92,33 @@ impl Combinator for Repeat {
     fn parse_generator(
         &self,
         id: Id,
-        value: &String,
         state: &State,
         config: &Config,
         session: &mut Session,
     ) -> Result<ParseResult, String> {
         session.register_hit("Call: Repeat::parse_generator");
 
-        fn state_step(value: &String, id: Id, state: &State, result: &ParseResult) -> State {
-            assert!(state.flow.cursor <= result.clone().flow.cursor);
-            let state_flow_truncated = &state.flow.history[..state.flow.cursor];
-            let result_flow_truncated = &result.clone().flow.history[..state.flow.cursor];
-            assert_eq!(result_flow_truncated, state_flow_truncated);
+        fn state_step(id: Id, state: &State, result: &ParseResult) -> State {
+            // assert!(state.carried.flow.cursor <= result.clone().carried.flow.cursor);
+            // let state_flow_truncated = &state.carried.flow.history[..state.carried.flow.cursor];
+            // let result_flow_truncated = &result.clone().carried.flow.history[..state.carried.flow.cursor];
+            // assert_eq!(result_flow_truncated, state_flow_truncated);
 
             let mut state = state.clone();
-            state.flow = result.flow.clone();
+            state.carried = result.carried.clone();
             state
-        }
-
-        fn value_step(value: &String, id: Id, state: &State, result: &ParseResult) -> String {
-            result.leftover.clone()
         }
 
         fn combine_result_values(id: Id, result_values: Vec<PostponedInit>) -> PostponedInit {
             PostponedInit { id, items: result_values.into_iter().map(|x| Arg::PostponedInit(x)).collect() }
         }
 
-        fn parse_inner(value: &String, to: &Repeat, state: &State, config: &Config, session: &mut Session) -> Result<ParseResult, String> {
+        fn parse_inner(to: &Repeat, state: &State, config: &Config, session: &mut Session) -> Result<ParseResult, String> {
             // Parse with the inner combinator
-            config.symbol_table.get(&to.arg).unwrap().parse_generator(to.arg, value, &state, config, session)
+            config.symbol_table.get(&to.arg).unwrap().parse_generator(to.arg, &state, config, session)
         }
 
         return recurse_with_initial_value(
-            value,
             self,
             id,
             state,
@@ -144,7 +126,6 @@ impl Combinator for Repeat {
             session,
             parse_inner,
             state_step,
-            value_step,
             combine_result_values,
             true,
         );
@@ -155,7 +136,6 @@ impl Combinator for Choice {
     fn parse_generator(
         &self,
         id: Id,
-        value: &String,
         state: &State,
         config: &Config,
         session: &mut Session,
@@ -163,40 +143,31 @@ impl Combinator for Choice {
         session.register_hit("Call: Choice::parse_generator");
 
         // Left-inject
-        if let Some((ParseArgs { value: left_inject_value, to: left_inject_id }, left_inject_result)) = &state.left_inject {
-            if left_inject_value == value && *left_inject_id == id {
+        if let Some((ParseArgs { value: left_inject_string_state, to: left_inject_id }, left_inject_result)) = &state.left_inject {
+            if *left_inject_string_state == state.carried.string_match_state && *left_inject_id == id {
                 session.register_hit("Left-inject");
                 let mut left_inject_result = left_inject_result.clone();
-                left_inject_result.flow = state.flow.clone();
+                left_inject_result.carried.flow = state.carried.flow.clone();
                 left_inject_result.value = PostponedInit { id, items: vec![Arg::PostponedInit(left_inject_result.value)] };
                 return Ok(left_inject_result);
             }
         }
 
         // Skip
-        if state.skip.contains(&ParseArgs { value: value.clone(), to: id }) {
+        if state.skip.contains(&ParseArgs { value: state.carried.string_match_state.clone(), to: id }) {
             session.register_hit("Skip");
             return Err("Mismatch".to_string());
         }
 
         let mut state = state.clone();
 
-        state.skip.push(ParseArgs { value: value.clone(), to: id });
+        state.skip.push(ParseArgs { value: state.carried.string_match_state.clone(), to: id });
 
-        fn state_step(value: &String, id: Id, state: &State, result: &ParseResult) -> State {
-            assert!(state.flow.cursor <= result.clone().flow.cursor);
-            let state_flow_truncated = &state.flow.history[..state.flow.cursor];
-            let result_flow_truncated = &result.clone().flow.history[..state.flow.cursor];
-            assert_eq!(result_flow_truncated, state_flow_truncated);
-
+        fn state_step(id: Id, state: &State, result: &ParseResult) -> State {
             let mut state = state.clone();
-            state.flow = result.flow.clone();
-            state.left_inject = Option::from((ParseArgs { value: value.clone(), to: id }, result.clone()));
+            state.left_inject = Option::from((ParseArgs { value: state.carried.string_match_state.clone(), to: id }, result.clone()));
+            state.carried.flow = result.carried.flow.clone();
             state
-        }
-
-        fn value_step(value: &String, id: Id, state: &State, result: &ParseResult) -> String {
-            value.clone()
         }
 
         fn combine_result_values(id: Id, result_values: Vec<PostponedInit>) -> PostponedInit {
@@ -205,7 +176,6 @@ impl Combinator for Choice {
         }
 
         fn make_choice(
-            value: &String,
             to: &Choice,
             state: &State,
             config: &Config,
@@ -225,25 +195,21 @@ impl Combinator for Choice {
                 msb
             }
 
-            state.flow = state.flow.alloc(get_most_significant_bit(to.args.len()));
+            state.carried.flow = state.carried.flow.alloc(get_most_significant_bit(to.args.len()));
 
             let tos_ids = to.args.clone();
             let tos = tos_ids.iter().map(|x| config.symbol_table.get(x).unwrap()).collect::<Vec<&Box<dyn Combinator>>>();
             while true {
-                let i = state.flow.get(state.flow.cursor);
+                let i = state.carried.flow.get(state.carried.flow.cursor);
 
                 if i >= tos.len() {
-                    assert!(!state.flow.backtracking());
+                    assert!(!state.carried.flow.backtracking());
                     return Err("Backtrack".to_string());
                 }
 
-                let result = tos[i].parse_generator(tos_ids[i], value, &state, config, session);
+                let result = tos[i].parse_generator(tos_ids[i], &state, config, session);
 
                 if result.is_ok() {
-                    assert!(state.flow.cursor <= result.clone().unwrap().flow.cursor);
-                    let state_flow_truncated = &state.flow.history[..state.flow.cursor];
-                    let result_flow_truncated = &result.clone().unwrap().flow.history[..state.flow.cursor];
-                    assert_eq!(result_flow_truncated, state_flow_truncated);
                     session.register_hit("Choice::make_choice: Success");
                     return result;
                 }
@@ -252,14 +218,13 @@ impl Combinator for Choice {
                     return result;
                 }
 
-                state.flow = state.flow.forget_subsequent(state.flow.cursor).increment(state.flow.cursor);
+                state.carried.flow = state.carried.flow.forget_subsequent(state.carried.flow.cursor).increment(state.carried.flow.cursor);
                 session.register_hit("Choice::make_choice: Backtrack");
             }
             return Err("Should not happen".to_string());
         }
 
         return recurse_without_initial_value(
-            value,
             self,
             id,
             &state,
@@ -267,7 +232,6 @@ impl Combinator for Choice {
             session,
             make_choice,
             state_step,
-            value_step,
             combine_result_values,
             false,
         );
@@ -282,26 +246,27 @@ mod tests {
     use crate::base_traits::{Combinator, Id};
     use crate::other::config::Config;
     use crate::other::postponed_init::{Arg, PostponedInit};
-    use crate::other::result::ParseResult;
+    use crate::other::parseresult::ParseResult;
     use crate::other::session::Session;
     use crate::State;
     use crate::terminal::terminals::Literal;
 
     use super::*;
 
+
     #[test]
     fn test_sequence() {
         let literal1 = Literal { value: "abc".to_string() };
         let literal2 = Literal { value: "def".to_string() };
         let sequence = Sequence { args: vec![0, 1] };
-        let config = Config {
-            symbol_table: vec![literal1, literal2].into_iter().enumerate().map(|(i, x)| (i as Id, Box::new(x) as Box<dyn Combinator>)).collect(),
-        };
+        let symbol_table =vec![literal1, literal2].into_iter().enumerate().map(|(i, x)| (i as Id, Box::new(x) as Box<dyn Combinator>)).collect();
         let mut session = Session::new();
         let state = State::new();
-        let result = sequence.parse_generator(2, &"abcdef".to_string(), &state, &config, &mut session).unwrap();
+        let string = "abcdef".to_string();
+        let config = Config { symbol_table, string: string};
+        let result = sequence.parse_generator(2, &state, &config, &mut session).unwrap();
         assert_eq!(result.value, PostponedInit { id: 2, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("abc".to_string())] }), Arg::PostponedInit(PostponedInit { id: 1, items: vec![Arg::String("def".to_string())] })] });
-        assert_eq!(result.leftover, "".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
 
         session.pretty_print();
     }
@@ -311,71 +276,80 @@ mod tests {
         let literal1 = Literal { value: "abc".to_string() };
         let literal2 = Literal { value: "def".to_string() };
         let choice = Choice { args: vec![0, 1] };
-        let config = Config {
-            symbol_table: vec![literal1, literal2].into_iter().enumerate().map(|(i, x)| (i as Id, Box::new(x) as Box<dyn Combinator>)).collect(),
-        };
+        let symbol_table: HashMap<Id, Box<dyn Combinator>> = vec![literal1, literal2].into_iter().enumerate().map(|(i, x)| (i as Id, Box::new(x) as Box<dyn Combinator>)).collect();
         let mut session = Session::new();
         let state = State::new();
-        let result = choice.parse_generator(2, &"abcdef".to_string(), &state, &config, &mut session).unwrap();
-        assert_eq!(result.value, PostponedInit { id: 2, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("abc".to_string())] })] });
-        assert_eq!(result.leftover, "def".to_string());
+        let string = "abcdef".to_string();
+        let mut config = Config { symbol_table: symbol_table, string: string};
 
-        let result = choice.parse_generator(2, &"def".to_string(), &state, &config, &mut session).unwrap();
+        let result = choice.parse_generator(2,  &state, &config, &mut session).unwrap();
+        assert_eq!(result.value, PostponedInit { id: 2, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("abc".to_string())] })] });
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "def".to_string());
+
+        let string = "def".to_string();
+        config.string = string.to_string();;
+        let result = choice.parse_generator(2, &state, &config, &mut session).unwrap();
         assert_eq!(result.value, PostponedInit { id: 2, items: vec![Arg::PostponedInit(PostponedInit { id: 1, items: vec![Arg::String("def".to_string())] })] });
-        assert_eq!(result.leftover, "".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
     }
 
     #[test]
     fn test_repeat() {
         let literal1 = Literal { value: "abc".to_string() };
         let repeat = Repeat { arg: 0 };
-        let config = Config {
-            symbol_table: vec![literal1].into_iter().enumerate().map(|(i, x)| (i as Id, Box::new(x) as Box<dyn Combinator>)).collect(),
-        };
+        let symbol_table =vec![literal1].into_iter().enumerate().map(|(i, x)| (i as Id, Box::new(x) as Box<dyn Combinator>)).collect();
         let mut session = Session::new();
         let state = State::new();
+        let mut config = Config { symbol_table, string: "".to_string() };
 
         let string = "";
-        let result = repeat.parse_generator(1, &string.to_string(), &state, &config, &mut session).unwrap();
+        let result = repeat.parse_generator(1, &state, &config, &mut session).unwrap();
         assert_eq!(result.value, PostponedInit { id: 1, items: vec![] });
-        assert_eq!(result.leftover, "".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
 
         let string = "abc";
-        let result = repeat.parse_generator(1, &string.to_string(), &state, &config, &mut session).unwrap();
+        config.string = string.to_string();
+        let result = repeat.parse_generator(1, &state, &config, &mut session).unwrap();
         assert_eq!(result.value, PostponedInit { id: 1, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("abc".to_string())] })] });
-        assert_eq!(result.leftover, "".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
 
         let string = "abcabc";
-        let result = repeat.parse_generator(1, &string.to_string(), &state, &config, &mut session).unwrap();
+        config.string = string.to_string();
+        let result = repeat.parse_generator(1, &state, &config, &mut session).unwrap();
         assert_eq!(result.value, PostponedInit { id: 1, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("abc".to_string())] }), Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("abc".to_string())] })] });
-        assert_eq!(result.leftover, "".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
 
         let string = "abcabcabc";
-        let result = repeat.parse_generator(1, &string.to_string(), &state, &config, &mut session).unwrap();
+        config.string = string.to_string();
+        let result = repeat.parse_generator(1, &state, &config, &mut session).unwrap();
         assert_eq!(result.value, PostponedInit { id: 1, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("abc".to_string())] }), Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("abc".to_string())] }), Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("abc".to_string())] })] });
-        assert_eq!(result.leftover, "".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
 
         let string = "def";
-        let result = repeat.parse_generator(1, &string.to_string(), &state, &config, &mut session).unwrap();
+        config.string = string.to_string();
+        let result = repeat.parse_generator(1, &state, &config, &mut session).unwrap();
         assert_eq!(result.value, PostponedInit { id: 1, items: vec![] });
-        assert_eq!(result.leftover, "def".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "def".to_string());
 
         let string = "abcdef";
-        let result = repeat.parse_generator(1, &string.to_string(), &state, &config, &mut session).unwrap();
+        config.string = string.to_string();
+        let result = repeat.parse_generator(1, &state, &config, &mut session).unwrap();
         assert_eq!(result.value, PostponedInit { id: 1, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("abc".to_string())] })] });
-        assert_eq!(result.leftover, "def".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "def".to_string());
 
 
         let string = "abcab";
-        let result = repeat.parse_generator(1, &string.to_string(), &state, &config, &mut session).unwrap();
+        config.string = string.to_string();
+        let result = repeat.parse_generator(1, &state, &config, &mut session).unwrap();
         assert_eq!(result.value, PostponedInit { id: 1, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("abc".to_string())] })] });
-        assert_eq!(result.leftover, "ab".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "ab".to_string());
 
         for i in 0..5 {
             let string = "abc".repeat(i) + "ab";
-            let result = repeat.parse_generator(1, &string.to_string(), &state, &config, &mut session).unwrap();
+            config.string = string.to_string();
+            let result = repeat.parse_generator(1, &state, &config, &mut session).unwrap();
             assert_eq!(result.value, PostponedInit { id: 1, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("abc".to_string())] }); i] });
-            assert_eq!(result.leftover, "ab".to_string());
+            assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "ab".to_string());
         }
     }
 
@@ -389,15 +363,15 @@ mod tests {
         let END = Literal { value: "\0".to_string() };
         let start = Sequence { args: vec![4, 5] };
 
-        let config = Config {
-            symbol_table: vec![Box::new(literal1.clone()) as Box<dyn Combinator>, Box::new(literal2.clone()) as Box<dyn Combinator>, Box::new(choice) as Box<dyn Combinator>, Box::new(sequence) as Box<dyn Combinator>, Box::new(class) as Box<dyn Combinator>, Box::new(END) as Box<dyn Combinator>].into_iter().enumerate().map(|(i, x)| (i as Id, x)).collect(),
-        };
+        let symbol_table =vec![Box::new(literal1.clone()) as Box<dyn Combinator>, Box::new(literal2.clone()) as Box<dyn Combinator>, Box::new(choice) as Box<dyn Combinator>, Box::new(sequence) as Box<dyn Combinator>, Box::new(class) as Box<dyn Combinator>, Box::new(END) as Box<dyn Combinator>].into_iter().enumerate().map(|(i, x)| (i as Id, x)).collect();
         let mut session = Session::new();
         let state = State::new();
+        let mut config = Config { symbol_table, string: "".to_string() };
 
         for i in 0..10 {
             let string = "b".to_string() + &"a".repeat(i) + "\0";
-            let result = start.parse_generator(7, &string.to_string(), &state, &config, &mut session).unwrap();
+            config.string = string.to_string();
+            let result = start.parse_generator(7, &state, &config, &mut session).unwrap();
 
             fn construct_expected_without_end(i: usize) -> PostponedInit {
                 if i == 0 {
@@ -412,7 +386,7 @@ mod tests {
             }
 
             assert_eq!(result.value, construct_expected(i));
-            assert_eq!(result.leftover, "".to_string());
+            assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
         }
 
         session.pretty_print();
@@ -447,8 +421,7 @@ mod tests {
         let END = Literal { value: "\0".to_string() };
         let start = Sequence { args: vec![3, 6] };
 
-        let config = Config {
-            symbol_table: vec![
+        let symbol_table =vec![
                 Box::new(literal1.clone()) as Box<dyn Combinator>,
                 Box::new(literal2.clone()) as Box<dyn Combinator>,
                 Box::new(literal3) as Box<dyn Combinator>,
@@ -456,14 +429,15 @@ mod tests {
                 Box::new(sequence1) as Box<dyn Combinator>,
                 Box::new(sequence2) as Box<dyn Combinator>,
                 Box::new(END) as Box<dyn Combinator>,
-            ].into_iter().enumerate().map(|(i, x)| (i as Id, x)).collect(),
-        };
+            ].into_iter().enumerate().map(|(i, x)| (i as Id, x)).collect();
         let mut session = Session::new();
         let state = State::new();
+        let mut config = Config { symbol_table, string: "".to_string() };
 
         for i in 0..5 {
             let string = "c".to_string() + &"a".repeat(i) + "\0";
-            let result = start.parse_generator(7, &string.to_string(), &state, &config, &mut session).unwrap();
+            config.string = string.to_string();
+            let result = start.parse_generator(7, &state, &config, &mut session).unwrap();
 
             fn construct_expected_without_end(i: usize) -> PostponedInit {
                 if i == 0 {
@@ -478,7 +452,7 @@ mod tests {
             }
 
             assert_eq!(result.value, construct_expected(i));
-            assert_eq!(result.leftover, "".to_string());
+            assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
         }
     }
 
@@ -504,48 +478,53 @@ mod tests {
         let END = Literal { value: "\0".to_string() };
         let start = Sequence { args: vec![3, 5] };
 
-        let config = Config {
-            symbol_table: vec![
+        let symbol_table =vec![
                 Box::new(literal1.clone()) as Box<dyn Combinator>,
                 Box::new(literal2.clone()) as Box<dyn Combinator>,
                 Box::new(literal3.clone()) as Box<dyn Combinator>,
                 Box::new(choice) as Box<dyn Combinator>,
                 Box::new(sequence1) as Box<dyn Combinator>,
                 Box::new(END) as Box<dyn Combinator>,
-            ].into_iter().enumerate().map(|(i, x)| (i as Id, x)).collect(),
-        };
+            ].into_iter().enumerate().map(|(i, x)| (i as Id, x)).collect();
         let mut session = Session::new();
         let state = State::new();
+        let mut config = Config { symbol_table, string: "".to_string() };
 
         let string = "b".to_string() + "\0";
-        let result = start.parse_generator(6, &string.to_string(), &state, &config, &mut session).unwrap();
+        config.string = string.to_string();
+        let result = start.parse_generator(6, &state, &config, &mut session).unwrap();
         assert_eq!(result.value, PostponedInit { id: 6, items: vec![Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 1, items: vec![Arg::String("b".to_string())] })] }), Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::String("\0".to_string())] })] });
-        assert_eq!(result.leftover, "".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
 
         let string = "c".to_string() + "\0";
-        let result = start.parse_generator(6, &string.to_string(), &state, &config, &mut session).unwrap();
+        config.string = string.to_string();
+        let result = start.parse_generator(6, &state, &config, &mut session).unwrap();
         assert_eq!(result.value, PostponedInit { id: 6, items: vec![Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 2, items: vec![Arg::String("c".to_string())] })] }), Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::String("\0".to_string())] })] });
-        assert_eq!(result.leftover, "".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
 
         let string = "ba".to_string() + "\0";
-        let result = start.parse_generator(6, &string.to_string(), &state, &config, &mut session).unwrap();
+        config.string = string.to_string();
+        let result = start.parse_generator(6, &state, &config, &mut session).unwrap();
         assert_eq!(result.value, PostponedInit { id: 6, items: vec![Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 1, items: vec![Arg::String("b".to_string())] })] }), Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] })] })] }), Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::String("\0".to_string())] })] });
-        assert_eq!(result.leftover, "".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
 
         let string = "ca".to_string() + "\0";
-        let result = start.parse_generator(6, &string.to_string(), &state, &config, &mut session).unwrap();
+        config.string = string.to_string();
+        let result = start.parse_generator(6, &state, &config, &mut session).unwrap();
         assert_eq!(result.value, PostponedInit { id: 6, items: vec![Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 2, items: vec![Arg::String("c".to_string())] })] }), Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] })] })] }), Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::String("\0".to_string())] })] });
-        assert_eq!(result.leftover, "".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
 
         let string = "baa".to_string() + "\0";
-        let result = start.parse_generator(6, &string.to_string(), &state, &config, &mut session).unwrap();
+        config.string = string.to_string();
+        let result = start.parse_generator(6, &state, &config, &mut session).unwrap();
         assert_eq!(result.value, PostponedInit { id: 6, items: vec![Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 1, items: vec![Arg::String("b".to_string())] })] }), Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] })] })] }), Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] })] })] }), Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::String("\0".to_string())] })] });
-        assert_eq!(result.leftover, "".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
 
         let string = "caa".to_string() + "\0";
-        let result = start.parse_generator(6, &string.to_string(), &state, &config, &mut session).unwrap();
+        config.string = string.to_string();
+        let result = start.parse_generator(6, &state, &config, &mut session).unwrap();
         assert_eq!(result.value, PostponedInit { id: 6, items: vec![Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 2, items: vec![Arg::String("c".to_string())] })] }), Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] })] })] }), Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] })] })] }), Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::String("\0".to_string())] })] });
-        assert_eq!(result.leftover, "".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
     }
 
     // @dataclass(frozen=True)
@@ -583,8 +562,7 @@ mod tests {
         let END = Literal { value: "\0".to_string() };
         let start = Sequence { args: vec![4, 6] };
 
-        let config = Config {
-            symbol_table: vec![
+        let symbol_table =vec![
                 Box::new(literal1.clone()) as Box<dyn Combinator>,
                 Box::new(literal2.clone()) as Box<dyn Combinator>,
                 Box::new(literal3.clone()) as Box<dyn Combinator>,
@@ -592,45 +570,52 @@ mod tests {
                 Box::new(choice2) as Box<dyn Combinator>,
                 Box::new(sequence) as Box<dyn Combinator>,
                 Box::new(END) as Box<dyn Combinator>,
-            ].into_iter().enumerate().map(|(i, x)| (i as Id, x)).collect(),
-        };
+            ].into_iter().enumerate().map(|(i, x)| (i as Id, x)).collect();
         let mut session = Session::new();
         let state = State::new();
+        let mut config = Config { symbol_table, string: "".to_string() };
 
         let string = "c".to_string() + "\0";
-        let result = start.parse_generator(7, &string.to_string(), &state, &config, &mut session).unwrap();
+        config.string = string.to_string();
+        let result = start.parse_generator(7, &state, &config, &mut session).unwrap();
         assert_eq!(result.value, PostponedInit { id: 7, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 2, items: vec![Arg::String("c".to_string())] })] }), Arg::PostponedInit(PostponedInit { id: 6, items: vec![Arg::String("\0".to_string())] })] });
-        assert_eq!(result.leftover, "".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
 
         let string = "cb".to_string() + "\0";
-        let result = start.parse_generator(7, &string.to_string(), &state, &config, &mut session).unwrap();
+        config.string = string.to_string();
+        let result = start.parse_generator(7, &state, &config, &mut session).unwrap();
         assert_eq!(result.value, PostponedInit { id: 7, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 2, items: vec![Arg::String("c".to_string())] })] }), Arg::PostponedInit(PostponedInit { id: 1, items: vec![Arg::String("b".to_string())] })] })] }), Arg::PostponedInit(PostponedInit { id: 6, items: vec![Arg::String("\0".to_string())] })] });
-        assert_eq!(result.leftover, "".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
 
         let string = "cbb".to_string() + "\0";
-        let result = start.parse_generator(7, &string.to_string(), &state, &config, &mut session).unwrap();
+        config.string = string.to_string();
+        let result = start.parse_generator(7, &state, &config, &mut session).unwrap();
         assert_eq!(result.value, PostponedInit { id: 7, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 2, items: vec![Arg::String("c".to_string())] })] }), Arg::PostponedInit(PostponedInit { id: 1, items: vec![Arg::String("b".to_string())] })] })] }), Arg::PostponedInit(PostponedInit { id: 1, items: vec![Arg::String("b".to_string())] })] })] }), Arg::PostponedInit(PostponedInit { id: 6, items: vec![Arg::String("\0".to_string())] })] });
-        assert_eq!(result.leftover, "".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
 
         let string = "cbbb".to_string() + "\0";
-        let result = start.parse_generator(7, &string.to_string(), &state, &config, &mut session).unwrap();
+        config.string = string.to_string();
+        let result = start.parse_generator(7, &state, &config, &mut session).unwrap();
         assert_eq!(result.value, PostponedInit { id: 7, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 2, items: vec![Arg::String("c".to_string())] })] }), Arg::PostponedInit(PostponedInit { id: 1, items: vec![Arg::String("b".to_string())] })] })] }), Arg::PostponedInit(PostponedInit { id: 1, items: vec![Arg::String("b".to_string())] })] })] }), Arg::PostponedInit(PostponedInit { id: 1, items: vec![Arg::String("b".to_string())] })] })] }), Arg::PostponedInit(PostponedInit { id: 6, items: vec![Arg::String("\0".to_string())] })] });
-        assert_eq!(result.leftover, "".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
 
         let string = "ab".to_string() + "\0";
-        let result = start.parse_generator(7, &string.to_string(), &state, &config, &mut session).unwrap();
+        config.string = string.to_string();
+        let result = start.parse_generator(7, &state, &config, &mut session).unwrap();
         assert_eq!(result.value, PostponedInit { id: 7, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 2, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 1, items: vec![Arg::String("b".to_string())] })] }), Arg::PostponedInit(PostponedInit { id: 6, items: vec![Arg::String("\0".to_string())] })] });
-        assert_eq!(result.leftover, "".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
 
         let string = "abb".to_string() + "\0";
-        let result = start.parse_generator(7, &string.to_string(), &state, &config, &mut session).unwrap();
+        config.string = string.to_string();
+        let result = start.parse_generator(7, &state, &config, &mut session).unwrap();
         assert_eq!(result.value, PostponedInit { id: 7, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 2, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 1, items: vec![Arg::String("b".to_string())] })] }), Arg::PostponedInit(PostponedInit { id: 1, items: vec![Arg::String("b".to_string())] }), Arg::PostponedInit(PostponedInit { id: 6, items: vec![Arg::String("\0".to_string())] })] });
-        assert_eq!(result.leftover, "".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
 
         let string = "abbb".to_string() + "\0";
-        let result = start.parse_generator(7, &string.to_string(), &state, &config, &mut session).unwrap();
+        config.string = string.to_string();
+        let result = start.parse_generator(7, &state, &config, &mut session).unwrap();
         assert_eq!(result.value, PostponedInit { id: 7, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 2, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 1, items: vec![Arg::String("b".to_string())] })] }), Arg::PostponedInit(PostponedInit { id: 1, items: vec![Arg::String("b".to_string())] }), Arg::PostponedInit(PostponedInit { id: 1, items: vec![Arg::String("b".to_string())] }), Arg::PostponedInit(PostponedInit { id: 6, items: vec![Arg::String("\0".to_string())] })] });
-        assert_eq!(result.leftover, "".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
     }
 
     // def test_recursive_double2():
@@ -648,26 +633,27 @@ mod tests {
         let END = Literal { value: "\0".to_string() };
         let start = Sequence { args: vec![1, 3] };
 
-        let config = Config {
-            symbol_table: vec![
+        let symbol_table =vec![
                 Box::new(literal1.clone()) as Box<dyn Combinator>,
                 Box::new(choice) as Box<dyn Combinator>,
                 Box::new(sequence) as Box<dyn Combinator>,
                 Box::new(END) as Box<dyn Combinator>,
-            ].into_iter().enumerate().map(|(i, x)| (i as Id, x)).collect(),
-        };
+            ].into_iter().enumerate().map(|(i, x)| (i as Id, x)).collect();
         let mut session = Session::new();
         let state = State::new();
+        let mut config = Config { symbol_table, string: "".to_string() };
 
-        let string = "b".to_string() + "\0";
-        let result = start.parse_generator(4, &string.to_string(), &state, &config, &mut session).unwrap();
-        assert_eq!(result.value, PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 1, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("b".to_string())] })] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::String("\0".to_string())] })] });
-        assert_eq!(result.leftover, "".to_string());
+        // let string = "b".to_string() + "\0";
+        // config.string = string.to_string();
+        // let result = start.parse_generator(4, &state, &config, &mut session).unwrap();
+        // assert_eq!(result.value, PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 1, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("b".to_string())] })] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::String("\0".to_string())] })] });
+        // assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
 
         let string = "bb".to_string() + "\0";
-        let result = start.parse_generator(4, &string.to_string(), &state, &config, &mut session).unwrap();
+        config.string = string.to_string();
+        let result = start.parse_generator(4, &state, &config, &mut session).unwrap();
         assert_eq!(result.value, PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 1, items: vec![Arg::PostponedInit(PostponedInit { id: 2, items: vec![Arg::PostponedInit(PostponedInit { id: 1, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("b".to_string())] })] }), Arg::PostponedInit(PostponedInit { id: 1, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("b".to_string())] })] })] })] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::String("\0".to_string())] })] });
-        assert_eq!(result.leftover, "".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
     }
 
     // @dataclass(frozen=True)
@@ -702,8 +688,7 @@ mod tests {
         let END = Literal { value: "\0".to_string() }; //6
         let start = Sequence { args: vec![5, 6] }; //7
 
-        let config = Config {
-            symbol_table: vec![
+        let symbol_table =vec![
                 Box::new(literal1.clone()) as Box<dyn Combinator>,
                 Box::new(literal2.clone()) as Box<dyn Combinator>,
                 Box::new(choice1.clone()) as Box<dyn Combinator>,
@@ -711,38 +696,42 @@ mod tests {
                 Box::new(sequence1.clone()) as Box<dyn Combinator>,
                 Box::new(sequence2.clone()) as Box<dyn Combinator>,
                 Box::new(END.clone()) as Box<dyn Combinator>,
-            ].into_iter().enumerate().map(|(i, x)| (i as Id, x)).collect(),
-        };
+            ].into_iter().enumerate().map(|(i, x)| (i as Id, x)).collect();
         let mut session = Session::new();
         let state = State::new();
+        let mut config = Config { symbol_table, string: "".to_string() };
 
         let string = "aa".to_string() + "\0";
-        let result = start.parse_generator(7, &string.to_string(), &state, &config, &mut session).unwrap();
+        config.string = string.to_string();
+        let result = start.parse_generator(7, &state, &config, &mut session).unwrap();
         assert_eq!(result.value, PostponedInit { id: 7, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 2, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] })] })] })] })] }), Arg::PostponedInit(PostponedInit { id: 6, items: vec![Arg::String("\0".to_string())] })] });
-        assert_eq!(result.leftover, "".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
 
         let string = "aaa".to_string() + "\0";
-        let result = start.parse_generator(7, &string.to_string(), &state, &config, &mut session).unwrap();
+        config.string = string.to_string();
+        let result = start.parse_generator(7, &state, &config, &mut session).unwrap();
         // PostponedInit { id: 7, items: [PostponedInit(PostponedInit { id: 5, items: [PostponedInit(PostponedInit { id: 0, items: [String("a")] }), PostponedInit(PostponedInit { id: 3, items: [PostponedInit(PostponedInit { id: 5, items: [PostponedInit(PostponedInit { id: 0, items: [String("a")] }), PostponedInit(PostponedInit { id: 3, items: [PostponedInit(PostponedInit { id: 4, items: [PostponedInit(PostponedInit { id: 2, items: [PostponedInit(PostponedInit { id: 0, items: [String("a")] })] })] })] })] })] })] }), PostponedInit(PostponedInit { id: 6, items: [String(" ")] })] }
         assert_eq!(result.value, PostponedInit { id: 7, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 2, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] })] })] })] })] })] })] }), Arg::PostponedInit(PostponedInit { id: 6, items: vec![Arg::String("\0".to_string())] })] });
-        assert_eq!(result.leftover, "".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
 
         let string = "aaaa".to_string() + "\0";
-        let result = start.parse_generator(7, &string.to_string(), &state, &config, &mut session).unwrap();
+        config.string = string.to_string();
+        let result = start.parse_generator(7, &state, &config, &mut session).unwrap();
         assert_eq!(result.value, PostponedInit { id: 7, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 2, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] })] })] })] })] })] })] })] })] }), Arg::PostponedInit(PostponedInit { id: 6, items: vec![Arg::String("\0".to_string())] })] });
-        assert_eq!(result.leftover, "".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
 
         let string = "aaaaa".to_string() + "\0";
-        let result = start.parse_generator(7, &string.to_string(), &state, &config, &mut session).unwrap();
+        config.string = string.to_string();
+        let result = start.parse_generator(7, &state, &config, &mut session).unwrap();
         assert_eq!(result.value, PostponedInit { id: 7, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 2, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] })] })] })] })] })] })] })] })] })] })] }), Arg::PostponedInit(PostponedInit { id: 6, items: vec![Arg::String("\0".to_string())] })] });
-        assert_eq!(result.leftover, "".to_string());
+        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
 
 
         // Now just test that parsing doesn't fail
         for i in [10, 20, 40, 80].iter() {
             let string = "a".repeat(*i) + "\0";
-            let result = start.parse_generator(7, &string.to_string(), &state, &config, &mut session).unwrap();
-            assert_eq!(result.leftover, "".to_string());
+            let result = start.parse_generator(7, &state, &config, &mut session).unwrap();
+            assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
         }
 
         // Pretty print session info

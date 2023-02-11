@@ -8,7 +8,7 @@ use pyo3::types::PyDict;
 use crate::base_traits::{Combinator, Id};
 use crate::combinator::combinators::{Choice, Repeat, Sequence};
 use crate::other::config::Config;
-use crate::other::result::ParseResult;
+use crate::other::parseresult::ParseResult;
 use crate::other::session::Session;
 use crate::State;
 use crate::terminal::terminals::{Literal, NoneProxy, Regex};
@@ -20,7 +20,7 @@ pub(crate) fn parse(
     symbol_table: &PyDict,
 ) -> ParseResult {
     let state = State::new();
-    let mut config = Config::new();
+    let mut config = Config::new(string.to_string());
     let mut session = Session::new();
 
     // Update the symbol table
@@ -45,7 +45,10 @@ pub(crate) fn parse(
     }
 
     // Parse
-    let result = config.symbol_table[&start_id].parse_generator(start_id, &string.to_string(), &state, &config, &mut session);
+    let result = config.symbol_table[&start_id].parse_generator(start_id, &state, &config, &mut session);
+
+    session.pretty_print();
+
     match result {
         Ok(result) => result,
         Err(error) => panic!("Error: {:?}", error),

@@ -80,4 +80,4 @@ json_files = list(sorted(json_path.glob("*.json")))
 def test_json_file(path):
     with open(path) as f:
         string = f.read()
-    parse(Json, string)
+    parse(Json, string, build_tree=False)

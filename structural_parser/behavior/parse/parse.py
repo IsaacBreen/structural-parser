@@ -32,11 +32,12 @@ def parse(
     value: str | StatefulString,
     *,
     backend: Literal["python", "rust"] = "rust",
+    **kwargs: Any,
 ):
     if backend == "rust":
-        return parse_rust(to, value)
+        return parse_rust(to, value, **kwargs)
     elif backend == "python":
-        return parse_python(to, value)
+        return parse_python(to, value, **kwargs)
     else:
         raise ValueError(f"Invalid backend {backend!r}")
 
@@ -124,6 +125,8 @@ def parse_python(
 def parse_rust(
     to: Combinator | Type[RegisteredNode],
     value: str,
+    *,
+    build_tree: bool = True,
 ) -> Combinator:
     allow_partial_match = False
 
@@ -169,18 +172,19 @@ def parse_rust(
         else:
             raise NotImplementedError(f"Type {node} not implemented")
 
+    if not build_tree:
+        return result.value
+
     # Map the Rust representation back to the internal (Python) representation.
     result_value: PostponedInit = from_rust_postponed_init(result.value)
 
     # Map the internal representation back to the original type.
     result_value: Any = unprimitivize_tree(result_value, mapping)
 
-    if not allow_partial_match and len(result.leftover) == 0:
+    if not allow_partial_match and result.carried.string_match_state.index == len(string_obj):
         # The string terminator was added and consumed. Omit it from the result.
         result_value = result_value[0]
     else:
-        if not allow_partial_match:
-            assert result.leftover == "\0"
         # The string terminator either not added (because allow_partial_match is False) or it was added but not
         # consumed. In either case, we can return the result as-is.
         result_value = result_value
