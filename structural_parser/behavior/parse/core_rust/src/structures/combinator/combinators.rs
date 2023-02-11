@@ -1,3 +1,5 @@
+use pyo3::prelude::*;
+
 use crate::base_traits::{Combinator, Id};
 use crate::combinator::backtrack::{
     persist_until_all_satisfied, recurse_with_initial_value, recurse_without_initial_value,
@@ -8,8 +10,6 @@ use crate::other::postponed_init::{Arg, PostponedInit};
 use crate::other::session::Session;
 use crate::other::state::ParseArgs;
 use crate::State;
-
-use pyo3::prelude::*;
 
 #[pyclass]
 #[derive(PartialEq, Eq, Clone, Debug)]
@@ -304,6 +304,8 @@ mod tests {
     use std::fs::File;
     use std::io::Read;
 
+    use glob::glob;
+
     use crate::base_traits::{Combinator, Id};
     use crate::other::config::Config;
     use crate::other::parseresult::ParseResult;
@@ -311,7 +313,6 @@ mod tests {
     use crate::other::session::Session;
     use crate::terminal::terminals::{Literal, NoneProxy, Regex};
     use crate::State;
-    use glob::glob;
 
     use super::*;
 
@@ -346,13 +347,13 @@ mod tests {
                 items: vec![
                     Arg::PostponedInit(PostponedInit {
                         id: 0,
-                        items: vec![Arg::String("abc".to_string())]
+                        items: vec![Arg::String("abc".to_string())],
                     }),
                     Arg::PostponedInit(PostponedInit {
                         id: 1,
-                        items: vec![Arg::String("def".to_string())]
-                    })
-                ]
+                        items: vec![Arg::String("def".to_string())],
+                    }),
+                ],
             }
         );
         assert_eq!(
@@ -397,8 +398,8 @@ mod tests {
                 id: 2,
                 items: vec![Arg::PostponedInit(PostponedInit {
                     id: 0,
-                    items: vec![Arg::String("abc".to_string())]
-                })]
+                    items: vec![Arg::String("abc".to_string())],
+                })],
             }
         );
         assert_eq!(
@@ -420,8 +421,8 @@ mod tests {
                 id: 2,
                 items: vec![Arg::PostponedInit(PostponedInit {
                     id: 1,
-                    items: vec![Arg::String("def".to_string())]
-                })]
+                    items: vec![Arg::String("def".to_string())],
+                })],
             }
         );
         assert_eq!(
@@ -459,7 +460,7 @@ mod tests {
             result.value,
             PostponedInit {
                 id: 1,
-                items: vec![]
+                items: vec![],
             }
         );
         assert_eq!(
@@ -481,8 +482,8 @@ mod tests {
                 id: 1,
                 items: vec![Arg::PostponedInit(PostponedInit {
                     id: 0,
-                    items: vec![Arg::String("abc".to_string())]
-                })]
+                    items: vec![Arg::String("abc".to_string())],
+                })],
             }
         );
         assert_eq!(
@@ -505,13 +506,13 @@ mod tests {
                 items: vec![
                     Arg::PostponedInit(PostponedInit {
                         id: 0,
-                        items: vec![Arg::String("abc".to_string())]
+                        items: vec![Arg::String("abc".to_string())],
                     }),
                     Arg::PostponedInit(PostponedInit {
                         id: 0,
-                        items: vec![Arg::String("abc".to_string())]
-                    })
-                ]
+                        items: vec![Arg::String("abc".to_string())],
+                    }),
+                ],
             }
         );
         assert_eq!(
@@ -534,17 +535,17 @@ mod tests {
                 items: vec![
                     Arg::PostponedInit(PostponedInit {
                         id: 0,
-                        items: vec![Arg::String("abc".to_string())]
+                        items: vec![Arg::String("abc".to_string())],
                     }),
                     Arg::PostponedInit(PostponedInit {
                         id: 0,
-                        items: vec![Arg::String("abc".to_string())]
+                        items: vec![Arg::String("abc".to_string())],
                     }),
                     Arg::PostponedInit(PostponedInit {
                         id: 0,
-                        items: vec![Arg::String("abc".to_string())]
-                    })
-                ]
+                        items: vec![Arg::String("abc".to_string())],
+                    }),
+                ],
             }
         );
         assert_eq!(
@@ -564,7 +565,7 @@ mod tests {
             result.value,
             PostponedInit {
                 id: 1,
-                items: vec![]
+                items: vec![],
             }
         );
         assert_eq!(
@@ -586,8 +587,8 @@ mod tests {
                 id: 1,
                 items: vec![Arg::PostponedInit(PostponedInit {
                     id: 0,
-                    items: vec![Arg::String("abc".to_string())]
-                })]
+                    items: vec![Arg::String("abc".to_string())],
+                })],
             }
         );
         assert_eq!(
@@ -609,8 +610,8 @@ mod tests {
                 id: 1,
                 items: vec![Arg::PostponedInit(PostponedInit {
                     id: 0,
-                    items: vec![Arg::String("abc".to_string())]
-                })]
+                    items: vec![Arg::String("abc".to_string())],
+                })],
             }
         );
         assert_eq!(
@@ -634,10 +635,10 @@ mod tests {
                     items: vec![
                         Arg::PostponedInit(PostponedInit {
                             id: 0,
-                            items: vec![Arg::String("abc".to_string())]
+                            items: vec![Arg::String("abc".to_string())],
                         });
                         i
-                    ]
+                    ],
                 }
             );
             assert_eq!(
@@ -931,14 +932,14 @@ mod tests {
                         id: 3,
                         items: vec![Arg::PostponedInit(PostponedInit {
                             id: 1,
-                            items: vec![Arg::String("b".to_string())]
-                        })]
+                            items: vec![Arg::String("b".to_string())],
+                        })],
                     }),
                     Arg::PostponedInit(PostponedInit {
                         id: 5,
-                        items: vec![Arg::String("\0".to_string())]
-                    })
-                ]
+                        items: vec![Arg::String("\0".to_string())],
+                    }),
+                ],
             }
         );
         assert_eq!(
@@ -963,14 +964,14 @@ mod tests {
                         id: 3,
                         items: vec![Arg::PostponedInit(PostponedInit {
                             id: 2,
-                            items: vec![Arg::String("c".to_string())]
-                        })]
+                            items: vec![Arg::String("c".to_string())],
+                        })],
                     }),
                     Arg::PostponedInit(PostponedInit {
                         id: 5,
-                        items: vec![Arg::String("\0".to_string())]
-                    })
-                ]
+                        items: vec![Arg::String("\0".to_string())],
+                    }),
+                ],
             }
         );
         assert_eq!(
@@ -1000,21 +1001,21 @@ mod tests {
                                     id: 3,
                                     items: vec![Arg::PostponedInit(PostponedInit {
                                         id: 1,
-                                        items: vec![Arg::String("b".to_string())]
-                                    })]
+                                        items: vec![Arg::String("b".to_string())],
+                                    })],
                                 }),
                                 Arg::PostponedInit(PostponedInit {
                                     id: 0,
-                                    items: vec![Arg::String("a".to_string())]
-                                })
-                            ]
-                        })]
+                                    items: vec![Arg::String("a".to_string())],
+                                }),
+                            ],
+                        })],
                     }),
                     Arg::PostponedInit(PostponedInit {
                         id: 5,
-                        items: vec![Arg::String("\0".to_string())]
-                    })
-                ]
+                        items: vec![Arg::String("\0".to_string())],
+                    }),
+                ],
             }
         );
         assert_eq!(
@@ -1044,21 +1045,21 @@ mod tests {
                                     id: 3,
                                     items: vec![Arg::PostponedInit(PostponedInit {
                                         id: 2,
-                                        items: vec![Arg::String("c".to_string())]
-                                    })]
+                                        items: vec![Arg::String("c".to_string())],
+                                    })],
                                 }),
                                 Arg::PostponedInit(PostponedInit {
                                     id: 0,
-                                    items: vec![Arg::String("a".to_string())]
-                                })
-                            ]
-                        })]
+                                    items: vec![Arg::String("a".to_string())],
+                                }),
+                            ],
+                        })],
                     }),
                     Arg::PostponedInit(PostponedInit {
                         id: 5,
-                        items: vec![Arg::String("\0".to_string())]
-                    })
-                ]
+                        items: vec![Arg::String("\0".to_string())],
+                    }),
+                ],
             }
         );
         assert_eq!(
@@ -1093,28 +1094,28 @@ mod tests {
                                                 id: 3,
                                                 items: vec![Arg::PostponedInit(PostponedInit {
                                                     id: 1,
-                                                    items: vec![Arg::String("b".to_string())]
-                                                })]
+                                                    items: vec![Arg::String("b".to_string())],
+                                                })],
                                             }),
                                             Arg::PostponedInit(PostponedInit {
                                                 id: 0,
-                                                items: vec![Arg::String("a".to_string())]
-                                            })
-                                        ]
-                                    })]
+                                                items: vec![Arg::String("a".to_string())],
+                                            }),
+                                        ],
+                                    })],
                                 }),
                                 Arg::PostponedInit(PostponedInit {
                                     id: 0,
-                                    items: vec![Arg::String("a".to_string())]
-                                })
-                            ]
-                        })]
+                                    items: vec![Arg::String("a".to_string())],
+                                }),
+                            ],
+                        })],
                     }),
                     Arg::PostponedInit(PostponedInit {
                         id: 5,
-                        items: vec![Arg::String("\0".to_string())]
-                    })
-                ]
+                        items: vec![Arg::String("\0".to_string())],
+                    }),
+                ],
             }
         );
         assert_eq!(
@@ -1149,28 +1150,28 @@ mod tests {
                                                 id: 3,
                                                 items: vec![Arg::PostponedInit(PostponedInit {
                                                     id: 2,
-                                                    items: vec![Arg::String("c".to_string())]
-                                                })]
+                                                    items: vec![Arg::String("c".to_string())],
+                                                })],
                                             }),
                                             Arg::PostponedInit(PostponedInit {
                                                 id: 0,
-                                                items: vec![Arg::String("a".to_string())]
-                                            })
-                                        ]
-                                    })]
+                                                items: vec![Arg::String("a".to_string())],
+                                            }),
+                                        ],
+                                    })],
                                 }),
                                 Arg::PostponedInit(PostponedInit {
                                     id: 0,
-                                    items: vec![Arg::String("a".to_string())]
-                                })
-                            ]
-                        })]
+                                    items: vec![Arg::String("a".to_string())],
+                                }),
+                            ],
+                        })],
                     }),
                     Arg::PostponedInit(PostponedInit {
                         id: 5,
-                        items: vec![Arg::String("\0".to_string())]
-                    })
-                ]
+                        items: vec![Arg::String("\0".to_string())],
+                    }),
+                ],
             }
         );
         assert_eq!(
@@ -1259,14 +1260,14 @@ mod tests {
                         id: 4,
                         items: vec![Arg::PostponedInit(PostponedInit {
                             id: 2,
-                            items: vec![Arg::String("c".to_string())]
-                        })]
+                            items: vec![Arg::String("c".to_string())],
+                        })],
                     }),
                     Arg::PostponedInit(PostponedInit {
                         id: 6,
-                        items: vec![Arg::String("\0".to_string())]
-                    })
-                ]
+                        items: vec![Arg::String("\0".to_string())],
+                    }),
+                ],
             }
         );
         assert_eq!(
@@ -1296,21 +1297,21 @@ mod tests {
                                     id: 4,
                                     items: vec![Arg::PostponedInit(PostponedInit {
                                         id: 2,
-                                        items: vec![Arg::String("c".to_string())]
-                                    })]
+                                        items: vec![Arg::String("c".to_string())],
+                                    })],
                                 }),
                                 Arg::PostponedInit(PostponedInit {
                                     id: 1,
-                                    items: vec![Arg::String("b".to_string())]
-                                })
-                            ]
-                        })]
+                                    items: vec![Arg::String("b".to_string())],
+                                }),
+                            ],
+                        })],
                     }),
                     Arg::PostponedInit(PostponedInit {
                         id: 6,
-                        items: vec![Arg::String("\0".to_string())]
-                    })
-                ]
+                        items: vec![Arg::String("\0".to_string())],
+                    }),
+                ],
             }
         );
         assert_eq!(
@@ -1345,28 +1346,28 @@ mod tests {
                                                 id: 4,
                                                 items: vec![Arg::PostponedInit(PostponedInit {
                                                     id: 2,
-                                                    items: vec![Arg::String("c".to_string())]
-                                                })]
+                                                    items: vec![Arg::String("c".to_string())],
+                                                })],
                                             }),
                                             Arg::PostponedInit(PostponedInit {
                                                 id: 1,
-                                                items: vec![Arg::String("b".to_string())]
-                                            })
-                                        ]
-                                    })]
+                                                items: vec![Arg::String("b".to_string())],
+                                            }),
+                                        ],
+                                    })],
                                 }),
                                 Arg::PostponedInit(PostponedInit {
                                     id: 1,
-                                    items: vec![Arg::String("b".to_string())]
-                                })
-                            ]
-                        })]
+                                    items: vec![Arg::String("b".to_string())],
+                                }),
+                            ],
+                        })],
                     }),
                     Arg::PostponedInit(PostponedInit {
                         id: 6,
-                        items: vec![Arg::String("\0".to_string())]
-                    })
-                ]
+                        items: vec![Arg::String("\0".to_string())],
+                    }),
+                ],
             }
         );
         assert_eq!(
@@ -1409,38 +1410,38 @@ mod tests {
                                                                     id: 2,
                                                                     items: vec![Arg::String(
                                                                         "c".to_string()
-                                                                    )]
+                                                                    )],
                                                                 }
-                                                            )]
+                                                            )],
                                                         }),
                                                         Arg::PostponedInit(PostponedInit {
                                                             id: 1,
                                                             items: vec![Arg::String(
                                                                 "b".to_string()
-                                                            )]
-                                                        })
-                                                    ]
-                                                })]
+                                                            )],
+                                                        }),
+                                                    ],
+                                                })],
                                             }),
                                             Arg::PostponedInit(PostponedInit {
                                                 id: 1,
-                                                items: vec![Arg::String("b".to_string())]
-                                            })
-                                        ]
-                                    })]
+                                                items: vec![Arg::String("b".to_string())],
+                                            }),
+                                        ],
+                                    })],
                                 }),
                                 Arg::PostponedInit(PostponedInit {
                                     id: 1,
-                                    items: vec![Arg::String("b".to_string())]
-                                })
-                            ]
-                        })]
+                                    items: vec![Arg::String("b".to_string())],
+                                }),
+                            ],
+                        })],
                     }),
                     Arg::PostponedInit(PostponedInit {
                         id: 6,
-                        items: vec![Arg::String("\0".to_string())]
-                    })
-                ]
+                        items: vec![Arg::String("\0".to_string())],
+                    }),
+                ],
             }
         );
         assert_eq!(
@@ -1466,19 +1467,19 @@ mod tests {
                         items: vec![
                             Arg::PostponedInit(PostponedInit {
                                 id: 2,
-                                items: vec![Arg::String("a".to_string())]
+                                items: vec![Arg::String("a".to_string())],
                             }),
                             Arg::PostponedInit(PostponedInit {
                                 id: 1,
-                                items: vec![Arg::String("b".to_string())]
-                            })
-                        ]
+                                items: vec![Arg::String("b".to_string())],
+                            }),
+                        ],
                     }),
                     Arg::PostponedInit(PostponedInit {
                         id: 6,
-                        items: vec![Arg::String("\0".to_string())]
-                    })
-                ]
+                        items: vec![Arg::String("\0".to_string())],
+                    }),
+                ],
             }
         );
         assert_eq!(
@@ -1504,23 +1505,23 @@ mod tests {
                         items: vec![
                             Arg::PostponedInit(PostponedInit {
                                 id: 2,
-                                items: vec![Arg::String("a".to_string())]
+                                items: vec![Arg::String("a".to_string())],
                             }),
                             Arg::PostponedInit(PostponedInit {
                                 id: 1,
-                                items: vec![Arg::String("b".to_string())]
-                            })
-                        ]
+                                items: vec![Arg::String("b".to_string())],
+                            }),
+                        ],
                     }),
                     Arg::PostponedInit(PostponedInit {
                         id: 1,
-                        items: vec![Arg::String("b".to_string())]
+                        items: vec![Arg::String("b".to_string())],
                     }),
                     Arg::PostponedInit(PostponedInit {
                         id: 6,
-                        items: vec![Arg::String("\0".to_string())]
-                    })
-                ]
+                        items: vec![Arg::String("\0".to_string())],
+                    }),
+                ],
             }
         );
         assert_eq!(
@@ -1546,27 +1547,27 @@ mod tests {
                         items: vec![
                             Arg::PostponedInit(PostponedInit {
                                 id: 2,
-                                items: vec![Arg::String("a".to_string())]
+                                items: vec![Arg::String("a".to_string())],
                             }),
                             Arg::PostponedInit(PostponedInit {
                                 id: 1,
-                                items: vec![Arg::String("b".to_string())]
-                            })
-                        ]
+                                items: vec![Arg::String("b".to_string())],
+                            }),
+                        ],
                     }),
                     Arg::PostponedInit(PostponedInit {
                         id: 1,
-                        items: vec![Arg::String("b".to_string())]
+                        items: vec![Arg::String("b".to_string())],
                     }),
                     Arg::PostponedInit(PostponedInit {
                         id: 1,
-                        items: vec![Arg::String("b".to_string())]
+                        items: vec![Arg::String("b".to_string())],
                     }),
                     Arg::PostponedInit(PostponedInit {
                         id: 6,
-                        items: vec![Arg::String("\0".to_string())]
-                    })
-                ]
+                        items: vec![Arg::String("\0".to_string())],
+                    }),
+                ],
             }
         );
         assert_eq!(
@@ -1639,24 +1640,24 @@ mod tests {
                                     id: 1,
                                     items: vec![Arg::PostponedInit(PostponedInit {
                                         id: 0,
-                                        items: vec![Arg::String("b".to_string())]
-                                    })]
+                                        items: vec![Arg::String("b".to_string())],
+                                    })],
                                 }),
                                 Arg::PostponedInit(PostponedInit {
                                     id: 1,
                                     items: vec![Arg::PostponedInit(PostponedInit {
                                         id: 0,
-                                        items: vec![Arg::String("b".to_string())]
-                                    })]
-                                })
-                            ]
-                        })]
+                                        items: vec![Arg::String("b".to_string())],
+                                    })],
+                                }),
+                            ],
+                        })],
                     }),
                     Arg::PostponedInit(PostponedInit {
                         id: 3,
-                        items: vec![Arg::String("\0".to_string())]
-                    })
-                ]
+                        items: vec![Arg::String("\0".to_string())],
+                    }),
+                ],
             }
         );
         assert_eq!(
@@ -1741,7 +1742,7 @@ mod tests {
                         items: vec![
                             Arg::PostponedInit(PostponedInit {
                                 id: 0,
-                                items: vec![Arg::String("a".to_string())]
+                                items: vec![Arg::String("a".to_string())],
                             }),
                             Arg::PostponedInit(PostponedInit {
                                 id: 3,
@@ -1751,18 +1752,18 @@ mod tests {
                                         id: 2,
                                         items: vec![Arg::PostponedInit(PostponedInit {
                                             id: 0,
-                                            items: vec![Arg::String("a".to_string())]
-                                        })]
-                                    })]
-                                })]
-                            })
-                        ]
+                                            items: vec![Arg::String("a".to_string())],
+                                        })],
+                                    })],
+                                })],
+                            }),
+                        ],
                     }),
                     Arg::PostponedInit(PostponedInit {
                         id: 6,
-                        items: vec![Arg::String("\0".to_string())]
-                    })
-                ]
+                        items: vec![Arg::String("\0".to_string())],
+                    }),
+                ],
             }
         );
         assert_eq!(
@@ -1789,7 +1790,7 @@ mod tests {
                         items: vec![
                             Arg::PostponedInit(PostponedInit {
                                 id: 0,
-                                items: vec![Arg::String("a".to_string())]
+                                items: vec![Arg::String("a".to_string())],
                             }),
                             Arg::PostponedInit(PostponedInit {
                                 id: 3,
@@ -1798,7 +1799,7 @@ mod tests {
                                     items: vec![
                                         Arg::PostponedInit(PostponedInit {
                                             id: 0,
-                                            items: vec![Arg::String("a".to_string())]
+                                            items: vec![Arg::String("a".to_string())],
                                         }),
                                         Arg::PostponedInit(PostponedInit {
                                             id: 3,
@@ -1811,22 +1812,22 @@ mod tests {
                                                             id: 0,
                                                             items: vec![Arg::String(
                                                                 "a".to_string()
-                                                            )]
+                                                            )],
                                                         }
-                                                    )]
-                                                })]
-                                            })]
-                                        })
-                                    ]
-                                })]
-                            })
-                        ]
+                                                    )],
+                                                })],
+                                            })],
+                                        }),
+                                    ],
+                                })],
+                            }),
+                        ],
                     }),
                     Arg::PostponedInit(PostponedInit {
                         id: 6,
-                        items: vec![Arg::String("\0".to_string())]
-                    })
-                ]
+                        items: vec![Arg::String("\0".to_string())],
+                    }),
+                ],
             }
         );
         assert_eq!(
@@ -1858,7 +1859,7 @@ mod tests {
             .unwrap();
         assert_eq!(result.value, PostponedInit {
             id: 7,
-            items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 2, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] })] })] })] })] })] })] })] })] })] })] }), Arg::PostponedInit(PostponedInit { id: 6, items: vec![Arg::String("\0".to_string())] })]
+            items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 2, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] })] })] })] })] })] })] })] })] })] })] }), Arg::PostponedInit(PostponedInit { id: 6, items: vec![Arg::String("\0".to_string())] })],
         });
         assert_eq!(
             result

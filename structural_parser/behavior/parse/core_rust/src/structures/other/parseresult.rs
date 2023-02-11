@@ -1,8 +1,8 @@
+use pyo3::prelude::*;
+
 use crate::other::controlflowmanager::ControlFlowManager;
 use crate::other::postponed_init::PostponedInit;
-
 use crate::other::state::CarriedState;
-use pyo3::prelude::*;
 
 #[pyclass]
 #[derive(PartialEq, Eq, Clone, Debug)]

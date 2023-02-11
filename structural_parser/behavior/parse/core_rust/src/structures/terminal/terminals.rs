@@ -1,13 +1,14 @@
+use std::cmp::min;
+
+use fancy_regex;
+use pyo3::prelude::*;
+
 use crate::base_traits::{Combinator, Id};
 use crate::other::config::Config;
 use crate::other::parseresult::ParseResult;
 use crate::other::postponed_init::{Arg, PostponedInit};
 use crate::other::session::Session;
 use crate::State;
-use fancy_regex;
-use std::cmp::min;
-
-use pyo3::prelude::*;
 
 #[pyclass]
 #[derive(PartialEq, Eq, Clone, Debug)]
@@ -172,7 +173,7 @@ mod tests {
             result.value,
             PostponedInit {
                 id,
-                items: vec![Arg::String("abc".to_string())]
+                items: vec![Arg::String("abc".to_string())],
             }
         );
         assert_eq!(
@@ -199,7 +200,7 @@ mod tests {
             result.value,
             PostponedInit {
                 id,
-                items: vec![Arg::String("abc".to_string())]
+                items: vec![Arg::String("abc".to_string())],
             }
         );
         assert_eq!(
@@ -226,7 +227,7 @@ mod tests {
             result.value,
             PostponedInit {
                 id,
-                items: vec![Arg::String("abc".to_string())]
+                items: vec![Arg::String("abc".to_string())],
             }
         );
         assert_eq!(
@@ -253,7 +254,7 @@ mod tests {
             result.value,
             PostponedInit {
                 id,
-                items: vec![Arg::String("3.14".to_string())]
+                items: vec![Arg::String("3.14".to_string())],
             }
         );
         assert_eq!(
@@ -280,7 +281,7 @@ mod tests {
             result.value,
             PostponedInit {
                 id,
-                items: vec![Arg::String(r#""Hello, world!""#.to_string())]
+                items: vec![Arg::String(r#""Hello, world!""#.to_string())],
             }
         );
         assert_eq!(
@@ -307,7 +308,7 @@ mod tests {
             result.value,
             PostponedInit {
                 id,
-                items: vec![Arg::String("hello_world".to_string())]
+                items: vec![Arg::String("hello_world".to_string())],
             }
         );
         assert_eq!(

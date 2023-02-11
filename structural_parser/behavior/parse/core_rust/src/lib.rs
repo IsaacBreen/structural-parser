@@ -2,9 +2,12 @@
 extern crate assert_matches;
 
 use pyo3::prelude::*;
-pub mod structures;
+
 pub use structures::other::state::State;
 pub use structures::*;
+
+pub mod structures;
+
 /// A Python module implemented in Rust.
 #[pymodule]
 fn core_rust(_py: Python, m: &PyModule) -> PyResult<()> {

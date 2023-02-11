@@ -1,8 +1,8 @@
+use pyo3::prelude::*;
+
 use crate::base_traits::{Combinator, Id};
 use crate::other::controlflowmanager::ControlFlowManager;
 use crate::other::parseresult::ParseResult;
-
-use pyo3::prelude::*;
 
 #[derive(PartialEq, Eq, Clone, Debug)]
 pub struct ParseArgs {

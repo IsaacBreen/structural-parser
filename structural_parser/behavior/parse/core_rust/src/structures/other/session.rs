@@ -1,6 +1,7 @@
+use std::collections::HashMap;
+
 use crate::other::config::Config;
 use crate::State;
-use std::collections::HashMap;
 
 #[derive(PartialEq, Eq, Debug)]
 pub struct Session {
