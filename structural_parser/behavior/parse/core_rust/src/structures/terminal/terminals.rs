@@ -5,6 +5,7 @@ use crate::other::postponed_init::{Arg, PostponedInit};
 use crate::other::parseresult::ParseResult;
 use crate::other::session::Session;
 use crate::State;
+use fancy_regex;
 
 use pyo3::prelude::*;
 
@@ -62,7 +63,7 @@ impl Combinator for Literal {
         if state.left_inject.is_some() {
             return Err("Left-injector".to_string());
         }
-        let value = &config.string[state.carried.string_match_state.index..min(state.carried.string_match_state.index + 100, config.string.len())];
+        let value = &config.string[state.carried.string_match_state.index..];
         if value.starts_with(&self.value) {
             // Return the result
             let mut carried = state.carried.clone();
@@ -89,10 +90,11 @@ impl Combinator for Regex {
         if state.left_inject.is_some() {
             return Err("Left-injector".to_string());
         }
-        let value = &config.string[state.carried.string_match_state.index..min(state.carried.string_match_state.index + 100, config.string.len())];
+        let value = &config.string[state.carried.string_match_state.index..];
         // Add the caret to the regex to make sure it matches from the beginning of the string
-        let regex = regex::Regex::new(&format!("^({})", self.value)).unwrap();
-        if let Some(captures) = regex.captures(value) {
+        let regex = fancy_regex::Regex::new(&format!("^({})", self.value)).unwrap();
+        let captures = regex.captures(value).unwrap();
+        if let Some(captures) = captures {
             // Return the result
             let mut carried = state.carried.clone();
             carried.string_match_state.index += captures.get(0).unwrap().as_str().len();
