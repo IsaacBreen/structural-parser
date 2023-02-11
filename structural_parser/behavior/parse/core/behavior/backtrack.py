@@ -14,6 +14,7 @@ from structural_parser.structures.exceptions import InvalidFlowException
 from structural_parser.structures.funcresult import FuncResult
 from structural_parser.structures.funcresult import err
 from structural_parser.structures.funcresult import ok
+from structural_parser.utils.debug.profile.hit import hits
 
 
 @runtime_checkable
@@ -89,7 +90,7 @@ def persist_until_all_satisfied(
                 .increment(flow_cursor_after)
                 .backtrack_to_cursor(flow_cursor_before)
             )
-            result_values.pop()
+            result_values = result_values[:i]
         else:
             result = funcresult_result.ok()
 
@@ -119,7 +120,7 @@ def recurse_with_initial_value(
     greedy: bool = False,
 ) -> FuncResult[Result, Exception]:
     state = state.replace(flow=state.flow.alloc(1))
-    if state.flow.get() == (not greedy):
+    if state.flow.get(state.flow.cursor) == (not greedy):
         funcresult_result = recurse_without_initial_value(
             value,
             *tos,
@@ -135,9 +136,9 @@ def recurse_with_initial_value(
         if not greedy or funcresult_result.is_ok():
             return funcresult_result
         else:
-            state = state.replace(flow=state.flow.forget_subsequent().increment())
+            state = state.replace(flow=state.flow.forget_subsequent(state.flow.cursor).increment())
 
-    if state.flow.get() == greedy:
+    if state.flow.get(state.flow.cursor) == greedy:
         return ok(Result(value=combine_result_values(), leftover=value, flow=state.flow))
 
     return err(InvalidFlowException())
@@ -155,36 +156,41 @@ def recurse_without_initial_value(
     combine_result_values: CombineResultValues,
     greedy: bool = False,
 ) -> FuncResult[Result, Exception]:
+    hits["Call: recurse_without_initial_value"] += 1
+
     continuation_stack = []
     result_values = []
 
     while True:
+        hits["Iteration: recurse_without_initial_value"] += 1
+
         state = state.replace(flow=state.flow.alloc(1))
 
-        if state.flow.get() <= 1:
+        if state.flow.get(state.flow.cursor) <= 1:
             funcresult_result = parsefn(value, *tos, state=state, config=config, session=session)
 
             if funcresult_result.is_ok():
                 result = funcresult_result.ok()
                 if greedy and value == result.leftover:
-                    state = state.replace(flow=state.flow.forget_subsequent().increment().backtrack())
+                    state = state.replace(flow=state.flow.forget_subsequent(state.flow.cursor).increment().backtrack())
                     result = result.replace(flow=result.flow.increment(state.flow.cursor))
 
-                if state.flow.get() == greedy:
+                if state.flow.get(state.flow.cursor) == greedy:
                     result_values.append(result.value)
                     return ok(result.replace(value=combine_result_values(*result_values)))
 
-                elif state.flow.get() == (not greedy):
+                elif state.flow.get(state.flow.cursor) == (not greedy):
                     continuation_stack.append((value, state, state.flow.cursor, result.flow.cursor))
 
                     result_values.append(result.value)
 
-                    value = value_step(value, *tos, state=state, config=config, session=session, result=result)
-                    state = state_step(value, *tos, state=state, config=config, session=session, result=result)
+                    value_new = value_step(value, *tos, state=state, config=config, session=session, result=result)
+                    state_new = state_step(value, *tos, state=state, config=config, session=session, result=result)
+                    value, state = value_new, state_new
                     continue
 
         if state.flow.has_prescribed_future():
-            state = state.replace(flow=state.flow.forget_subsequent().increment().backtrack())
+            state = state.replace(flow=state.flow.forget_subsequent(state.flow.cursor).increment().backtrack())
         elif continuation_stack:
             value, state_prev, flow_cursor_before, flow_cursor_after = continuation_stack.pop()
             state = state_prev.replace(

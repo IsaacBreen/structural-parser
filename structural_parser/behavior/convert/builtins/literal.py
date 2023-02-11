@@ -10,9 +10,9 @@ from typing import Literal
 from typing_inspect import is_literal_type
 
 from structural_parser.behavior.parse.core.structures.base_classes import Combinator
-from structural_parser.behavior.parse.core.structures.base_classes import CombinatorConvertor
+from structural_parser.behavior.convert.convertor import CombinatorConvertor
 from structural_parser.behavior.parse.core.structures.base_classes import Terminal
-from structural_parser.behavior.parse.core.structures.base_classes import TerminalConvertor
+from structural_parser.behavior.convert.convertor import TerminalConvertor
 from structural_parser.behavior.parse.core.structures.combinator.choice import ChoiceProxy
 from structural_parser.behavior.parse.core.structures.terminal.literal import LiteralProxy
 from structural_parser.utils.tree_util.registry import PrimitivizedNode
@@ -35,7 +35,9 @@ class LiteralLiteral(TerminalConvertor):
 
     @staticmethod
     def unflatten(node: PrimitivizedNode) -> ~Generator[Any, Any, Any]:
-        return str(node.children)
+        assert isinstance(node.children, tuple)
+        assert len(node.children) == 1
+        return str(node.children[0])
 
 
 class LiteralChoice(CombinatorConvertor):

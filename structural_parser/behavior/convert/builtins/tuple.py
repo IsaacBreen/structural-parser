@@ -10,7 +10,7 @@ from typing import Literal
 from typing_inspect import is_tuple_type
 
 from structural_parser.behavior.parse.core.structures.base_classes import Combinator
-from structural_parser.behavior.parse.core.structures.base_classes import CombinatorConvertor
+from structural_parser.behavior.convert.convertor import CombinatorConvertor
 from structural_parser.behavior.parse.core.structures.combinator.repeat import RepeatProxy
 from structural_parser.behavior.parse.core.structures.combinator.sequence import SequenceProxy
 from structural_parser.utils.tree_util.registry import PrimitivizedNode

@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from structural_parser.behavior.dump import dump
-from structural_parser.behavior.parse import parse
+from structural_parser.behavior.parse.parse import parse
 from structural_parser.behavior.utils.generate_random import generate_random_node
 from structural_parser.grammars.arithmetic import ArithmeticExpression
 from structural_parser.grammars.arithmetic import Factor

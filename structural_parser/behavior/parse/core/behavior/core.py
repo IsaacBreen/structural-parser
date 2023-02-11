@@ -36,8 +36,7 @@ def parse_generator(
     if to.is_terminal(config=config):
         # Register a match
         session.register_match(value, funcresult_result.ok())
-    else:
-        funcresult_result = funcresult_result.map(
-            lambda result: result.replace(value=to.init(result.value, config=config))
-        )
+    funcresult_result = funcresult_result.map(
+        lambda result: result.replace(value=to.init(result.value, config=config))
+    )
     return funcresult_result

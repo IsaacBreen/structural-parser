@@ -10,13 +10,13 @@ from structural_parser.utils.controlflowmanager import ControlFlowManager
 from structural_parser.utils.nothing import Nothing
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=False)
 class ParseArgs:
     value: Any
     tos: Any
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=False)
 class State:
     flow: ControlFlowManager = field()
     skip: tuple[ParseArgs, ...] = field(default=())

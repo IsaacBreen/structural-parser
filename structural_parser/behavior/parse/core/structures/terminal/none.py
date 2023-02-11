@@ -13,13 +13,13 @@ from structural_parser.behavior.parse.core.structures.other.result import Result
 from structural_parser.behavior.parse.core.structures.other.session import Session
 from structural_parser.behavior.parse.core.structures.other.state import State
 from structural_parser.behavior.parse.core.structures.other.statefulstring import StatefulString
-from structural_parser.behavior.parse.core.structures.postponed_init import PostponedInit
+from structural_parser.behavior.parse.core.structures.other.postponed_init import PostponedInit
 from structural_parser.structures.funcresult import FuncResult
 from structural_parser.structures.funcresult import ok
 from structural_parser.structures.identifier import Identifier
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=False)
 class NoneProxy(Terminal):
     id: Identifier
 
@@ -35,4 +35,4 @@ class NoneProxy(Terminal):
     def parse_generator(
         self, value: str | StatefulString, *, state: State, config: Config, session: Session
     ) -> FuncResult[Result, Exception]:
-        return ok(Result(value=None, leftover=value, flow=state.flow))
+        return ok(Result(value=(None,), leftover=value, flow=state.flow))

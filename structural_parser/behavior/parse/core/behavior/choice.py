@@ -19,6 +19,7 @@ from structural_parser.structures.exceptions import MismatchException
 from structural_parser.structures.funcresult import FuncResult
 from structural_parser.structures.funcresult import err
 from structural_parser.structures.funcresult import ok
+from structural_parser.utils.debug.profile.hit import hits
 
 
 def state_step(
@@ -48,8 +49,10 @@ def choice_parse(
     session: Session,
 ) -> FuncResult[Result, Exception]:
     if state.left_inject is not None and ParseArgs(value, choices) == state.left_inject[0]:
+        hits["Left Inject"] += 1
         return ok(state.left_inject[1].replace(flow=state.flow))
     if ParseArgs(value, choices) in state.skip:
+        hits["Skip"] += 1
         return err(MismatchException())
 
     state = state.replace(skip=(*state.skip, ParseArgs(value, choices)))
@@ -81,7 +84,7 @@ def make_choice(
 ) -> FuncResult[Result, Exception]:
     state = state.replace(flow=state.flow.alloc(len(choices).bit_length()))
     while True:
-        i = state.flow.get()
+        i = state.flow.get(state.flow.cursor)
 
         if i >= len(choices):
             assert not state.flow.backtracking()
@@ -97,4 +100,4 @@ def make_choice(
         if i + 1 == len(choices):
             return funcresult_result
 
-        state = state.replace(flow=state.flow.forget_subsequent().increment())
+        state = state.replace(flow=state.flow.forget_subsequent(state.flow.cursor).increment())

@@ -6,7 +6,7 @@ from typing import Type
 
 from cachetools import cached
 
-from structural_parser.behavior.parse.core.structures.base_classes import CombinatorConvertor
+from structural_parser.behavior.convert.convertor import CombinatorConvertor
 from structural_parser.behavior.parse.core.structures.base_classes import Terminal
 
 

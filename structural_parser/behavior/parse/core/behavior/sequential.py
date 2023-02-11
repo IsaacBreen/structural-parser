@@ -15,6 +15,7 @@ from structural_parser.behavior.parse.core.structures.other.session import Sessi
 from structural_parser.behavior.parse.core.structures.other.state import State
 from structural_parser.behavior.parse.core.structures.other.statefulstring import StatefulString
 from structural_parser.structures.funcresult import FuncResult
+from structural_parser.utils.debug.profile.hit import hits
 
 
 def state_step(value: str | StatefulString, *_, state: State, result: Result, **__) -> State:
@@ -40,6 +41,8 @@ def sequential_parse(
     config: Config,
     session: Session,
 ) -> FuncResult[Result, Exception]:
+    hits["Call: sequential_parse"] += 1
+
     if TYPE_CHECKING:
         assert isinstance(parse_generator, Parser)
         assert isinstance(state_step, StateStep)

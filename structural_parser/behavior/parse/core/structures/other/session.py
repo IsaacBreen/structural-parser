@@ -18,7 +18,7 @@ P = ParamSpec("P")
 from dataclasses import dataclass, field
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=False)
 class MismatchInfo:
     leftover: str
     expected: list[Any]

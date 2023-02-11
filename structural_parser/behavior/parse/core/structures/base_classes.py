@@ -15,7 +15,6 @@ if TYPE_CHECKING:
     from structural_parser.behavior.parse.core.structures.other.statefulstring import StatefulString
     from structural_parser.structures.funcresult import FuncResult
     from structural_parser.structures.identifier import Identifier
-    from structural_parser.utils.tree_util.registry import PrimitivizedNode
 
 T = TypeVar("T")
 
@@ -62,31 +61,3 @@ class Terminal(Combinator, metaclass=ABCMeta):
         return True
 
 
-class CombinatorConvertor(metaclass=ABCMeta):
-    @staticmethod
-    @abstractmethod
-    def __target_check__(cls: type) -> bool:
-        """
-        Check if the given type is a target of this implementation.
-        """
-
-    @staticmethod
-    @abstractmethod
-    def flatten(self) -> PrimitivizedNode:
-        ...
-
-    @staticmethod
-    @abstractmethod
-    def unflatten(node: PrimitivizedNode) -> ~Generator[Any, Any, Any]:
-        ...
-
-    @staticmethod
-    @abstractmethod
-    def convert(node: PrimitivizedNode, id: int) -> Combinator:
-        """
-        Convert into a combinator.
-        """
-
-
-class TerminalConvertor(CombinatorConvertor, metaclass=ABCMeta):
-    ...

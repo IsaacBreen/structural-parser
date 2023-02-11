@@ -7,7 +7,7 @@ from typing import Generator
 from typing import Literal
 
 from structural_parser.behavior.parse.core.structures.base_classes import Terminal
-from structural_parser.behavior.parse.core.structures.base_classes import TerminalConvertor
+from structural_parser.behavior.convert.convertor import TerminalConvertor
 from structural_parser.behavior.parse.core.structures.terminal.regex import RegexProxy
 from structural_parser.utils.tree_util.registry import PrimitivizedNode
 
@@ -29,4 +29,6 @@ class RegexLiteral(TerminalConvertor):
 
     @staticmethod
     def unflatten(node: PrimitivizedNode) -> ~Generator[Any, Any, Any]:
-        return str(node.children)
+        assert isinstance(node.children, tuple)
+        assert len(node.children) == 1
+        return str(node.children[0])

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import textwrap
+from typing import Any
 from typing import Literal
 from typing import Type
 
@@ -12,22 +13,42 @@ from structural_parser.behavior.convert.special_types import RegisteredNode
 from structural_parser.behavior.parse.core.behavior.core import parse_generator
 from structural_parser.behavior.parse.core.structures.base_classes import Combinator
 from structural_parser.behavior.parse.core.structures.base_classes import Terminal
+from structural_parser.behavior.parse.core.structures.combinator.choice import ChoiceProxy
+from structural_parser.behavior.parse.core.structures.combinator.repeat import RepeatProxy
+from structural_parser.behavior.parse.core.structures.combinator.sequence import SequenceProxy
 from structural_parser.behavior.parse.core.structures.other.config import Config
+from structural_parser.behavior.parse.core.structures.other.postponed_init import PostponedInit
 from structural_parser.behavior.parse.core.structures.other.session import Session
 from structural_parser.behavior.parse.core.structures.other.state import State
 from structural_parser.behavior.parse.core.structures.other.statefulstring import StatefulString
+from structural_parser.behavior.parse.core.structures.terminal.literal import LiteralProxy
+from structural_parser.behavior.parse.core.structures.terminal.none import NoneProxy
+from structural_parser.behavior.parse.core.structures.terminal.regex import RegexProxy
 from structural_parser.utils.controlflowmanager import ControlFlowManager
-
+import core_rust
 
 def parse(
     to: Type[Combinator | Terminal | RegisteredNode],
     value: str | StatefulString,
     *,
-    state: State = None,
-    config: Config = None,
-    session: Session = None,
-    allow_partial_match: bool = False,
+    backend: Literal["python", "rust"] = "rust",
 ):
+    if backend == "rust":
+        return parse_rust(to, value)
+    elif backend == "python":
+        return parse_python(to, value)
+    else:
+        raise ValueError(f"Invalid backend {backend!r}")
+
+
+def parse_python(
+    to: Type[Combinator | Terminal | RegisteredNode],
+    value: str | StatefulString,
+):
+    state = None
+    config = None
+    session = None
+    allow_partial_match = False
     if session is None:
         session = Session(string=value)
 
@@ -98,3 +119,70 @@ def parse(
                     "character that was appended to the string you passed in.)"
                 )
     raise error
+
+
+def parse_rust(
+    to: Combinator | Type[RegisteredNode],
+    value: str,
+) -> Combinator:
+    allow_partial_match = False
+
+    # Preprocess the string.
+    string_obj = value
+    if not allow_partial_match:
+        string_obj = string_obj + "\0"
+        to = tuple[to, Literal["\0"]]
+
+    # Preprocess the type into an internal representation.
+    to2, mapping, alias_mapping, id_mapping = primitivize_tree(to, alias_everything=True)
+
+    # Convert into Rust types
+    def to_rust_combinator(combinator: Combinator):
+        if isinstance(combinator, SequenceProxy):
+            return core_rust.Sequence([arg.id for arg in combinator.args])
+        elif isinstance(combinator, ChoiceProxy):
+            return core_rust.Choice([arg.id for arg in combinator.args])
+        elif isinstance(combinator, RepeatProxy):
+            return core_rust.Repeat(combinator.args[0].id)
+        elif isinstance(combinator, LiteralProxy):
+            return core_rust.Literal(combinator.value_to_match)
+        elif isinstance(combinator, RegexProxy):
+            return core_rust.Regex(combinator.pattern.pattern)
+        elif isinstance(combinator, NoneProxy):
+            return core_rust.NoneProxy()
+        else:
+            raise NotImplementedError(f"Type {combinator} not implemented")
+
+
+    # Map ids to rust types
+    symbol_table = {id: to_rust_combinator(combinator) for id, combinator in id_mapping.items()}
+
+    start_rust = to2.id
+
+    result: core_rust.ParseResult = core_rust.parse(start_rust, string_obj, symbol_table)
+
+    def from_rust_postponed_init(node: core_rust.PostponedInit):
+        if isinstance(node, core_rust.PostponedInit):
+            return PostponedInit(node.id, args=tuple(from_rust_postponed_init(arg) for arg in node.args))
+        elif isinstance(node, str):
+            return node
+        else:
+            raise NotImplementedError(f"Type {node} not implemented")
+
+    # Map the Rust representation back to the internal (Python) representation.
+    result_value: PostponedInit = from_rust_postponed_init(result.value)
+
+    # Map the internal representation back to the original type.
+    result_value: Any = unprimitivize_tree(result_value, mapping)
+
+    if not allow_partial_match and len(result.leftover) == 0:
+        # The string terminator was added and consumed. Omit it from the result.
+        result_value = result_value[0]
+    else:
+        if not allow_partial_match:
+            assert result.leftover == "\0"
+        # The string terminator either not added (because allow_partial_match is False) or it was added but not
+        # consumed. In either case, we can return the result as-is.
+        result_value = result_value
+
+    return result_value

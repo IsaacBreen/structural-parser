@@ -7,11 +7,10 @@ from typing import Generator
 from typing import Literal
 from typing import get_origin
 
-from cachetools import cached
 from typing_inspect import is_generic_type
 
+from structural_parser.behavior.convert.convertor import CombinatorConvertor
 from structural_parser.behavior.parse.core.structures.base_classes import Combinator
-from structural_parser.behavior.parse.core.structures.base_classes import CombinatorConvertor
 from structural_parser.behavior.parse.core.structures.combinator.sequence import SequenceProxy
 from structural_parser.structures.dataclasses import METADATA_KEY
 from structural_parser.structures.dataclasses import get_matcher
@@ -49,7 +48,6 @@ class DataclassSequence(CombinatorConvertor):
         return PrimitivizedNode(children=tuple(get_matcher(field) for field in fields(self)), aux_data=self)
 
     @staticmethod
-    @cached(cache={})
     def convert(node: PrimitivizedNode, id: int) -> Combinator:
         """
         Convert the dataclass fields into a combinator.

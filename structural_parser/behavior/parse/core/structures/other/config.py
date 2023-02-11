@@ -10,7 +10,7 @@ from structural_parser.behavior.parse.core.structures.base_classes import Combin
 from structural_parser.structures.identifier import Identifier
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=False)
 class Config:
     symbol_table: immutabledict[Identifier, Combinator] = field(default_factory=immutabledict)
 

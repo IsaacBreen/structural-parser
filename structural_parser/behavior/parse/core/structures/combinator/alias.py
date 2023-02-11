@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Any
 from typing import Generator
 
+from structural_parser.behavior.parse.core.behavior.core import parse_generator
 from structural_parser.behavior.parse.core.structures.base_classes import Combinator
 from structural_parser.behavior.parse.core.structures.other.config import Config
 from structural_parser.behavior.parse.core.structures.other.result import Result
@@ -15,7 +16,7 @@ from structural_parser.structures.identifier import Identifier
 from structural_parser.utils.tree_util.registry import PrimitivizedNode
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=False)
 class Alias(Combinator):
     id: Identifier
 
@@ -23,6 +24,7 @@ class Alias(Combinator):
         raise NotImplementedError
 
     def init(self, args, *, config: Config) -> ~Generator[Any, Any, Any]:
+        assert isinstance(args, tuple)
         return config.symbol_table[self.id].init(args, config=config)
 
     def parse_generator(

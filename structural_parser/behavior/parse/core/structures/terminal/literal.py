@@ -13,7 +13,7 @@ from structural_parser.behavior.parse.core.structures.other.result import Result
 from structural_parser.behavior.parse.core.structures.other.session import Session
 from structural_parser.behavior.parse.core.structures.other.state import State
 from structural_parser.behavior.parse.core.structures.other.statefulstring import StatefulString
-from structural_parser.behavior.parse.core.structures.postponed_init import PostponedInit
+from structural_parser.behavior.parse.core.structures.other.postponed_init import PostponedInit
 from structural_parser.structures.exceptions import MismatchException
 from structural_parser.structures.funcresult import FuncResult
 from structural_parser.structures.funcresult import err
@@ -21,7 +21,7 @@ from structural_parser.structures.funcresult import ok
 from structural_parser.structures.identifier import Identifier
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=False)
 class LiteralProxy(Terminal):
     value_to_match: str
     id: Identifier
@@ -43,7 +43,7 @@ class LiteralProxy(Terminal):
         if value.startswith(self.value_to_match):
             return ok(
                 Result(
-                    value=value[: len(self.value_to_match)].minimal(),
+                    value=(value[: len(self.value_to_match)].minimal(),),
                     leftover=value[len(self.value_to_match):],
                     flow=state.flow,
                 )
