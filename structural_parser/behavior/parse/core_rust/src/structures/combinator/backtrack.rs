@@ -106,8 +106,7 @@ pub fn recurse_without_initial_value<T: Combinator>(
                 })
             } else if state.carried.flow.get(state.carried.flow.cursor) == usize::from(!p9) {
                 result_values.push(parse_result.value.clone());
-                let state_cloned = state.clone();
-                continuation_stack.push((state_cloned.clone(), state_cloned.left_inject, state_cloned.skip, state_cloned.carried.string_match_state, state_cloned.carried.flow.cursor, parse_result.carried.flow.cursor));
+                continuation_stack.push((state.clone(), state.carried.flow.cursor, parse_result.carried.flow.cursor));
 
                 state = p6(id, &state, &parse_result);
                 continue;
@@ -124,14 +123,10 @@ pub fn recurse_without_initial_value<T: Combinator>(
             state.carried.flow = state.carried.flow.forget_subsequent(state.carried.flow.cursor).increment(state.carried.flow.cursor).backtrack(1);
         } else if !continuation_stack.is_empty() {
             p4.register_hit("Backtrack: pop continuation stack");
-            let (state_cloned, left_inject_prev, skip_prev, string_match_state_prev, flow_cursor_before, flow_cursor_after) = continuation_stack.pop().unwrap();
-            let state_ = state.clone();
-            let mut state = state_cloned;
-            state.carried.flow = state_.carried.flow.backtrack_to_cursor(flow_cursor_before).backtrack(1).forget_subsequent(flow_cursor_after);
-            // state.carried.string_match_state = string_match_state_prev;
-            // state.carried.flow = state.carried.flow.backtrack_to_cursor(flow_cursor_before).backtrack(1).forget_subsequent(flow_cursor_after);
-            // state.left_inject = left_inject_prev;
-            // state.skip = skip_prev;
+            let (state_prev, flow_cursor_before, flow_cursor_after) = continuation_stack.pop().unwrap();
+            let mut state_prev = state_prev;
+            state_prev.carried.flow = state.carried.flow.backtrack_to_cursor(flow_cursor_before).backtrack(1).forget_subsequent(flow_cursor_after);
+            state = state_prev;
             if p9 && state.carried.flow.get(flow_cursor_before) == 0 {
                 state.carried.flow = state.carried.flow.increment(flow_cursor_before);
             } else {

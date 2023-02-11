@@ -16,9 +16,9 @@ pub struct Literal {
 }
 
 #[pyclass]
-#[derive(PartialEq, Eq, Clone, Debug)]
+#[derive(Clone, Debug)]
 pub struct Regex {
-    value: String,
+    pub(crate) regex: fancy_regex::Regex,
 }
 
 #[pyclass]
@@ -38,7 +38,8 @@ impl Literal {
 impl Regex {
     #[new]
     pub fn new(value: String) -> Self {
-        Regex { value }
+        // Add the caret to the regex to make sure it matches from the beginning of the string
+        Regex { regex: fancy_regex::Regex::new(&format!("^({})", value)).unwrap().into() }
     }
 }
 
@@ -63,8 +64,9 @@ impl Combinator for Literal {
         if state.left_inject.is_some() {
             return Err("Left-injector".to_string());
         }
-        let value = &config.string[state.carried.string_match_state.index..];
+        let value = &config.string[state.carried.string_match_state.index..min(state.carried.string_match_state.index + 1000, config.string.len())];
         if value.starts_with(&self.value) {
+            session.register_hit("Literal match");
             // Return the result
             let mut carried = state.carried.clone();
             carried.string_match_state.index += self.value.len();
@@ -73,6 +75,7 @@ impl Combinator for Literal {
                 carried
             })
         }
+        session.register_hit("Literal mismatch");
         Err("Mismatch".to_string())
     }
 }
@@ -90,19 +93,19 @@ impl Combinator for Regex {
         if state.left_inject.is_some() {
             return Err("Left-injector".to_string());
         }
-        let value = &config.string[state.carried.string_match_state.index..];
-        // Add the caret to the regex to make sure it matches from the beginning of the string
-        let regex = fancy_regex::Regex::new(&format!("^({})", self.value)).unwrap();
-        let captures = regex.captures(value).unwrap();
-        if let Some(captures) = captures {
+        let value = &config.string[state.carried.string_match_state.index..min(state.carried.string_match_state.index + 1000, config.string.len())];
+        let result = self.regex.find(value).unwrap();
+        if let Some(matches) = result {
+            session.register_hit("Regex match");
             // Return the result
             let mut carried = state.carried.clone();
-            carried.string_match_state.index += captures.get(0).unwrap().as_str().len();
+            carried.string_match_state.index += matches.end();
             return Ok(ParseResult {
-                value: PostponedInit { id, items: vec![Arg::String(captures.get(0).unwrap().as_str().to_string())] },
+                value: PostponedInit { id, items: vec![Arg::String(matches.as_str().to_string())] },
                 carried
             })
         }
+        session.register_hit("Regex mismatch");
         Err("Mismatch".to_string())
     }
 }
@@ -154,7 +157,7 @@ mod tests {
 
     #[test]
     fn test_regex_abc() {
-        let regex = Regex { value: "abc".to_string() };
+        let regex = Regex::new("abc".to_string());
         let id = 0;
         let value = "abc".to_string();
         let state = State::new();
@@ -167,7 +170,7 @@ mod tests {
 
     #[test]
     fn test_regex_choice() {
-        let regex = Regex { value: "abc|def".to_string() };
+        let regex = Regex::new( "abc|def".to_string() );
         let id = 0;
         let value = "abc".to_string();
         let state = State::new();
@@ -180,7 +183,7 @@ mod tests {
 
     #[test]
     fn test_regex_float() {
-        let regex = Regex { value: r"\d*\.\d+".to_string() };
+        let regex = Regex::new(r"\d*\.\d+".to_string());
         let id = 0;
         let value = "3.14".to_string();
         let state = State::new();
@@ -193,7 +196,7 @@ mod tests {
 
     #[test]
     fn test_regex_quoted_string() {
-        let regex = Regex { value: r#""[^"]*""#.to_string() };
+        let regex = Regex::new(r#""[^"]*""#.to_string());
         let id = 0;
         let value = r#""Hello, world!""#.to_string();
         let state = State::new();
@@ -206,7 +209,7 @@ mod tests {
 
     #[test]
     fn test_regex_symbol() {
-        let regex = Regex { value: r"[a-zA-Z_][a-zA-Z0-9_]*".to_string() };
+        let regex = Regex::new( r"[a-zA-Z_][a-zA-Z0-9_]*".to_string() );
         let id = 0;
         let value = "hello_world".to_string();
         let state = State::new();

@@ -188,7 +188,7 @@ class X:
     ],
 )
 def test_arithmetic_expression_does_not_fail(start, string):
-    parse(start, string)
+    parse(start, string, build_tree=False)
 
 
 def test_recursive_c_ca_cb_caa_cab_cba_cbb_etc():

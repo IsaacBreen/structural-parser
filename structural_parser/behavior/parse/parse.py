@@ -31,7 +31,7 @@ def parse(
     to: Type[Combinator | Terminal | RegisteredNode],
     value: str | StatefulString,
     *,
-    backend: Literal["python", "rust"] = "rust",
+    backend: Literal["python", "rust"] = "python",
     **kwargs: Any,
 ):
     if backend == "rust":
@@ -45,6 +45,8 @@ def parse(
 def parse_python(
     to: Type[Combinator | Terminal | RegisteredNode],
     value: str | StatefulString,
+    *,
+    build_tree: bool = True,
 ):
     state = None
     config = None
