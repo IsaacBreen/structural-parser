@@ -1,8 +1,8 @@
 use crate::base_traits::{Combinator, Id};
 use crate::combinator::combinators::{Choice, Repeat};
 use crate::other::config::Config;
-use crate::other::postponed_init::PostponedInit;
 use crate::other::parseresult::ParseResult;
+use crate::other::postponed_init::PostponedInit;
 use crate::other::session::Session;
 use crate::State;
 
@@ -29,21 +29,20 @@ pub fn persist_until_all_satisfied(
     while i < p1.len() {
         let sequent_id = p1[i];
         let to = p3.symbol_table.get(&sequent_id).unwrap();
-        let mut result = to.parse_generator(
-            sequent_id,
-            &state,
-            p3,
-            p4,
-        );
+        let mut result = to.parse_generator(sequent_id, &state, p3, p4);
 
         if result.is_err() {
             p4.register_hit("Backtrack: persist_until_all_satisfied");
             if continuation_stack.is_empty() {
                 return result;
             }
-            let (i_prev, string_match_state_prev, flow_cursor_before, flow_cursor_after) = continuation_stack.pop().unwrap();
+            let (i_prev, string_match_state_prev, flow_cursor_before, flow_cursor_after) =
+                continuation_stack.pop().unwrap();
             i = i_prev;
-            state.carried.flow = state.carried.flow.forget_subsequent(flow_cursor_after)
+            state.carried.flow = state
+                .carried
+                .flow
+                .forget_subsequent(flow_cursor_after)
                 .increment(flow_cursor_after)
                 .backtrack_to_cursor(flow_cursor_before);
             state.carried.string_match_state = string_match_state_prev;
@@ -53,7 +52,12 @@ pub fn persist_until_all_satisfied(
             parse_result = result.unwrap();
 
             if state.carried.flow.cursor != parse_result.carried.flow.cursor {
-                continuation_stack.push((i, state.carried.string_match_state.clone(), state.carried.flow.cursor, parse_result.carried.flow.cursor));
+                continuation_stack.push((
+                    i,
+                    state.carried.string_match_state.clone(),
+                    state.carried.flow.cursor,
+                    parse_result.carried.flow.cursor,
+                ));
             }
 
             result_values.push(parse_result.value.clone());
@@ -65,9 +69,8 @@ pub fn persist_until_all_satisfied(
     return Ok(ParseResult {
         value: p7(id, result_values),
         carried: parse_result.carried.clone(),
-    })
+    });
 }
-
 
 pub fn recurse_without_initial_value<T: Combinator>(
     p1: &T,
@@ -95,18 +98,30 @@ pub fn recurse_without_initial_value<T: Combinator>(
         if result.is_ok() {
             let mut parse_result = result.as_mut().unwrap();
             if p9 && parse_result.carried.string_match_state == state.carried.string_match_state {
-                state.carried.flow = state.carried.flow.forget_subsequent(state.carried.flow.cursor).increment(state.carried.flow.cursor).backtrack(1);
-                parse_result.carried.flow = parse_result.carried.flow.increment(state.carried.flow.cursor);
+                state.carried.flow = state
+                    .carried
+                    .flow
+                    .forget_subsequent(state.carried.flow.cursor)
+                    .increment(state.carried.flow.cursor)
+                    .backtrack(1);
+                parse_result.carried.flow = parse_result
+                    .carried
+                    .flow
+                    .increment(state.carried.flow.cursor);
             }
             if state.carried.flow.get(state.carried.flow.cursor) == usize::from(p9) {
                 result_values.push(parse_result.value.clone());
                 return Ok(ParseResult {
                     value: p8(id, result_values),
                     carried: parse_result.carried.clone(),
-                })
+                });
             } else if state.carried.flow.get(state.carried.flow.cursor) == usize::from(!p9) {
                 result_values.push(parse_result.value.clone());
-                continuation_stack.push((state.clone(), state.carried.flow.cursor, parse_result.carried.flow.cursor));
+                continuation_stack.push((
+                    state.clone(),
+                    state.carried.flow.cursor,
+                    parse_result.carried.flow.cursor,
+                ));
 
                 state = p6(id, &state, &parse_result);
                 continue;
@@ -120,12 +135,23 @@ pub fn recurse_without_initial_value<T: Combinator>(
 
         if state.carried.flow.has_prescribed_future() {
             p4.register_hit("Backtrack: prescribed future");
-            state.carried.flow = state.carried.flow.forget_subsequent(state.carried.flow.cursor).increment(state.carried.flow.cursor).backtrack(1);
+            state.carried.flow = state
+                .carried
+                .flow
+                .forget_subsequent(state.carried.flow.cursor)
+                .increment(state.carried.flow.cursor)
+                .backtrack(1);
         } else if !continuation_stack.is_empty() {
             p4.register_hit("Backtrack: pop continuation stack");
-            let (state_prev, flow_cursor_before, flow_cursor_after) = continuation_stack.pop().unwrap();
+            let (state_prev, flow_cursor_before, flow_cursor_after) =
+                continuation_stack.pop().unwrap();
             let mut state_prev = state_prev;
-            state_prev.carried.flow = state.carried.flow.backtrack_to_cursor(flow_cursor_before).backtrack(1).forget_subsequent(flow_cursor_after);
+            state_prev.carried.flow = state
+                .carried
+                .flow
+                .backtrack_to_cursor(flow_cursor_before)
+                .backtrack(1)
+                .forget_subsequent(flow_cursor_after);
             state = state_prev;
             if p9 && state.carried.flow.get(flow_cursor_before) == 0 {
                 state.carried.flow = state.carried.flow.increment(flow_cursor_before);
@@ -139,7 +165,6 @@ pub fn recurse_without_initial_value<T: Combinator>(
     }
     return Err("Invalid flow".to_string());
 }
-
 
 pub fn recurse_with_initial_value<T: Combinator>(
     p1: &T,
@@ -160,7 +185,11 @@ pub fn recurse_with_initial_value<T: Combinator>(
         if !p9 || result.is_ok() {
             return result;
         } else {
-            state.carried.flow = state.carried.flow.forget_subsequent(state.carried.flow.cursor).increment(state.carried.flow.cursor);
+            state.carried.flow = state
+                .carried
+                .flow
+                .forget_subsequent(state.carried.flow.cursor)
+                .increment(state.carried.flow.cursor);
         }
     }
 
@@ -168,7 +197,7 @@ pub fn recurse_with_initial_value<T: Combinator>(
         return Ok(ParseResult {
             value: p8(id, vec![]),
             carried: state.carried.clone(),
-        })
+        });
     }
 
     return Err("Invalid flow".to_string());

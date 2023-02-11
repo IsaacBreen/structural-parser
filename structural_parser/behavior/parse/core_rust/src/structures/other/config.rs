@@ -1,6 +1,6 @@
+use crate::base_traits::Combinator;
 use std::arch::aarch64::uint64x1_t;
 use std::collections::HashMap;
-use crate::base_traits::Combinator;
 
 pub struct Config {
     pub(crate) string: String,

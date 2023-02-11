@@ -1,5 +1,5 @@
-use std::cmp::{max, min};
 use pyo3::prelude::*;
+use std::cmp::{max, min};
 
 #[pyclass]
 #[derive(PartialEq, Eq, Clone, Debug)]
