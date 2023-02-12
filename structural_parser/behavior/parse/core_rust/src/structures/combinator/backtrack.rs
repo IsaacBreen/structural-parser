@@ -110,7 +110,6 @@ pub fn recurse_without_initial_value<T: Combinator>(
             .carried
             .flow
             .alloc(&mut mutable_state.flow, 1);
-        let initial_string_match_state = immutable_state.carried.string_match_state.clone();
         let mut result = p5(p1, mutable_state, &immutable_state, p3, p4);
 
         if result.is_ok() {
@@ -158,11 +157,6 @@ pub fn recurse_without_initial_value<T: Combinator>(
 
                 immutable_state = p6(id, mutable_state, &immutable_state, &parse_result);
                 continue;
-            }
-            if parse_result.carried.string_match_state != initial_string_match_state {
-                // The parser consumed some input; discard left-recursion stuff.
-                immutable_state.left_inject = None;
-                immutable_state.skip = vec![];
             }
         }
 
