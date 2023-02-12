@@ -1,22 +1,13 @@
 use std::collections::HashMap;
 
-use crate::other::config::Config;
-
-
-#[derive(PartialEq, Eq, Debug)]
+#[derive(PartialEq, Eq, Default, Debug)]
 pub struct Session {
     // Hits maps strings to integers
     pub hits: HashMap<String, i32>,
 }
 
 impl Session {
-    pub fn new() -> Session {
-        Session {
-            hits: HashMap::new(),
-        }
-    }
-
-    pub fn register_hit(&mut self, key: &str) {
+    pub fn register_hit(&mut self, _key: &str) {
         // let count = self.hits.get(key).unwrap_or(&0);
         // self.hits.insert(key.to_string(), count + 1);
     }

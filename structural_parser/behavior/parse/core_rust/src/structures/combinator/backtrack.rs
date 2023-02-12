@@ -1,19 +1,23 @@
 use crate::base_traits::{Combinator, Id};
-use crate::combinator::combinators::{Choice, Repeat};
 use crate::other::config::Config;
 use crate::other::parseresult::ParseResult;
 use crate::other::postponed_init::PostponedInit;
 use crate::other::session::Session;
 use crate::other::state::{ImmutableState, MutableState};
 
-
 pub fn persist_until_all_satisfied(
     id: Id,
     p1: &Vec<Id>,
-    mutable_state: &mut MutableState, immutable_state: &ImmutableState,
+    mutable_state: &mut MutableState,
+    immutable_state: &ImmutableState,
     p3: &Config,
     p4: &mut Session,
-    p5: fn(Id, mutable_state: &mut MutableState, immutable_state: &ImmutableState,&ParseResult)-> ImmutableState,
+    p5: fn(
+        Id,
+        mutable_state: &mut MutableState,
+        immutable_state: &ImmutableState,
+        &ParseResult,
+    ) -> ImmutableState,
     p7: fn(Id, Vec<PostponedInit>) -> PostponedInit,
 ) -> Result<ParseResult, String> {
     p4.register_hit("Call: persist_until_all_satisfied");
@@ -30,9 +34,24 @@ pub fn persist_until_all_satisfied(
     while i < p1.len() {
         let sequent_id = p1[i];
         let to = p3.symbol_table.get(&sequent_id).unwrap();
-        let mut result = to.parse_generator(sequent_id,  mutable_state, &immutable_state, p3, p4);
+        let result = to.parse_generator(sequent_id, mutable_state, &immutable_state, p3, p4);
 
-        if result.is_err() {
+        if let Ok(parse_result) = result {
+            p4.register_hit("Success: persist_until_all_satisfied");
+
+            if immutable_state.carried.flow.cursor != parse_result.carried.flow.cursor {
+                continuation_stack.push((
+                    i,
+                    immutable_state.carried.string_match_state.clone(),
+                    immutable_state.carried.flow.cursor,
+                    parse_result.carried.flow.cursor,
+                ));
+            }
+            result_values.push(parse_result.value.clone());
+
+            immutable_state = p5(id, mutable_state, &immutable_state, &parse_result);
+            i += 1;
+        } else {
             p4.register_hit("Backtrack: persist_until_all_satisfied");
             if continuation_stack.is_empty() {
                 return result;
@@ -48,39 +67,34 @@ pub fn persist_until_all_satisfied(
                 .backtrack_to_cursor(flow_cursor_before);
             immutable_state.carried.string_match_state = string_match_state_prev;
             result_values.truncate(i);
-        } else {
-            p4.register_hit("Success: persist_until_all_satisfied");
-            parse_result = result.unwrap();
-
-            if immutable_state.carried.flow.cursor != parse_result.carried.flow.cursor {
-                continuation_stack.push((
-                    i,
-                    immutable_state.carried.string_match_state.clone(),
-                    immutable_state.carried.flow.cursor,
-                    parse_result.carried.flow.cursor,
-                ));
-            }
-
-            result_values.push(parse_result.value.clone());
-
-            immutable_state = p5(id,  mutable_state, &immutable_state, &parse_result);
-            i += 1;
         }
     }
-    return Ok(ParseResult {
+    Ok(ParseResult {
         value: p7(id, result_values),
         carried: parse_result.carried.clone(),
-    });
+    })
 }
 
 pub fn recurse_without_initial_value<T: Combinator>(
     p1: &T,
     id: Id,
-    mutable_state: &mut MutableState, immutable_state: &ImmutableState,
+    mutable_state: &mut MutableState,
+    immutable_state: &ImmutableState,
     p3: &Config,
     p4: &mut Session,
-    p5: fn(&T, mutable_state: &mut MutableState, immutable_state: &ImmutableState,&Config, &mut Session) -> Result<ParseResult, String>,
-    p6: fn(Id, mutable_state: &mut MutableState, immutable_state: &ImmutableState,&ParseResult)-> ImmutableState,
+    p5: fn(
+        &T,
+        mutable_state: &mut MutableState,
+        immutable_state: &ImmutableState,
+        &Config,
+        &mut Session,
+    ) -> Result<ParseResult, String>,
+    p6: fn(
+        Id,
+        mutable_state: &mut MutableState,
+        immutable_state: &ImmutableState,
+        &ParseResult,
+    ) -> ImmutableState,
     p8: fn(Id, Vec<PostponedInit>) -> PostponedInit,
     p9: bool,
 ) -> Result<ParseResult, String> {
@@ -90,15 +104,21 @@ pub fn recurse_without_initial_value<T: Combinator>(
     let mut result_values = vec![];
     let mut immutable_state = immutable_state.clone();
 
-    while true {
+    loop {
         p4.register_hit("Iteration: recurse_without_initial_value");
-        immutable_state.carried.flow.alloc(&mut mutable_state.flow, 1);
+        immutable_state
+            .carried
+            .flow
+            .alloc(&mut mutable_state.flow, 1);
         let initial_string_match_state = immutable_state.carried.string_match_state.clone();
         let mut result = p5(p1, mutable_state, &immutable_state, p3, p4);
 
         if result.is_ok() {
             let mut parse_result = result.as_mut().unwrap().clone();
-            if p9 && parse_result.carried.string_match_state == immutable_state.carried.string_match_state {
+            if p9
+                && parse_result.carried.string_match_state
+                    == immutable_state.carried.string_match_state
+            {
                 let cursor = immutable_state.carried.flow.cursor;
                 immutable_state.carried.flow = immutable_state
                     .carried
@@ -107,15 +127,28 @@ pub fn recurse_without_initial_value<T: Combinator>(
                     .increment(&mut mutable_state.flow, cursor)
                     .backtrack(1);
                 let cursor = immutable_state.carried.flow.cursor;
-                parse_result.carried.flow = parse_result.carried.flow.increment(&mut mutable_state.flow, cursor);
+                parse_result.carried.flow = parse_result
+                    .carried
+                    .flow
+                    .increment(&mut mutable_state.flow, cursor);
             }
-            if immutable_state.carried.flow.get(&mut mutable_state.flow, immutable_state.carried.flow.cursor) == usize::from(p9) {
+            if immutable_state
+                .carried
+                .flow
+                .get(&mut mutable_state.flow, immutable_state.carried.flow.cursor)
+                == usize::from(p9)
+            {
                 result_values.push(parse_result.value.clone());
                 return Ok(ParseResult {
                     value: p8(id, result_values),
                     carried: parse_result.carried.clone(),
                 });
-            } else if immutable_state.carried.flow.get(&mut mutable_state.flow, immutable_state.carried.flow.cursor) == usize::from(!p9) {
+            } else if immutable_state
+                .carried
+                .flow
+                .get(&mut mutable_state.flow, immutable_state.carried.flow.cursor)
+                == usize::from(!p9)
+            {
                 result_values.push(parse_result.value.clone());
                 continuation_stack.push((
                     immutable_state.clone(),
@@ -135,7 +168,7 @@ pub fn recurse_without_initial_value<T: Combinator>(
 
         if immutable_state.carried.flow.has_prescribed_future() {
             p4.register_hit("Backtrack: prescribed future");
-            let  cursor = immutable_state.carried.flow.cursor;
+            let cursor = immutable_state.carried.flow.cursor;
             immutable_state.carried.flow = immutable_state
                 .carried
                 .flow
@@ -154,35 +187,77 @@ pub fn recurse_without_initial_value<T: Combinator>(
                 .backtrack(1)
                 .forget_subsequent(&mut mutable_state.flow, flow_cursor_after);
             immutable_state = state_prev;
-            if p9 && immutable_state.carried.flow.get(&mut mutable_state.flow, flow_cursor_before) == 0 {
-                immutable_state.carried.flow = immutable_state.carried.flow.increment(&mut mutable_state.flow, flow_cursor_before);
+            if p9
+                && immutable_state
+                    .carried
+                    .flow
+                    .get(&mut mutable_state.flow, flow_cursor_before)
+                    == 0
+            {
+                immutable_state.carried.flow = immutable_state
+                    .carried
+                    .flow
+                    .increment(&mut mutable_state.flow, flow_cursor_before);
             } else {
-                immutable_state.carried.flow = immutable_state.carried.flow.increment(&mut mutable_state.flow, flow_cursor_after);
+                immutable_state.carried.flow = immutable_state
+                    .carried
+                    .flow
+                    .increment(&mut mutable_state.flow, flow_cursor_after);
             }
             result_values.pop();
         } else {
             return Err("Invalid flow".to_string());
         }
     }
-    return Err("Invalid flow".to_string());
 }
 
 pub fn recurse_with_initial_value<T: Combinator>(
     p1: &T,
     id: Id,
-    mutable_state: &mut MutableState, immutable_state: &ImmutableState,
+    mutable_state: &mut MutableState,
+    immutable_state: &ImmutableState,
     p3: &Config,
     p4: &mut Session,
-    p5: fn(&T, mutable_state: &mut MutableState, immutable_state: &ImmutableState,&Config, &mut Session) -> Result<ParseResult, String>,
-    p6: fn(Id, mutable_state: &mut MutableState, immutable_state: &ImmutableState,&ParseResult)-> ImmutableState,
+    p5: fn(
+        &T,
+        mutable_state: &mut MutableState,
+        immutable_state: &ImmutableState,
+        &Config,
+        &mut Session,
+    ) -> Result<ParseResult, String>,
+    p6: fn(
+        Id,
+        mutable_state: &mut MutableState,
+        immutable_state: &ImmutableState,
+        &ParseResult,
+    ) -> ImmutableState,
     p8: fn(Id, Vec<PostponedInit>) -> PostponedInit,
     p9: bool,
 ) -> Result<ParseResult, String> {
     p4.register_hit("Call: recurse_with_initial_value");
     let mut immutable_state = immutable_state.clone();
-    immutable_state.carried.flow.alloc(&mut mutable_state.flow, 1);
-    if immutable_state.carried.flow.get(&mut mutable_state.flow, immutable_state.carried.flow.cursor) == usize::from(!p9) {
-        let result = recurse_without_initial_value(p1, id,  mutable_state, &immutable_state, p3, p4, p5, p6, p8, p9);
+    immutable_state
+        .carried
+        .flow
+        .alloc(&mut mutable_state.flow, 1);
+    if immutable_state
+        .carried
+        .flow
+        .get(&mut mutable_state.flow, immutable_state.carried.flow.cursor)
+        == usize::from(!p9)
+    {
+        let result = recurse_without_initial_value(
+            p1,
+            id,
+            mutable_state,
+            &immutable_state,
+            p3,
+            p4,
+            p5,
+            p6,
+            p8,
+            p9,
+        );
         if !p9 || result.is_ok() {
             return result;
         } else {
@@ -190,17 +265,22 @@ pub fn recurse_with_initial_value<T: Combinator>(
             immutable_state.carried.flow = immutable_state
                 .carried
                 .flow
-                .forget_subsequent(&mut mutable_state.flow,cursor)
-                .increment(&mut mutable_state.flow,cursor);
+                .forget_subsequent(&mut mutable_state.flow, cursor)
+                .increment(&mut mutable_state.flow, cursor);
         }
     }
 
-    if immutable_state.carried.flow.get(&mut mutable_state.flow, immutable_state.carried.flow.cursor) == usize::from(p9) {
+    if immutable_state
+        .carried
+        .flow
+        .get(&mut mutable_state.flow, immutable_state.carried.flow.cursor)
+        == usize::from(p9)
+    {
         return Ok(ParseResult {
             value: p8(id, vec![]),
             carried: immutable_state.carried.clone(),
         });
     }
 
-    return Err("Invalid flow".to_string());
+    Err("Invalid flow".to_string())
 }

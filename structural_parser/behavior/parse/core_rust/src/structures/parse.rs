@@ -1,11 +1,7 @@
-use std::collections::HashMap;
-use std::iter::Map;
-
-use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
-use crate::base_traits::{Combinator, Id};
+use crate::base_traits::Id;
 use crate::combinator::combinators::{Choice, Repeat, Sequence};
 use crate::other::config::Config;
 use crate::other::parseresult::ParseResult;
@@ -15,9 +11,10 @@ use crate::terminal::terminals::{Literal, NoneProxy, Regex};
 
 #[pyfunction]
 pub(crate) fn parse(start_id: Id, string: &str, symbol_table: &PyDict) -> ParseResult {
-    let mut mutable_state = MutableState::new(); let immutable_state = ImmutableState::new();
+    let mut mutable_state = MutableState::new();
+    let immutable_state = ImmutableState::new();
     let mut config = Config::new(string.to_string());
-    let mut session = Session::new();
+    let mut session = Session::default();
 
     // Update the symbol table
     for (key, value) in symbol_table.iter() {
@@ -41,8 +38,13 @@ pub(crate) fn parse(start_id: Id, string: &str, symbol_table: &PyDict) -> ParseR
     }
 
     // Parse
-    let result =
-        config.symbol_table[&start_id].parse_generator(start_id, &mut mutable_state,&immutable_state, &config, &mut session);
+    let result = config.symbol_table[&start_id].parse_generator(
+        start_id,
+        &mut mutable_state,
+        &immutable_state,
+        &config,
+        &mut session,
+    );
 
     session.pretty_print();
 

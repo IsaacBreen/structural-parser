@@ -56,13 +56,19 @@ impl Combinator for Sequence {
     fn parse_generator(
         &self,
         id: Id,
-        mutable_state: &mut MutableState, immutable_state: &ImmutableState,
+        mutable_state: &mut MutableState,
+        immutable_state: &ImmutableState,
         config: &Config,
         session: &mut Session,
     ) -> Result<ParseResult, String> {
         session.register_hit("Call: Sequence::parse_generator");
 
-        fn state_step(id: Id, mutable_state: &mut MutableState, immutable_state: &ImmutableState, result: &ParseResult) -> ImmutableState {
+        fn state_step(
+            _id: Id,
+            _mutable_state: &mut MutableState,
+            immutable_state: &ImmutableState,
+            result: &ParseResult,
+        ) -> ImmutableState {
             let mut immutable_state = immutable_state.clone();
             if result.carried.string_match_state != immutable_state.carried.string_match_state {
                 // The input has advanced, so we relax the left-recursion avoidance stuff.
@@ -76,22 +82,20 @@ impl Combinator for Sequence {
         fn combine_result_values(id: Id, result_values: Vec<PostponedInit>) -> PostponedInit {
             PostponedInit {
                 id,
-                items: result_values
-                    .into_iter()
-                    .map(|x| Arg::PostponedInit(x))
-                    .collect(),
+                items: result_values.into_iter().map(Arg::PostponedInit).collect(),
             }
         }
 
-        return persist_until_all_satisfied(
+        persist_until_all_satisfied(
             id,
             &self.args,
-            mutable_state, immutable_state,
+            mutable_state,
+            immutable_state,
             config,
             session,
             state_step,
             combine_result_values,
-        );
+        )
     }
 }
 
@@ -99,13 +103,19 @@ impl Combinator for Repeat {
     fn parse_generator(
         &self,
         id: Id,
-        mutable_state: &mut MutableState, immutable_state: &ImmutableState,
+        mutable_state: &mut MutableState,
+        immutable_state: &ImmutableState,
         config: &Config,
         session: &mut Session,
     ) -> Result<ParseResult, String> {
         session.register_hit("Call: Repeat::parse_generator");
 
-        fn state_step(id: Id, mutable_state: &mut MutableState, immutable_state: &ImmutableState, result: &ParseResult) -> ImmutableState {
+        fn state_step(
+            _id: Id,
+            _mutable_state: &mut MutableState,
+            immutable_state: &ImmutableState,
+            result: &ParseResult,
+        ) -> ImmutableState {
             let mut immutable_state = immutable_state.clone();
             immutable_state.carried = result.carried.clone();
             immutable_state
@@ -114,38 +124,39 @@ impl Combinator for Repeat {
         fn combine_result_values(id: Id, result_values: Vec<PostponedInit>) -> PostponedInit {
             PostponedInit {
                 id,
-                items: result_values
-                    .into_iter()
-                    .map(|x| Arg::PostponedInit(x))
-                    .collect(),
+                items: result_values.into_iter().map(Arg::PostponedInit).collect(),
             }
         }
 
         fn parse_inner(
             to: &Repeat,
-            mutable_state: &mut MutableState, immutable_state: &ImmutableState,
+            mutable_state: &mut MutableState,
+            immutable_state: &ImmutableState,
             config: &Config,
             session: &mut Session,
         ) -> Result<ParseResult, String> {
             // Parse with the inner combinator
-            config
-                .symbol_table
-                .get(&to.arg)
-                .unwrap()
-                .parse_generator(to.arg, mutable_state, &immutable_state,config, session)
+            config.symbol_table.get(&to.arg).unwrap().parse_generator(
+                to.arg,
+                mutable_state,
+                immutable_state,
+                config,
+                session,
+            )
         }
 
-        return recurse_with_initial_value(
+        recurse_with_initial_value(
             self,
             id,
-            mutable_state, immutable_state,
+            mutable_state,
+            immutable_state,
             config,
             session,
             parse_inner,
             state_step,
             combine_result_values,
             true,
-        );
+        )
     }
 }
 
@@ -153,7 +164,8 @@ impl Combinator for Choice {
     fn parse_generator(
         &self,
         id: Id,
-        mutable_state: &mut MutableState, immutable_state: &ImmutableState,
+        mutable_state: &mut MutableState,
+        immutable_state: &ImmutableState,
         config: &Config,
         session: &mut Session,
     ) -> Result<ParseResult, String> {
@@ -198,7 +210,12 @@ impl Combinator for Choice {
             to: id,
         });
 
-        fn state_step(id: Id, mutable_state: &mut MutableState, immutable_state: &ImmutableState, result: &ParseResult) -> ImmutableState {
+        fn state_step(
+            id: Id,
+            _mutable_state: &mut MutableState,
+            immutable_state: &ImmutableState,
+            result: &ParseResult,
+        ) -> ImmutableState {
             let mut immutable_state = immutable_state.clone();
             immutable_state.left_inject = Option::from((
                 ParseArgs {
@@ -221,7 +238,8 @@ impl Combinator for Choice {
 
         fn make_choice(
             to: &Choice,
-            mutable_state: &mut MutableState, immutable_state: &ImmutableState,
+            mutable_state: &mut MutableState,
+            immutable_state: &ImmutableState,
             config: &Config,
             session: &mut Session,
         ) -> Result<ParseResult, String> {
@@ -239,25 +257,34 @@ impl Combinator for Choice {
                 msb
             }
 
-            immutable_state
-                .carried
-                .flow
-                .alloc(&mut mutable_state.flow,get_most_significant_bit(to.args.len()));
+            immutable_state.carried.flow.alloc(
+                &mut mutable_state.flow,
+                get_most_significant_bit(to.args.len()),
+            );
 
             let tos_ids = to.args.clone();
             let tos = tos_ids
                 .iter()
                 .map(|x| config.symbol_table.get(x).unwrap())
                 .collect::<Vec<&Box<dyn Combinator>>>();
-            while true {
-                let i = immutable_state.carried.flow.get(&mut mutable_state.flow,immutable_state.carried.flow.cursor);
+            loop {
+                let i = immutable_state
+                    .carried
+                    .flow
+                    .get(&mut mutable_state.flow, immutable_state.carried.flow.cursor);
 
                 if i >= tos.len() {
                     assert!(!immutable_state.carried.flow.backtracking());
                     return Err("Backtrack".to_string());
                 }
 
-                let result = tos[i].parse_generator(tos_ids[i], mutable_state, &immutable_state,config, session);
+                let result = tos[i].parse_generator(
+                    tos_ids[i],
+                    mutable_state,
+                    &immutable_state,
+                    config,
+                    session,
+                );
 
                 if result.is_ok() {
                     session.register_hit("Choice::make_choice: Success");
@@ -272,24 +299,24 @@ impl Combinator for Choice {
                 immutable_state.carried.flow = immutable_state
                     .carried
                     .flow
-                    .forget_subsequent(&mut mutable_state.flow,cursor)
-                    .increment(&mut mutable_state.flow,cursor);
+                    .forget_subsequent(&mut mutable_state.flow, cursor)
+                    .increment(&mut mutable_state.flow, cursor);
                 session.register_hit("Choice::make_choice: Backtrack");
             }
-            return Err("Should not happen".to_string());
         }
 
-        return recurse_without_initial_value(
+        recurse_without_initial_value(
             self,
             id,
-            mutable_state, &immutable_state,
+            mutable_state,
+            &immutable_state,
             config,
             session,
             make_choice,
             state_step,
             combine_result_values,
             false,
-        );
+        )
     }
 }
 
@@ -299,17 +326,14 @@ mod tests {
     use std::fs::File;
     use std::io::Read;
 
-    use glob::glob;
-
     use crate::base_traits::{Combinator, Id};
     use crate::other::config::Config;
-    use crate::other::parseresult::ParseResult;
+
     use crate::other::postponed_init::{Arg, PostponedInit};
     use crate::other::session::Session;
     use crate::other::state::{ImmutableState, MutableState};
     use crate::terminal::terminals::{Literal, NoneProxy, Regex};
     use test_case::test_case;
-
 
     use super::*;
 
@@ -327,15 +351,22 @@ mod tests {
             .enumerate()
             .map(|(i, x)| (i as Id, Box::new(x) as Box<dyn Combinator>))
             .collect();
-        let mut session = Session::new();
-        let mut mutable_state = MutableState::new(); let immutable_state = ImmutableState::new();
+        let mut session = Session::default();
+        let mut mutable_state = MutableState::new();
+        let immutable_state = ImmutableState::new();
         let string = "abcdef".to_string();
         let config = Config {
             symbol_table,
-            string: string,
+            string,
         };
         let result = sequence
-            .parse_generator(2, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                2,
+                &mut mutable_state,
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(
             result.value,
@@ -378,16 +409,23 @@ mod tests {
             .enumerate()
             .map(|(i, x)| (i as Id, Box::new(x) as Box<dyn Combinator>))
             .collect();
-        let mut session = Session::new();
-        let mut mutable_state = MutableState::new(); let immutable_state = ImmutableState::new();
+        let mut session = Session::default();
+        let mut mutable_state = MutableState::new();
+        let immutable_state = ImmutableState::new();
         let string = "abcdef".to_string();
         let mut config = Config {
-            symbol_table: symbol_table,
-            string: string,
+            symbol_table,
+            string,
         };
 
         let result = choice
-            .parse_generator(2, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                2,
+                &mut mutable_state.clone(),
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(
             result.value,
@@ -408,9 +446,15 @@ mod tests {
         );
 
         let string = "def".to_string();
-        config.string = string.to_string();
+        config.string = string;
         let result = choice
-            .parse_generator(2, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                2,
+                &mut mutable_state,
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(
             result.value,
@@ -442,8 +486,9 @@ mod tests {
             .enumerate()
             .map(|(i, x)| (i as Id, Box::new(x) as Box<dyn Combinator>))
             .collect();
-        let mut session = Session::new();
-        let mut mutable_state = MutableState::new(); let immutable_state = ImmutableState::new();
+        let mut session = Session::default();
+        let mut mutable_state = MutableState::new();
+        let immutable_state = ImmutableState::new();
         let mut config = Config {
             symbol_table,
             string: "".to_string(),
@@ -471,7 +516,13 @@ mod tests {
         let string = "abc";
         config.string = string.to_string();
         let result = repeat
-            .parse_generator(1, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                1,
+                &mut mutable_state.clone(),
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(
             result.value,
@@ -494,7 +545,13 @@ mod tests {
         let string = "abcabc";
         config.string = string.to_string();
         let result = repeat
-            .parse_generator(1, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                1,
+                &mut mutable_state.clone(),
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(
             result.value,
@@ -523,7 +580,13 @@ mod tests {
         let string = "abcabcabc";
         config.string = string.to_string();
         let result = repeat
-            .parse_generator(1, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                1,
+                &mut mutable_state.clone(),
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(
             result.value,
@@ -556,7 +619,13 @@ mod tests {
         let string = "def";
         config.string = string.to_string();
         let result = repeat
-            .parse_generator(1, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                1,
+                &mut mutable_state.clone(),
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(
             result.value,
@@ -576,7 +645,13 @@ mod tests {
         let string = "abcdef";
         config.string = string.to_string();
         let result = repeat
-            .parse_generator(1, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                1,
+                &mut mutable_state.clone(),
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(
             result.value,
@@ -599,7 +674,13 @@ mod tests {
         let string = "abcab";
         config.string = string.to_string();
         let result = repeat
-            .parse_generator(1, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                1,
+                &mut mutable_state.clone(),
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(
             result.value,
@@ -623,7 +704,13 @@ mod tests {
             let string = "abc".repeat(i) + "ab";
             config.string = string.to_string();
             let result = repeat
-                .parse_generator(1, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+                .parse_generator(
+                    1,
+                    &mut mutable_state.clone(),
+                    &immutable_state,
+                    &config,
+                    &mut session,
+                )
                 .unwrap();
             assert_eq!(
                 result.value,
@@ -659,25 +746,26 @@ mod tests {
         let choice = Choice { args: vec![3, 1] };
         let sequence = Sequence { args: vec![4, 0] };
         let class = Sequence { args: vec![2] };
-        let END = Literal {
+        let end = Literal {
             value: "\0".to_string(),
         };
         let start = Sequence { args: vec![4, 5] };
 
         let symbol_table = vec![
-            Box::new(literal1.clone()) as Box<dyn Combinator>,
-            Box::new(literal2.clone()) as Box<dyn Combinator>,
+            Box::new(literal1) as Box<dyn Combinator>,
+            Box::new(literal2) as Box<dyn Combinator>,
             Box::new(choice) as Box<dyn Combinator>,
             Box::new(sequence) as Box<dyn Combinator>,
             Box::new(class) as Box<dyn Combinator>,
-            Box::new(END) as Box<dyn Combinator>,
+            Box::new(end) as Box<dyn Combinator>,
         ]
         .into_iter()
         .enumerate()
         .map(|(i, x)| (i as Id, x))
         .collect();
-        let mut session = Session::new();
-        let mut mutable_state = MutableState::new(); let immutable_state = ImmutableState::new();
+        let mut session = Session::default();
+        let mut mutable_state = MutableState::new();
+        let immutable_state = ImmutableState::new();
         let mut config = Config {
             symbol_table,
             string: "".to_string(),
@@ -687,7 +775,13 @@ mod tests {
             let string = "b".to_string() + &"a".repeat(i) + "\0";
             config.string = string.to_string();
             let result = start
-                .parse_generator(7, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+                .parse_generator(
+                    7,
+                    &mut mutable_state.clone(),
+                    &immutable_state,
+                    &config,
+                    &mut session,
+                )
                 .unwrap();
 
             fn construct_expected_without_end(i: usize) -> PostponedInit {
@@ -782,26 +876,27 @@ mod tests {
         };
         let sequence1 = Sequence { args: vec![3, 0] };
         let sequence2 = Sequence { args: vec![3, 1] };
-        let END = Literal {
+        let end = Literal {
             value: "\0".to_string(),
         };
         let start = Sequence { args: vec![3, 6] };
 
         let symbol_table = vec![
-            Box::new(literal1.clone()) as Box<dyn Combinator>,
-            Box::new(literal2.clone()) as Box<dyn Combinator>,
+            Box::new(literal1) as Box<dyn Combinator>,
+            Box::new(literal2) as Box<dyn Combinator>,
             Box::new(literal3) as Box<dyn Combinator>,
             Box::new(choice) as Box<dyn Combinator>,
             Box::new(sequence1) as Box<dyn Combinator>,
             Box::new(sequence2) as Box<dyn Combinator>,
-            Box::new(END) as Box<dyn Combinator>,
+            Box::new(end) as Box<dyn Combinator>,
         ]
         .into_iter()
         .enumerate()
         .map(|(i, x)| (i as Id, x))
         .collect();
-        let mut session = Session::new();
-        let mut mutable_state = MutableState::new(); let immutable_state = ImmutableState::new();
+        let mut session = Session::default();
+        let mut mutable_state = MutableState::new();
+        let immutable_state = ImmutableState::new();
         let mut config = Config {
             symbol_table,
             string: "".to_string(),
@@ -811,7 +906,13 @@ mod tests {
             let string = "c".to_string() + &"a".repeat(i) + "\0";
             config.string = string.to_string();
             let result = start
-                .parse_generator(7, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+                .parse_generator(
+                    7,
+                    &mut mutable_state.clone(),
+                    &immutable_state,
+                    &config,
+                    &mut session,
+                )
                 .unwrap();
 
             fn construct_expected_without_end(i: usize) -> PostponedInit {
@@ -891,34 +992,41 @@ mod tests {
             args: vec![4, 1, 2],
         };
         let sequence1 = Sequence { args: vec![3, 0] };
-        let END = Literal {
+        let end = Literal {
             value: "\0".to_string(),
         };
         let start = Sequence { args: vec![3, 5] };
 
         let symbol_table = vec![
-            Box::new(literal1.clone()) as Box<dyn Combinator>,
-            Box::new(literal2.clone()) as Box<dyn Combinator>,
-            Box::new(literal3.clone()) as Box<dyn Combinator>,
+            Box::new(literal1) as Box<dyn Combinator>,
+            Box::new(literal2) as Box<dyn Combinator>,
+            Box::new(literal3) as Box<dyn Combinator>,
             Box::new(choice) as Box<dyn Combinator>,
             Box::new(sequence1) as Box<dyn Combinator>,
-            Box::new(END) as Box<dyn Combinator>,
+            Box::new(end) as Box<dyn Combinator>,
         ]
         .into_iter()
         .enumerate()
         .map(|(i, x)| (i as Id, x))
         .collect();
-        let mut session = Session::new();
-        let mut mutable_state = MutableState::new(); let immutable_state = ImmutableState::new();
+        let mut session = Session::default();
+        let mut mutable_state = MutableState::new();
+        let immutable_state = ImmutableState::new();
         let mut config = Config {
             symbol_table,
             string: "".to_string(),
         };
 
         let string = "b".to_string() + "\0";
-        config.string = string.to_string();
+        config.string = string;
         let result = start
-            .parse_generator(6, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                6,
+                &mut mutable_state.clone(),
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(
             result.value,
@@ -948,9 +1056,15 @@ mod tests {
         );
 
         let string = "c".to_string() + "\0";
-        config.string = string.to_string();
+        config.string = string;
         let result = start
-            .parse_generator(6, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                6,
+                &mut mutable_state.clone(),
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(
             result.value,
@@ -980,9 +1094,15 @@ mod tests {
         );
 
         let string = "ba".to_string() + "\0";
-        config.string = string.to_string();
+        config.string = string;
         let result = start
-            .parse_generator(6, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                6,
+                &mut mutable_state.clone(),
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(
             result.value,
@@ -1024,9 +1144,15 @@ mod tests {
         );
 
         let string = "ca".to_string() + "\0";
-        config.string = string.to_string();
+        config.string = string;
         let result = start
-            .parse_generator(6, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                6,
+                &mut mutable_state.clone(),
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(
             result.value,
@@ -1068,9 +1194,15 @@ mod tests {
         );
 
         let string = "baa".to_string() + "\0";
-        config.string = string.to_string();
+        config.string = string;
         let result = start
-            .parse_generator(6, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                6,
+                &mut mutable_state.clone(),
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(
             result.value,
@@ -1124,9 +1256,15 @@ mod tests {
         );
 
         let string = "caa".to_string() + "\0";
-        config.string = string.to_string();
+        config.string = string;
         let result = start
-            .parse_generator(6, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                6,
+                &mut mutable_state,
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(
             result.value,
@@ -1204,7 +1342,7 @@ mod tests {
     // def test_recursive_nested_choice(cls, string, expected):
     //     result = parse(cls, string)
     //     assert result == expected
-
+    #[test]
     fn test_recursive_nested_choice() {
         let literal1 = Literal {
             value: "a".to_string(),
@@ -1218,35 +1356,42 @@ mod tests {
         let choice1 = Choice { args: vec![4, 0] };
         let choice2 = Choice { args: vec![5, 2] };
         let sequence = Sequence { args: vec![3, 1] };
-        let END = Literal {
+        let end = Literal {
             value: "\0".to_string(),
         };
         let start = Sequence { args: vec![4, 6] };
 
         let symbol_table = vec![
-            Box::new(literal1.clone()) as Box<dyn Combinator>,
-            Box::new(literal2.clone()) as Box<dyn Combinator>,
-            Box::new(literal3.clone()) as Box<dyn Combinator>,
+            Box::new(literal1) as Box<dyn Combinator>,
+            Box::new(literal2) as Box<dyn Combinator>,
+            Box::new(literal3) as Box<dyn Combinator>,
             Box::new(choice1) as Box<dyn Combinator>,
             Box::new(choice2) as Box<dyn Combinator>,
             Box::new(sequence) as Box<dyn Combinator>,
-            Box::new(END) as Box<dyn Combinator>,
+            Box::new(end) as Box<dyn Combinator>,
         ]
         .into_iter()
         .enumerate()
         .map(|(i, x)| (i as Id, x))
         .collect();
-        let mut session = Session::new();
-        let mut mutable_state = MutableState::new(); let immutable_state = ImmutableState::new();
+        let mut session = Session::default();
+        let mut mutable_state = MutableState::new();
+        let immutable_state = ImmutableState::new();
         let mut config = Config {
             symbol_table,
             string: "".to_string(),
         };
 
         let string = "c".to_string() + "\0";
-        config.string = string.to_string();
+        config.string = string;
         let result = start
-            .parse_generator(7, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                7,
+                &mut mutable_state.clone(),
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(
             result.value,
@@ -1276,9 +1421,15 @@ mod tests {
         );
 
         let string = "cb".to_string() + "\0";
-        config.string = string.to_string();
+        config.string = string;
         let result = start
-            .parse_generator(7, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                7,
+                &mut mutable_state.clone(),
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(
             result.value,
@@ -1320,9 +1471,15 @@ mod tests {
         );
 
         let string = "cbb".to_string() + "\0";
-        config.string = string.to_string();
+        config.string = string;
         let result = start
-            .parse_generator(7, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                7,
+                &mut mutable_state.clone(),
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(
             result.value,
@@ -1376,9 +1533,15 @@ mod tests {
         );
 
         let string = "cbbb".to_string() + "\0";
-        config.string = string.to_string();
+        config.string = string;
         let result = start
-            .parse_generator(7, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                7,
+                &mut mutable_state.clone(),
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(
             result.value,
@@ -1450,9 +1613,15 @@ mod tests {
         );
 
         let string = "ab".to_string() + "\0";
-        config.string = string.to_string();
+        config.string = string;
         let result = start
-            .parse_generator(7, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                7,
+                &mut mutable_state.clone(),
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(
             result.value,
@@ -1488,9 +1657,15 @@ mod tests {
         );
 
         let string = "abb".to_string() + "\0";
-        config.string = string.to_string();
+        config.string = string;
         let result = start
-            .parse_generator(7, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                7,
+                &mut mutable_state.clone(),
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(
             result.value,
@@ -1530,9 +1705,15 @@ mod tests {
         );
 
         let string = "abbb".to_string() + "\0";
-        config.string = string.to_string();
+        config.string = string;
         let result = start
-            .parse_generator(7, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                7,
+                &mut mutable_state,
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(
             result.value,
@@ -1590,38 +1771,77 @@ mod tests {
         };
         let choice = Choice { args: vec![2, 0] };
         let sequence = Sequence { args: vec![1, 1] };
-        let END = Literal {
+        let end = Literal {
             value: "\0".to_string(),
         };
         let start = Sequence { args: vec![1, 3] };
 
         let symbol_table = vec![
-            Box::new(literal1.clone()) as Box<dyn Combinator>,
+            Box::new(literal1) as Box<dyn Combinator>,
             Box::new(choice) as Box<dyn Combinator>,
             Box::new(sequence) as Box<dyn Combinator>,
-            Box::new(END) as Box<dyn Combinator>,
+            Box::new(end) as Box<dyn Combinator>,
         ]
         .into_iter()
         .enumerate()
         .map(|(i, x)| (i as Id, x))
         .collect();
-        let mut session = Session::new();
-        let mut mutable_state = MutableState::new(); let immutable_state = ImmutableState::new();
+        let mut session = Session::default();
+        let mut mutable_state = MutableState::new();
+        let immutable_state = ImmutableState::new();
         let mut config = Config {
             symbol_table,
             string: "".to_string(),
         };
 
         let string = "b".to_string() + "\0";
-        config.string = string.to_string();
-        let result = start.parse_generator(4, &mut mutable_state.clone(), &immutable_state,&config, &mut session).unwrap();
-        assert_eq!(result.value, PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 1, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("b".to_string())] })] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::String("\0".to_string())] })] });
-        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "".to_string());
+        config.string = string;
+        let result = start
+            .parse_generator(
+                4,
+                &mut mutable_state.clone(),
+                &immutable_state,
+                &config,
+                &mut session,
+            )
+            .unwrap();
+        assert_eq!(
+            result.value,
+            PostponedInit {
+                id: 4,
+                items: vec![
+                    Arg::PostponedInit(PostponedInit {
+                        id: 1,
+                        items: vec![Arg::PostponedInit(PostponedInit {
+                            id: 0,
+                            items: vec![Arg::String("b".to_string())]
+                        })]
+                    }),
+                    Arg::PostponedInit(PostponedInit {
+                        id: 3,
+                        items: vec![Arg::String("\0".to_string())]
+                    })
+                ]
+            }
+        );
+        assert_eq!(
+            result
+                .carried
+                .string_match_state
+                .get_leftover(config.string.as_str()),
+            "".to_string()
+        );
 
         let string = "bb".to_string() + "\0";
-        config.string = string.to_string();
+        config.string = string;
         let result = start
-            .parse_generator(4, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                4,
+                &mut mutable_state,
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(
             result.value,
@@ -1699,35 +1919,42 @@ mod tests {
         let choice2 = Choice { args: vec![4, 5] }; //3
         let sequence1 = Sequence { args: vec![2] }; //4
         let sequence2 = Sequence { args: vec![0, 3] }; //5
-        let END = Literal {
+        let end = Literal {
             value: "\0".to_string(),
         }; //6
         let start = Sequence { args: vec![5, 6] }; //7
 
         let symbol_table = vec![
-            Box::new(literal1.clone()) as Box<dyn Combinator>,
-            Box::new(literal2.clone()) as Box<dyn Combinator>,
-            Box::new(choice1.clone()) as Box<dyn Combinator>,
-            Box::new(choice2.clone()) as Box<dyn Combinator>,
-            Box::new(sequence1.clone()) as Box<dyn Combinator>,
-            Box::new(sequence2.clone()) as Box<dyn Combinator>,
-            Box::new(END.clone()) as Box<dyn Combinator>,
+            Box::new(literal1) as Box<dyn Combinator>,
+            Box::new(literal2) as Box<dyn Combinator>,
+            Box::new(choice1) as Box<dyn Combinator>,
+            Box::new(choice2) as Box<dyn Combinator>,
+            Box::new(sequence1) as Box<dyn Combinator>,
+            Box::new(sequence2) as Box<dyn Combinator>,
+            Box::new(end) as Box<dyn Combinator>,
         ]
         .into_iter()
         .enumerate()
         .map(|(i, x)| (i as Id, x))
         .collect();
-        let mut session = Session::new();
-        let mut mutable_state = MutableState::new(); let immutable_state = ImmutableState::new();
+        let mut session = Session::default();
+        let mut mutable_state = MutableState::new();
+        let immutable_state = ImmutableState::new();
         let mut config = Config {
             symbol_table,
             string: "".to_string(),
         };
 
         let string = "aa".to_string() + "\0";
-        config.string = string.to_string();
+        config.string = string;
         let result = start
-            .parse_generator(7, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                7,
+                &mut mutable_state.clone(),
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(
             result.value,
@@ -1772,9 +1999,15 @@ mod tests {
         );
 
         let string = "aaa".to_string() + "\0";
-        config.string = string.to_string();
+        config.string = string;
         let result = start
-            .parse_generator(7, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                7,
+                &mut mutable_state.clone(),
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         // PostponedInit { id: 7, items: [PostponedInit(PostponedInit { id: 5, items: [PostponedInit(PostponedInit { id: 0, items: [String("a")] }), PostponedInit(PostponedInit { id: 3, items: [PostponedInit(PostponedInit { id: 5, items: [PostponedInit(PostponedInit { id: 0, items: [String("a")] }), PostponedInit(PostponedInit { id: 3, items: [PostponedInit(PostponedInit { id: 4, items: [PostponedInit(PostponedInit { id: 2, items: [PostponedInit(PostponedInit { id: 0, items: [String("a")] })] })] })] })] })] })] }), PostponedInit(PostponedInit { id: 6, items: [String(" ")] })] }
         assert_eq!(
@@ -1836,9 +2069,15 @@ mod tests {
         );
 
         let string = "aaaa".to_string() + "\0";
-        config.string = string.to_string();
+        config.string = string;
         let result = start
-            .parse_generator(7, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                7,
+                &mut mutable_state.clone(),
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(result.value, PostponedInit { id: 7, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 2, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] })] })] })] })] })] })] })] })] }), Arg::PostponedInit(PostponedInit { id: 6, items: vec![Arg::String("\0".to_string())] })] });
         assert_eq!(
@@ -1850,9 +2089,15 @@ mod tests {
         );
 
         let string = "aaaaa".to_string() + "\0";
-        config.string = string.to_string();
+        config.string = string;
         let result = start
-            .parse_generator(7, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                7,
+                &mut mutable_state.clone(),
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(result.value, PostponedInit {
             id: 7,
@@ -1868,9 +2113,15 @@ mod tests {
 
         // Now just test that parsing doesn't fail
         for i in [10, 20, 40, 80].iter() {
-            let string = "a".repeat(*i) + "\0";
+            let _string = "a".repeat(*i) + "\0";
             let result = start
-                .parse_generator(7, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+                .parse_generator(
+                    7,
+                    &mut mutable_state.clone(),
+                    &immutable_state,
+                    &config,
+                    &mut session,
+                )
                 .unwrap();
             assert_eq!(
                 result
@@ -2175,17 +2426,24 @@ mod tests {
         .collect();
         let start = Sequence { args: vec![1, 50] };
         let start_id = 0;
-        let mut mutable_state = MutableState::new(); let immutable_state = ImmutableState::new();
+        let mut mutable_state = MutableState::new();
+        let immutable_state = ImmutableState::new();
         let mut config = Config {
             symbol_table,
             string: "".to_string(),
         };
-        let mut session = Session::new();
+        let mut session = Session::default();
 
         let string = r#"{"a": 1, "b": 2}"#.to_string() + "\0";
-        config.string = string.to_string();
+        config.string = string;
         let result = start
-            .parse_generator(start_id, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                start_id,
+                &mut mutable_state.clone(),
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(
             result
@@ -2195,7 +2453,7 @@ mod tests {
             "".to_string()
         );
 
-        let mut session = Session::new();
+        let mut session = Session::default();
         println!("----------------------------------------");
         println!("Loading JSON from {:?}", path);
         let mut file = File::open(path).unwrap();
@@ -2204,7 +2462,13 @@ mod tests {
 
         config.string = contents.to_string() + "\0";
         let result = start
-            .parse_generator(start_id, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
+            .parse_generator(
+                start_id,
+                &mut mutable_state,
+                &immutable_state,
+                &config,
+                &mut session,
+            )
             .unwrap();
         assert_eq!(
             result

@@ -1,6 +1,5 @@
 use pyo3::prelude::*;
 
-use crate::other::controlflowmanager::ControlFlowManagerImmutableState;
 use crate::other::postponed_init::PostponedInit;
 use crate::other::state::CarriedState;
 

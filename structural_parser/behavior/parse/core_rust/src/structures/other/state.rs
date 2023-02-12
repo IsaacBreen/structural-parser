@@ -1,7 +1,9 @@
 use pyo3::prelude::*;
 
-use crate::base_traits::{Combinator, Id};
-use crate::other::controlflowmanager::{ControlFlowManagerImmutableState, ControlFlowManagerMutableState};
+use crate::base_traits::Id;
+use crate::other::controlflowmanager::{
+    ControlFlowManagerImmutableState, ControlFlowManagerMutableState,
+};
 use crate::other::parseresult::ParseResult;
 
 #[derive(PartialEq, Eq, Clone, Debug)]
@@ -62,7 +64,7 @@ impl ImmutableState {
         ImmutableState {
             carried: CarriedState::new(),
             skip: Vec::new(),
-            left_inject: Option::None,
+            left_inject: None,
         }
     }
 }
