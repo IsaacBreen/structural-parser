@@ -66,11 +66,7 @@ impl Combinator for Literal {
         if immutable_state.left_inject.is_some() {
             return Err("Left-injector".to_string());
         }
-        let value = &config.string[immutable_state.carried.string_match_state.index
-            ..min(
-                immutable_state.carried.string_match_state.index + 1000,
-                config.string.len(),
-            )];
+        let value = &config.string[immutable_state.carried.string_match_state.index..];
         if value.starts_with(&self.value) {
             session.register_hit("Literal match");
             // Return the result
@@ -102,11 +98,7 @@ impl Combinator for Regex {
         if immutable_state.left_inject.is_some() {
             return Err("Left-injector".to_string());
         }
-        let value = &config.string[immutable_state.carried.string_match_state.index
-            ..min(
-                immutable_state.carried.string_match_state.index + 1000,
-                config.string.len(),
-            )];
+        let value = &config.string[immutable_state.carried.string_match_state.index..];
         let result = self.regex.find(value).unwrap();
         if let Some(matches) = result {
             session.register_hit("Regex match");
