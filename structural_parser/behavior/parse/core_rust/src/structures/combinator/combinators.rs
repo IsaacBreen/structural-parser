@@ -121,10 +121,10 @@ impl Combinator for Repeat {
             immutable_state
         }
 
-        fn combine_result_values(id: Id, result_values: Vec<PostponedInit>) -> PostponedInit {
+        fn combine_result_values(id: Id, result_values: Vec<Box<PostponedInit>>) -> PostponedInit {
             PostponedInit {
                 id,
-                items: result_values.into_iter().map(Arg::PostponedInit).collect(),
+                items: result_values.into_iter().map(|x| Arg::PostponedInit(*x)).collect(),
             }
         }
 
@@ -228,11 +228,11 @@ impl Combinator for Choice {
             immutable_state
         }
 
-        fn combine_result_values(id: Id, result_values: Vec<PostponedInit>) -> PostponedInit {
-            let final_result = result_values.into_iter().last().unwrap();
+        fn combine_result_values(id: Id, result_values: Vec<Box<PostponedInit>>) -> PostponedInit {
+            let result_value_last = result_values.into_iter().last().unwrap();
             PostponedInit {
                 id,
-                items: vec![Arg::PostponedInit(final_result)],
+                items: vec![Arg::PostponedInit(*result_value_last)],
             }
         }
 
