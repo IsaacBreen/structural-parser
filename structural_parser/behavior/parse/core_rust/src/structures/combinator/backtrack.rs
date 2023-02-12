@@ -114,7 +114,7 @@ pub fn recurse_without_initial_value<T: Combinator>(
         let mut result = p5(p1, mutable_state, &immutable_state, p3, p4);
 
         if result.is_ok() {
-            let mut parse_result = result.as_mut().unwrap().clone();
+            let mut parse_result = result.as_mut().unwrap();
             if p9
                 && parse_result.carried.string_match_state
                     == immutable_state.carried.string_match_state
@@ -129,7 +129,7 @@ pub fn recurse_without_initial_value<T: Combinator>(
                 let cursor = immutable_state.carried.flow.cursor;
                 parse_result.carried.flow = parse_result
                     .carried
-                    .flow
+                    .flow.clone()
                     .increment(&mut mutable_state.flow, cursor);
             }
             if immutable_state
