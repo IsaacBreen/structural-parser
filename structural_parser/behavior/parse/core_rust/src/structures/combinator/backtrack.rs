@@ -16,9 +16,9 @@ pub fn persist_until_all_satisfied(
     p5: fn(
         Id,
         mutable_state: &mut MutableState,
-        immutable_state: &ImmutableState,
+        immutable_state: &mut ImmutableState,
         &ParseResult,
-    ) -> ImmutableState,
+    ),
     p7: fn(Id, Vec<PostponedInit>) -> PostponedInit,
 ) -> Result<ParseResult, String> {
     p4.register_hit("Call: persist_until_all_satisfied");
@@ -45,7 +45,7 @@ pub fn persist_until_all_satisfied(
                 ));
             }
 
-            immutable_state = p5(id, mutable_state, &immutable_state, &parse_result);
+            p5(id, mutable_state, &mut immutable_state, &parse_result);
             result_values.push(parse_result.value);
 
             i += 1;
@@ -93,9 +93,9 @@ pub fn recurse_without_initial_value<T: Combinator>(
     p6: fn(
         Id,
         mutable_state: &mut MutableState,
-        immutable_state: &ImmutableState,
+        immutable_state: &mut ImmutableState,
         &ParseResult,
-    ) -> ImmutableState,
+    ),
     p8: fn(Id, Vec<Box<PostponedInit>>) -> PostponedInit,
     p9: bool,
 ) -> Result<ParseResult, String> {
@@ -190,7 +190,7 @@ pub fn recurse_without_initial_value<T: Combinator>(
                     immutable_state.clone(),
                     parse_result.carried.flow.cursor,
                 ));
-                immutable_state = p6(id, mutable_state, &immutable_state, &parse_result);
+                p6(id, mutable_state, &mut immutable_state, &parse_result);
                 result_values.push(Box::from(parse_result.value));
             }
             continue;
@@ -259,9 +259,9 @@ pub fn recurse_with_initial_value<T: Combinator>(
     p6: fn(
         Id,
         mutable_state: &mut MutableState,
-        immutable_state: &ImmutableState,
+        immutable_state: &mut ImmutableState,
         &ParseResult,
-    ) -> ImmutableState,
+    ),
     p8: fn(Id, Vec<Box<PostponedInit>>) -> PostponedInit,
     p9: bool,
 ) -> Result<ParseResult, String> {

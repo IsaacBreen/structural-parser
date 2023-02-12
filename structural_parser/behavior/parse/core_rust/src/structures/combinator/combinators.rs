@@ -8,7 +8,7 @@ use crate::other::config::Config;
 use crate::other::parseresult::ParseResult;
 use crate::other::postponed_init::{Arg, PostponedInit};
 use crate::other::session::Session;
-use crate::other::state::{ImmutableState, MutableState, ParseArgs};
+use crate::other::state::{CarriedState, ImmutableState, MutableState, ParseArgs};
 
 #[pyclass]
 #[derive(PartialEq, Eq, Clone, Debug)]
@@ -66,17 +66,15 @@ impl Combinator for Sequence {
         fn state_step(
             _id: Id,
             _mutable_state: &mut MutableState,
-            immutable_state: &ImmutableState,
+            immutable_state: &mut ImmutableState,
             result: &ParseResult,
-        ) -> ImmutableState {
-            let mut immutable_state = immutable_state.clone();
+        ) {
             if result.carried.string_match_state != immutable_state.carried.string_match_state {
                 // The input has advanced, so we relax the left-recursion avoidance stuff.
                 immutable_state.skip = vec![];
                 immutable_state.left_inject = None;
             }
             immutable_state.carried = result.carried.clone();
-            immutable_state
         }
 
         fn combine_result_values(id: Id, result_values: Vec<PostponedInit>) -> PostponedInit {
@@ -113,12 +111,11 @@ impl Combinator for Repeat {
         fn state_step(
             _id: Id,
             _mutable_state: &mut MutableState,
-            immutable_state: &ImmutableState,
+            immutable_state: &mut ImmutableState,
             result: &ParseResult,
-        ) -> ImmutableState {
-            let mut immutable_state = immutable_state.clone();
+        ) {
+            // TODO: Shouldn't be necessary to clone. Update state_step to take in only what it needs from the result (which should just be the carried state).
             immutable_state.carried = result.carried.clone();
-            immutable_state
         }
 
         fn combine_result_values(id: Id, result_values: Vec<Box<PostponedInit>>) -> PostponedInit {
@@ -184,13 +181,17 @@ impl Combinator for Choice {
                 && *left_inject_id == id
             {
                 session.register_hit("Left-inject");
-                let mut left_inject_result = left_inject_result.clone();
-                left_inject_result.carried.flow = immutable_state.carried.flow.clone();
-                left_inject_result.value = PostponedInit {
-                    id,
-                    items: vec![Arg::PostponedInit(left_inject_result.value)],
-                };
-                return Ok(left_inject_result);
+
+                return Ok(ParseResult {
+                    carried: CarriedState {
+                        string_match_state: left_inject_result.carried.string_match_state.clone(),
+                        flow: immutable_state.carried.flow.clone(),
+                    },
+                    value: PostponedInit {
+                        id,
+                        items: vec![Arg::PostponedInit(left_inject_result.value.clone())],
+                    },
+                });
             }
         }
 
@@ -213,10 +214,9 @@ impl Combinator for Choice {
         fn state_step(
             id: Id,
             _mutable_state: &mut MutableState,
-            immutable_state: &ImmutableState,
+            immutable_state: &mut ImmutableState,
             result: &ParseResult,
-        ) -> ImmutableState {
-            let mut immutable_state = immutable_state.clone();
+        ) {
             immutable_state.left_inject = Option::from((
                 ParseArgs {
                     value: immutable_state.carried.string_match_state.clone(),
@@ -225,7 +225,6 @@ impl Combinator for Choice {
                 result.clone(),
             ));
             immutable_state.carried.flow = result.carried.flow.clone();
-            immutable_state
         }
 
         fn combine_result_values(id: Id, result_values: Vec<Box<PostponedInit>>) -> PostponedInit {
@@ -262,24 +261,22 @@ impl Combinator for Choice {
                 get_most_significant_bit(to.args.len()),
             );
 
-            let tos_ids = to.args.clone();
-            let tos = tos_ids
-                .iter()
-                .map(|x| config.symbol_table.get(x).unwrap())
-                .collect::<Vec<&Box<dyn Combinator>>>();
             loop {
                 let i = immutable_state
                     .carried
                     .flow
                     .get(&mut mutable_state.flow, immutable_state.carried.flow.cursor);
 
-                if i >= tos.len() {
+                if i >= to.args.len() {
                     assert!(!immutable_state.carried.flow.backtracking());
                     return Err("Backtrack".to_string());
                 }
 
-                let result = tos[i].parse_generator(
-                    tos_ids[i],
+                let to_i_id = to.args[i];
+                let to_i = config.symbol_table.get(&to_i_id).unwrap();
+
+                let result = to_i.parse_generator(
+                    to_i_id,
                     mutable_state,
                     &immutable_state,
                     config,
@@ -291,7 +288,7 @@ impl Combinator for Choice {
                     return result;
                 }
 
-                if i + 1 == tos.len() {
+                if i + 1 == to.args.len() {
                     return result;
                 }
 
