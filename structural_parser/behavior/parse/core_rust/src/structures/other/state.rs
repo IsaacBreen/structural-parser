@@ -1,7 +1,7 @@
 use pyo3::prelude::*;
 
 use crate::base_traits::{Combinator, Id};
-use crate::other::controlflowmanager::ControlFlowManager;
+use crate::other::controlflowmanager::{ControlFlowManagerImmutableState, ControlFlowManagerMutableState};
 use crate::other::parseresult::ParseResult;
 
 #[derive(PartialEq, Eq, Clone, Debug)]
@@ -21,16 +21,21 @@ pub struct StringMatchState {
 #[derive(PartialEq, Eq, Clone, Debug)]
 pub struct CarriedState {
     #[pyo3(get)]
-    pub(crate) flow: ControlFlowManager,
+    pub(crate) flow: ControlFlowManagerImmutableState,
     #[pyo3(get)]
     pub(crate) string_match_state: StringMatchState,
 }
 
 #[derive(PartialEq, Eq, Clone, Debug)]
-pub struct State {
+pub struct ImmutableState {
     pub carried: CarriedState,
     pub(crate) skip: Vec<ParseArgs>,
     pub(crate) left_inject: Option<(ParseArgs, ParseResult)>,
+}
+
+#[derive(PartialEq, Eq, Clone, Debug)]
+pub struct MutableState {
+    pub(crate) flow: ControlFlowManagerMutableState,
 }
 
 impl StringMatchState {
@@ -46,18 +51,26 @@ impl StringMatchState {
 impl CarriedState {
     pub(crate) fn new() -> Self {
         CarriedState {
-            flow: ControlFlowManager::new(),
+            flow: ControlFlowManagerImmutableState::new(),
             string_match_state: StringMatchState::new(),
         }
     }
 }
 
-impl State {
+impl ImmutableState {
     pub(crate) fn new() -> Self {
-        State {
+        ImmutableState {
             carried: CarriedState::new(),
             skip: Vec::new(),
             left_inject: Option::None,
+        }
+    }
+}
+
+impl MutableState {
+    pub(crate) fn new() -> Self {
+        MutableState {
+            flow: ControlFlowManagerMutableState::new(),
         }
     }
 }

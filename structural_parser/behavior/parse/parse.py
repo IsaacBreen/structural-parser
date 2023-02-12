@@ -31,7 +31,7 @@ def parse(
     to: Type[Combinator | Terminal | RegisteredNode],
     value: str | StatefulString,
     *,
-    backend: Literal["python", "rust"] = "python",
+    backend: Literal["python", "rust"] = "rust",
     **kwargs: Any,
 ):
     if backend == "rust":

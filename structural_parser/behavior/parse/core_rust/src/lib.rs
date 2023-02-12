@@ -3,7 +3,7 @@ extern crate assert_matches;
 
 use pyo3::prelude::*;
 
-pub use structures::other::state::State;
+pub use structures::other::state::ImmutableState;
 pub use structures::*;
 
 pub mod structures;
@@ -21,7 +21,7 @@ fn core_rust(_py: Python, m: &PyModule) -> PyResult<()> {
 
     m.add_class::<structures::other::parseresult::ParseResult>()?;
     m.add_class::<structures::other::postponed_init::PostponedInit>()?;
-    m.add_class::<structures::other::controlflowmanager::ControlFlowManager>()?;
+    m.add_class::<structures::other::controlflowmanager::ControlFlowManagerImmutableState>()?;
 
     m.add_function(wrap_pyfunction!(structures::parse::parse, m)?)?;
 

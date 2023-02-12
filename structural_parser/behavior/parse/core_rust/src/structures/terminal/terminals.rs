@@ -8,7 +8,7 @@ use crate::other::config::Config;
 use crate::other::parseresult::ParseResult;
 use crate::other::postponed_init::{Arg, PostponedInit};
 use crate::other::session::Session;
-use crate::State;
+use crate::other::state::{ImmutableState, MutableState};
 
 #[pyclass]
 #[derive(PartialEq, Eq, Clone, Debug)]
@@ -59,23 +59,23 @@ impl Combinator for Literal {
     fn parse_generator(
         &self,
         id: Id,
-        state: &State,
+        mutable_state: &mut MutableState, immutable_state: &ImmutableState,
         config: &Config,
         session: &mut Session,
     ) -> Result<ParseResult, String> {
         // Left-injectors prohibit terminals from matching
-        if state.left_inject.is_some() {
+        if immutable_state.left_inject.is_some() {
             return Err("Left-injector".to_string());
         }
-        let value = &config.string[state.carried.string_match_state.index
+        let value = &config.string[immutable_state.carried.string_match_state.index
             ..min(
-                state.carried.string_match_state.index + 1000,
+                immutable_state.carried.string_match_state.index + 1000,
                 config.string.len(),
             )];
         if value.starts_with(&self.value) {
             session.register_hit("Literal match");
             // Return the result
-            let mut carried = state.carried.clone();
+            let mut carried = immutable_state.carried.clone();
             carried.string_match_state.index += self.value.len();
             return Ok(ParseResult {
                 value: PostponedInit {
@@ -94,24 +94,24 @@ impl Combinator for Regex {
     fn parse_generator(
         &self,
         id: Id,
-        state: &State,
+        mutable_state: &mut MutableState, immutable_state: &ImmutableState,
         config: &Config,
         session: &mut Session,
     ) -> Result<ParseResult, String> {
         // Left-injectors prohibit terminals from matching
-        if state.left_inject.is_some() {
+        if immutable_state.left_inject.is_some() {
             return Err("Left-injector".to_string());
         }
-        let value = &config.string[state.carried.string_match_state.index
+        let value = &config.string[immutable_state.carried.string_match_state.index
             ..min(
-                state.carried.string_match_state.index + 1000,
+                immutable_state.carried.string_match_state.index + 1000,
                 config.string.len(),
             )];
         let result = self.regex.find(value).unwrap();
         if let Some(matches) = result {
             session.register_hit("Regex match");
             // Return the result
-            let mut carried = state.carried.clone();
+            let mut carried = immutable_state.carried.clone();
             carried.string_match_state.index += matches.end();
             return Ok(ParseResult {
                 value: PostponedInit {
@@ -130,17 +130,17 @@ impl Combinator for NoneProxy {
     fn parse_generator(
         &self,
         id: Id,
-        state: &State,
+        mutable_state: &mut MutableState, immutable_state: &ImmutableState,
         config: &Config,
         session: &mut Session,
     ) -> Result<ParseResult, String> {
         // Left-injectors prohibit terminals from matching
-        if state.left_inject.is_some() {
+        if immutable_state.left_inject.is_some() {
             return Err("Left-injector".to_string());
         }
         Ok(ParseResult {
             value: PostponedInit { id, items: vec![] },
-            carried: state.carried.clone(),
+            carried: immutable_state.carried.clone(),
         })
     }
 }
@@ -152,7 +152,6 @@ mod tests {
     use crate::other::parseresult::ParseResult;
     use crate::other::postponed_init::{Arg, PostponedInit};
     use crate::other::session::Session;
-    use crate::State;
 
     use super::*;
 
@@ -163,11 +162,11 @@ mod tests {
         };
         let id = 0;
         let value = "abc".to_string();
-        let state = State::new();
+        let mut mutable_state = MutableState::new(); let immutable_state = ImmutableState::new();
         let config = Config::new(value);
         let mut session = Session::new();
         let result = literal
-            .parse_generator(id, &state, &config, &mut session)
+            .parse_generator(id, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
@@ -190,11 +189,11 @@ mod tests {
         let regex = Regex::new("abc".to_string());
         let id = 0;
         let value = "abc".to_string();
-        let state = State::new();
+        let mut mutable_state = MutableState::new(); let immutable_state = ImmutableState::new();
         let config = Config::new(value);
         let mut session = Session::new();
         let result = regex
-            .parse_generator(id, &state, &config, &mut session)
+            .parse_generator(id, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
@@ -217,11 +216,11 @@ mod tests {
         let regex = Regex::new("abc|def".to_string());
         let id = 0;
         let value = "abc".to_string();
-        let state = State::new();
+        let mut mutable_state = MutableState::new(); let immutable_state = ImmutableState::new();
         let config = Config::new(value);
         let mut session = Session::new();
         let result = regex
-            .parse_generator(id, &state, &config, &mut session)
+            .parse_generator(id, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
@@ -244,11 +243,11 @@ mod tests {
         let regex = Regex::new(r"\d*\.\d+".to_string());
         let id = 0;
         let value = "3.14".to_string();
-        let state = State::new();
+        let mut mutable_state = MutableState::new(); let immutable_state = ImmutableState::new();
         let config = Config::new(value);
         let mut session = Session::new();
         let result = regex
-            .parse_generator(id, &state, &config, &mut session)
+            .parse_generator(id, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
@@ -271,11 +270,11 @@ mod tests {
         let regex = Regex::new(r#""[^"]*""#.to_string());
         let id = 0;
         let value = r#""Hello, world!""#.to_string();
-        let state = State::new();
+        let mut mutable_state = MutableState::new(); let immutable_state = ImmutableState::new();
         let config = Config::new(value);
         let mut session = Session::new();
         let result = regex
-            .parse_generator(id, &state, &config, &mut session)
+            .parse_generator(id, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
@@ -298,11 +297,11 @@ mod tests {
         let regex = Regex::new(r"[a-zA-Z_][a-zA-Z0-9_]*".to_string());
         let id = 0;
         let value = "hello_world".to_string();
-        let state = State::new();
+        let mut mutable_state = MutableState::new(); let immutable_state = ImmutableState::new();
         let config = Config::new(value);
         let mut session = Session::new();
         let result = regex
-            .parse_generator(id, &state, &config, &mut session)
+            .parse_generator(id, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
