@@ -38,8 +38,8 @@ impl ControlFlowManagerImmutableState {
             self.head += 1;
         }
         self.cursor += 1;
-        assert!(self.cursor <= self.head);
-        assert!(self.head <= mutable_state.history.len());
+        debug_assert!(self.cursor <= self.head);
+        debug_assert!(self.head <= mutable_state.history.len());
         self
     }
 
@@ -48,7 +48,7 @@ impl ControlFlowManagerImmutableState {
         mutable_state: &mut ControlFlowManagerMutableState,
         p0: usize,
     ) -> usize {
-        assert!(p0 >= self.cursor);
+        debug_assert!(p0 >= self.cursor);
         mutable_state.history[p0 - 1]
     }
 
@@ -58,7 +58,7 @@ impl ControlFlowManagerImmutableState {
         p0: usize,
         p1: usize,
     ) -> ControlFlowManagerImmutableState {
-        assert!(p1 >= self.cursor);
+        debug_assert!(p1 >= self.cursor);
         mutable_state.history[p1 - 1] = p0;
         self
     }
@@ -68,7 +68,7 @@ impl ControlFlowManagerImmutableState {
         mutable_state: &mut ControlFlowManagerMutableState,
         p0: usize,
     ) -> ControlFlowManagerImmutableState {
-        assert!(p0 >= self.cursor);
+        debug_assert!(p0 >= self.cursor);
         let cursor = self.get(mutable_state, p0);
         self.set(mutable_state, cursor + 1, p0)
     }
@@ -91,7 +91,7 @@ impl ControlFlowManagerImmutableState {
         mutable_state: &mut ControlFlowManagerMutableState,
         p0: usize,
     ) -> ControlFlowManagerImmutableState {
-        assert!(p0 >= self.cursor);
+        debug_assert!(p0 >= self.cursor);
         mutable_state.history.truncate(p0);
         self.head = min(self.head, p0);
         self
