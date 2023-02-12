@@ -12,7 +12,7 @@ pub fn persist_until_all_satisfied(
     mutable_state: &mut MutableState,
     immutable_state: &ImmutableState,
     p3: &Config,
-    p4: &mut Session,
+    session: &mut Session,
     p5: fn(
         Id,
         mutable_state: &mut MutableState,
@@ -21,7 +21,7 @@ pub fn persist_until_all_satisfied(
     ),
     p7: fn(Id, Vec<PostponedInit>) -> PostponedInit,
 ) -> Result<ParseResult, String> {
-    p4.register_hit("Call: persist_until_all_satisfied");
+    session.register_hit("Call: persist_until_all_satisfied");
 
     let mut immutable_state = immutable_state.clone();
     let mut continuation_stack = vec![];
@@ -31,10 +31,10 @@ pub fn persist_until_all_satisfied(
     loop {
         let sequent_id = p1[i];
         let to = p3.symbol_table.get(&sequent_id).unwrap();
-        let result = to.parse_generator(sequent_id, mutable_state, &immutable_state, p3, p4);
+        let result = to.parse_generator(sequent_id, mutable_state, &immutable_state, p3, session);
 
         if let Ok(parse_result) = result {
-            p4.register_hit("Success: persist_until_all_satisfied");
+            session.register_hit("Success: persist_until_all_satisfied");
 
             if immutable_state.carried.flow.cursor != parse_result.carried.flow.cursor {
                 continuation_stack.push((
@@ -57,7 +57,7 @@ pub fn persist_until_all_satisfied(
                 });
             }
         } else {
-            p4.register_hit("Backtrack: persist_until_all_satisfied");
+            session.register_hit("Backtrack: persist_until_all_satisfied");
             if continuation_stack.is_empty() {
                 return result;
             }
@@ -82,7 +82,7 @@ pub fn recurse_without_initial_value<T: Combinator>(
     mutable_state: &mut MutableState,
     immutable_state: &ImmutableState,
     p3: &Config,
-    p4: &mut Session,
+    session: &mut Session,
     p5: fn(
         &T,
         mutable_state: &mut MutableState,
@@ -99,14 +99,14 @@ pub fn recurse_without_initial_value<T: Combinator>(
     p8: fn(Id, Vec<Box<PostponedInit>>) -> PostponedInit,
     p9: bool,
 ) -> Result<ParseResult, String> {
-    p4.register_hit("Call: recurse_without_initial_value");
+    session.register_hit("Call: recurse_without_initial_value");
 
     let mut continuation_stack: Vec<(ImmutableState, usize)> = vec![];
     let mut result_values: Vec<Box<PostponedInit>> = vec![];
     let mut immutable_state = immutable_state.clone();
 
     loop {
-        p4.register_hit("Iteration: recurse_without_initial_value");
+        session.register_hit("Iteration: recurse_without_initial_value");
         immutable_state
             .carried
             .flow
@@ -114,7 +114,7 @@ pub fn recurse_without_initial_value<T: Combinator>(
 
         if immutable_state.carried.flow.get(&mut mutable_state.flow, immutable_state.carried.flow.cursor) >= 2 {
             if !continuation_stack.is_empty() {
-                p4.register_hit("Backtrack: pop continuation stack");
+                session.register_hit("Backtrack: pop continuation stack");
                 let (state_prev, flow_cursor_after) =
                     continuation_stack.pop().unwrap();
                 let flow_cursor_before = state_prev.carried.flow.cursor;
@@ -150,7 +150,7 @@ pub fn recurse_without_initial_value<T: Combinator>(
             continue;
         }
 
-        let result = p5(p1, mutable_state, &immutable_state, p3, p4);
+        let result = p5(p1, mutable_state, &immutable_state, p3, session);
 
         if result.is_ok() {
             let mut parse_result = result.unwrap();
@@ -197,7 +197,7 @@ pub fn recurse_without_initial_value<T: Combinator>(
         }
 
         if immutable_state.carried.flow.has_prescribed_future() {
-            p4.register_hit("Backtrack: prescribed future");
+            session.register_hit("Backtrack: prescribed future");
             let cursor = immutable_state.carried.flow.cursor;
             immutable_state.carried.flow = immutable_state
                 .carried
@@ -206,7 +206,7 @@ pub fn recurse_without_initial_value<T: Combinator>(
                 .increment(&mut mutable_state.flow, cursor)
                 .backtrack(1);
         } else if !continuation_stack.is_empty() {
-            p4.register_hit("Backtrack: pop continuation stack");
+            session.register_hit("Backtrack: pop continuation stack");
             let (state_prev, flow_cursor_after) =
                 continuation_stack.pop().unwrap();
             let flow_cursor_before = state_prev.carried.flow.cursor;
@@ -248,7 +248,7 @@ pub fn recurse_with_initial_value<T: Combinator>(
     mutable_state: &mut MutableState,
     immutable_state: &ImmutableState,
     p3: &Config,
-    p4: &mut Session,
+    session: &mut Session,
     p5: fn(
         &T,
         mutable_state: &mut MutableState,
@@ -265,7 +265,7 @@ pub fn recurse_with_initial_value<T: Combinator>(
     p8: fn(Id, Vec<Box<PostponedInit>>) -> PostponedInit,
     p9: bool,
 ) -> Result<ParseResult, String> {
-    p4.register_hit("Call: recurse_with_initial_value");
+    session.register_hit("Call: recurse_with_initial_value");
     let mut immutable_state = immutable_state.clone();
     immutable_state
         .carried
@@ -283,7 +283,7 @@ pub fn recurse_with_initial_value<T: Combinator>(
             mutable_state,
             &immutable_state,
             p3,
-            p4,
+            session,
             p5,
             p6,
             p8,
