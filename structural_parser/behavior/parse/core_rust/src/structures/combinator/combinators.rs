@@ -268,7 +268,7 @@ impl Combinator for Choice {
                     .get(&mut mutable_state.flow, immutable_state.carried.flow.cursor);
 
                 if i >= to.args.len() {
-                    assert!(!immutable_state.carried.flow.backtracking());
+                    debug_assert!(!immutable_state.carried.flow.backtracking());
                     return Err("Backtrack".to_string());
                 }
 
