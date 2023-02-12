@@ -22,16 +22,12 @@ pub fn persist_until_all_satisfied(
 ) -> Result<ParseResult, String> {
     p4.register_hit("Call: persist_until_all_satisfied");
 
-    let mut parse_result = ParseResult {
-        value: p7(id, vec![]),
-        carried: immutable_state.carried.clone(),
-    };
     let mut immutable_state = immutable_state.clone();
     let mut continuation_stack = vec![];
     let mut result_values = vec![];
     let mut i = 0;
 
-    while i < p1.len() {
+    loop {
         let sequent_id = p1[i];
         let to = p3.symbol_table.get(&sequent_id).unwrap();
         let result = to.parse_generator(sequent_id, mutable_state, &immutable_state, p3, p4);
@@ -47,10 +43,18 @@ pub fn persist_until_all_satisfied(
                     parse_result.carried.flow.cursor,
                 ));
             }
+
             result_values.push(parse_result.value.clone());
 
-            immutable_state = p5(id, mutable_state, &immutable_state, &parse_result);
+            immutable_state = p5(id,  mutable_state, &immutable_state, &parse_result);
             i += 1;
+
+            if i == p1.len() {
+                return Ok(ParseResult {
+                    value: p7(id, result_values),
+                    carried: parse_result.carried,
+                });
+            }
         } else {
             p4.register_hit("Backtrack: persist_until_all_satisfied");
             if continuation_stack.is_empty() {
@@ -69,10 +73,6 @@ pub fn persist_until_all_satisfied(
             result_values.truncate(i);
         }
     }
-    Ok(ParseResult {
-        value: p7(id, result_values),
-        carried: parse_result.carried.clone(),
-    })
 }
 
 pub fn recurse_without_initial_value<T: Combinator>(
