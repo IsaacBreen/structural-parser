@@ -46,7 +46,7 @@ pub fn persist_until_all_satisfied(
 
             result_values.push(parse_result.value.clone());
 
-            immutable_state = p5(id,  mutable_state, &immutable_state, &parse_result);
+            immutable_state = p5(id, mutable_state, &immutable_state, &parse_result);
             i += 1;
 
             if i == p1.len() {
