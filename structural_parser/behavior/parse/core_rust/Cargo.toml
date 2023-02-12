@@ -22,4 +22,4 @@ test-case = "2.2.2"
 
 [profile.test]
 # Use the same optimizations as the release profile.
-opt-level = 3
+opt-level = 0

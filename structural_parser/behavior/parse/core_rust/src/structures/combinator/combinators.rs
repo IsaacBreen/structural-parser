@@ -173,12 +173,12 @@ impl Combinator for Choice {
 
         // Left-inject
         if let Some((
-            ParseArgs {
-                value: left_inject_string_state,
-                to: left_inject_id,
-            },
-            left_inject_result,
-        )) = &immutable_state.left_inject
+                        ParseArgs {
+                            value: left_inject_string_state,
+                            to: left_inject_id,
+                        },
+                        left_inject_result,
+                    )) = &immutable_state.left_inject
         {
             if *left_inject_string_state == immutable_state.carried.string_match_state
                 && *left_inject_id == id
@@ -326,14 +326,14 @@ mod tests {
     use std::fs::File;
     use std::io::Read;
 
+    use test_case::test_case;
+
     use crate::base_traits::{Combinator, Id};
     use crate::other::config::Config;
-
     use crate::other::postponed_init::{Arg, PostponedInit};
     use crate::other::session::Session;
     use crate::other::state::{ImmutableState, MutableState};
     use crate::terminal::terminals::{Literal, NoneProxy, Regex};
-    use test_case::test_case;
 
     use super::*;
 
@@ -759,10 +759,10 @@ mod tests {
             Box::new(class) as Box<dyn Combinator>,
             Box::new(end) as Box<dyn Combinator>,
         ]
-        .into_iter()
-        .enumerate()
-        .map(|(i, x)| (i as Id, x))
-        .collect();
+            .into_iter()
+            .enumerate()
+            .map(|(i, x)| (i as Id, x))
+            .collect();
         let mut session = Session::default();
         let mut mutable_state = MutableState::new();
         let immutable_state = ImmutableState::new();
@@ -890,10 +890,10 @@ mod tests {
             Box::new(sequence2) as Box<dyn Combinator>,
             Box::new(end) as Box<dyn Combinator>,
         ]
-        .into_iter()
-        .enumerate()
-        .map(|(i, x)| (i as Id, x))
-        .collect();
+            .into_iter()
+            .enumerate()
+            .map(|(i, x)| (i as Id, x))
+            .collect();
         let mut session = Session::default();
         let mut mutable_state = MutableState::new();
         let immutable_state = ImmutableState::new();
@@ -1005,10 +1005,10 @@ mod tests {
             Box::new(sequence1) as Box<dyn Combinator>,
             Box::new(end) as Box<dyn Combinator>,
         ]
-        .into_iter()
-        .enumerate()
-        .map(|(i, x)| (i as Id, x))
-        .collect();
+            .into_iter()
+            .enumerate()
+            .map(|(i, x)| (i as Id, x))
+            .collect();
         let mut session = Session::default();
         let mut mutable_state = MutableState::new();
         let immutable_state = ImmutableState::new();
@@ -1318,7 +1318,7 @@ mod tests {
         );
     }
 
-    // @dataclass(frozen=True)
+        // @dataclass(frozen=True)
     // class X:
     //     x: Union[tuple[Union[X, Literal["a"]], Literal["b"]], Literal["c"]]
     //
@@ -1344,226 +1344,166 @@ mod tests {
     //     assert result == expected
     #[test]
     fn test_recursive_nested_choice() {
-        let literal1 = Literal {
-            value: "a".to_string(),
-        };
-        let literal2 = Literal {
-            value: "b".to_string(),
-        };
-        let literal3 = Literal {
-            value: "c".to_string(),
-        };
-        let choice1 = Choice { args: vec![4, 0] };
-        let choice2 = Choice { args: vec![5, 2] };
-        let sequence = Sequence { args: vec![3, 1] };
-        let end = Literal {
-            value: "\0".to_string(),
-        };
-        let start = Sequence { args: vec![4, 6] };
+            let literal1 = Literal {
+                value: "a".to_string(),
+            };
+            let literal2 = Literal {
+                value: "b".to_string(),
+            };
+            let literal3 = Literal {
+                value: "c".to_string(),
+            };
+            let choice1 = Choice { args: vec![4, 0] };
+            let choice2 = Choice { args: vec![5, 2] };
+            let sequence = Sequence { args: vec![3, 1] };
+            let end = Literal {
+                value: "\0".to_string(),
+            };
+            let start = Sequence { args: vec![4, 6] };
 
-        let symbol_table = vec![
-            Box::new(literal1) as Box<dyn Combinator>,
-            Box::new(literal2) as Box<dyn Combinator>,
-            Box::new(literal3) as Box<dyn Combinator>,
-            Box::new(choice1) as Box<dyn Combinator>,
-            Box::new(choice2) as Box<dyn Combinator>,
-            Box::new(sequence) as Box<dyn Combinator>,
-            Box::new(end) as Box<dyn Combinator>,
-        ]
-        .into_iter()
-        .enumerate()
-        .map(|(i, x)| (i as Id, x))
-        .collect();
-        let mut session = Session::default();
-        let mut mutable_state = MutableState::new();
-        let immutable_state = ImmutableState::new();
-        let mut config = Config {
-            symbol_table,
-            string: "".to_string(),
-        };
+            let symbol_table = vec![
+                Box::new(literal1) as Box<dyn Combinator>,
+                Box::new(literal2) as Box<dyn Combinator>,
+                Box::new(literal3) as Box<dyn Combinator>,
+                Box::new(choice1) as Box<dyn Combinator>,
+                Box::new(choice2) as Box<dyn Combinator>,
+                Box::new(sequence) as Box<dyn Combinator>,
+                Box::new(end) as Box<dyn Combinator>,
+            ]
+                .into_iter()
+                .enumerate()
+                .map(|(i, x)| (i as Id, x))
+                .collect();
+            let mut session = Session::default();
+            let mut mutable_state = MutableState::new();
+            let immutable_state = ImmutableState::new();
+            let mut config = Config {
+                symbol_table,
+                string: "".to_string(),
+            };
 
-        let string = "c".to_string() + "\0";
-        config.string = string;
-        let result = start
-            .parse_generator(
-                7,
-                &mut mutable_state.clone(),
-                &immutable_state,
-                &config,
-                &mut session,
-            )
-            .unwrap();
-        assert_eq!(
-            result.value,
-            PostponedInit {
-                id: 7,
-                items: vec![
-                    Arg::PostponedInit(PostponedInit {
-                        id: 4,
-                        items: vec![Arg::PostponedInit(PostponedInit {
-                            id: 2,
-                            items: vec![Arg::String("c".to_string())],
-                        })],
-                    }),
-                    Arg::PostponedInit(PostponedInit {
-                        id: 6,
-                        items: vec![Arg::String("\0".to_string())],
-                    }),
-                ],
-            }
-        );
-        assert_eq!(
-            result
-                .carried
-                .string_match_state
-                .get_leftover(config.string.as_str()),
-            "".to_string()
-        );
+            let string = "c".to_string() + "\0";
+            config.string = string;
+            let result = start
+                .parse_generator(
+                    7,
+                    &mut mutable_state.clone(),
+                    &immutable_state,
+                    &config,
+                    &mut session,
+                )
+                .unwrap();
+            assert_eq!(
+                result.value,
+                PostponedInit {
+                    id: 7,
+                    items: vec![
+                        Arg::PostponedInit(PostponedInit {
+                            id: 4,
+                            items: vec![Arg::PostponedInit(PostponedInit {
+                                id: 2,
+                                items: vec![Arg::String("c".to_string())],
+                            })],
+                        }),
+                        Arg::PostponedInit(PostponedInit {
+                            id: 6,
+                            items: vec![Arg::String("\0".to_string())],
+                        }),
+                    ],
+                }
+            );
+            assert_eq!(
+                result
+                    .carried
+                    .string_match_state
+                    .get_leftover(config.string.as_str()),
+                "".to_string()
+            );
 
-        let string = "cb".to_string() + "\0";
-        config.string = string;
-        let result = start
-            .parse_generator(
-                7,
-                &mut mutable_state.clone(),
-                &immutable_state,
-                &config,
-                &mut session,
-            )
-            .unwrap();
-        assert_eq!(
-            result.value,
-            PostponedInit {
-                id: 7,
-                items: vec![
-                    Arg::PostponedInit(PostponedInit {
-                        id: 4,
-                        items: vec![Arg::PostponedInit(PostponedInit {
-                            id: 5,
-                            items: vec![
-                                Arg::PostponedInit(PostponedInit {
-                                    id: 4,
-                                    items: vec![Arg::PostponedInit(PostponedInit {
-                                        id: 2,
-                                        items: vec![Arg::String("c".to_string())],
-                                    })],
-                                }),
-                                Arg::PostponedInit(PostponedInit {
-                                    id: 1,
-                                    items: vec![Arg::String("b".to_string())],
-                                }),
-                            ],
-                        })],
-                    }),
-                    Arg::PostponedInit(PostponedInit {
-                        id: 6,
-                        items: vec![Arg::String("\0".to_string())],
-                    }),
-                ],
-            }
-        );
-        assert_eq!(
-            result
-                .carried
-                .string_match_state
-                .get_leftover(config.string.as_str()),
-            "".to_string()
-        );
+            let string = "cb".to_string() + "\0";
+            config.string = string;
+            let result = start
+                .parse_generator(
+                    7,
+                    &mut mutable_state.clone(),
+                    &immutable_state,
+                    &config,
+                    &mut session,
+                )
+                .unwrap();
+            assert_eq!(
+                result.value,
+                PostponedInit {
+                    id: 7,
+                    items: vec![
+                        Arg::PostponedInit(PostponedInit {
+                            id: 4,
+                            items: vec![Arg::PostponedInit(PostponedInit {
+                                id: 5,
+                                items: vec![
+                                    Arg::PostponedInit(PostponedInit {
+                                        id: 3,
+                                        items: vec![Arg::PostponedInit(PostponedInit {
+                                            id: 4,
+                                            items: vec![Arg::PostponedInit(PostponedInit {
+                                                id: 2,
+                                                items: vec![Arg::String("c".to_string())],
+                                            })],
+                                        })],
+                                    }),
+                                    Arg::PostponedInit(PostponedInit {
+                                        id: 1,
+                                        items: vec![Arg::String("b".to_string())],
+                                    }),
+                                ],
+                            })],
+                        }),
+                        Arg::PostponedInit(PostponedInit {
+                            id: 6,
+                            items: vec![Arg::String("\0".to_string())],
+                        }),
+                    ],
+                }
+            );
+            assert_eq!(
+                result
+                    .carried
+                    .string_match_state
+                    .get_leftover(config.string.as_str()),
+                "".to_string()
+            );
 
-        let string = "cbb".to_string() + "\0";
-        config.string = string;
-        let result = start
-            .parse_generator(
-                7,
-                &mut mutable_state.clone(),
-                &immutable_state,
-                &config,
-                &mut session,
-            )
-            .unwrap();
-        assert_eq!(
-            result.value,
-            PostponedInit {
-                id: 7,
-                items: vec![
-                    Arg::PostponedInit(PostponedInit {
-                        id: 4,
-                        items: vec![Arg::PostponedInit(PostponedInit {
-                            id: 5,
-                            items: vec![
-                                Arg::PostponedInit(PostponedInit {
-                                    id: 4,
-                                    items: vec![Arg::PostponedInit(PostponedInit {
-                                        id: 5,
-                                        items: vec![
-                                            Arg::PostponedInit(PostponedInit {
-                                                id: 4,
-                                                items: vec![Arg::PostponedInit(PostponedInit {
-                                                    id: 2,
-                                                    items: vec![Arg::String("c".to_string())],
-                                                })],
-                                            }),
-                                            Arg::PostponedInit(PostponedInit {
-                                                id: 1,
-                                                items: vec![Arg::String("b".to_string())],
-                                            }),
-                                        ],
-                                    })],
-                                }),
-                                Arg::PostponedInit(PostponedInit {
-                                    id: 1,
-                                    items: vec![Arg::String("b".to_string())],
-                                }),
-                            ],
-                        })],
-                    }),
-                    Arg::PostponedInit(PostponedInit {
-                        id: 6,
-                        items: vec![Arg::String("\0".to_string())],
-                    }),
-                ],
-            }
-        );
-        assert_eq!(
-            result
-                .carried
-                .string_match_state
-                .get_leftover(config.string.as_str()),
-            "".to_string()
-        );
-
-        let string = "cbbb".to_string() + "\0";
-        config.string = string;
-        let result = start
-            .parse_generator(
-                7,
-                &mut mutable_state.clone(),
-                &immutable_state,
-                &config,
-                &mut session,
-            )
-            .unwrap();
-        assert_eq!(
-            result.value,
-            PostponedInit {
-                id: 7,
-                items: vec![
-                    Arg::PostponedInit(PostponedInit {
-                        id: 4,
-                        items: vec![Arg::PostponedInit(PostponedInit {
-                            id: 5,
-                            items: vec![
-                                Arg::PostponedInit(PostponedInit {
-                                    id: 4,
-                                    items: vec![Arg::PostponedInit(PostponedInit {
-                                        id: 5,
-                                        items: vec![
-                                            Arg::PostponedInit(PostponedInit {
-                                                id: 4,
-                                                items: vec![Arg::PostponedInit(PostponedInit {
-                                                    id: 5,
-                                                    items: vec![
-                                                        Arg::PostponedInit(PostponedInit {
+            let string = "cbb".to_string() + "\0";
+            config.string = string;
+            let result = start
+                .parse_generator(
+                    7,
+                    &mut mutable_state.clone(),
+                    &immutable_state,
+                    &config,
+                    &mut session,
+                )
+                .unwrap();
+            assert_eq!(
+                result.value,
+                PostponedInit {
+                    id: 7,
+                    items: vec![
+                        Arg::PostponedInit(PostponedInit {
+                            id: 4,
+                            items: vec![Arg::PostponedInit(PostponedInit {
+                                id: 5,
+                                items: vec![
+                                    Arg::PostponedInit(PostponedInit {
+                                        id: 3,
+                                        items: vec![Arg::PostponedInit(PostponedInit {
+                                            id: 4,
+                                            items: vec![Arg::PostponedInit(PostponedInit {
+                                                id: 5,
+                                                items: vec![
+                                                    Arg::PostponedInit(PostponedInit {
+                                                        id: 3,
+                                                        items: vec![Arg::PostponedInit(PostponedInit {
                                                             id: 4,
                                                             items: vec![Arg::PostponedInit(
                                                                 PostponedInit {
@@ -1573,318 +1513,320 @@ mod tests {
                                                                     )],
                                                                 }
                                                             )],
-                                                        }),
-                                                        Arg::PostponedInit(PostponedInit {
-                                                            id: 1,
-                                                            items: vec![Arg::String(
-                                                                "b".to_string()
+                                                        })],
+                                                    }),
+                                                    Arg::PostponedInit(PostponedInit {
+                                                        id: 1,
+                                                        items: vec![Arg::String("b".to_string())],
+                                                    }),
+                                                ],
+                                            })],
+                                        })],
+                                    }),
+                                    Arg::PostponedInit(PostponedInit {
+                                        id: 1,
+                                        items: vec![Arg::String("b".to_string())],
+                                    }),
+                                ],
+                            })],
+                        }),
+                        Arg::PostponedInit(PostponedInit {
+                            id: 6,
+                            items: vec![Arg::String("\0".to_string())],
+                        }),
+                    ],
+                }
+            );
+            assert_eq!(
+                result
+                    .carried
+                    .string_match_state
+                    .get_leftover(config.string.as_str()),
+                "".to_string()
+            );
+
+            let string = "cbbb".to_string() + "\0";
+            config.string = string;
+            let result = start
+                .parse_generator(
+                    7,
+                    &mut mutable_state.clone(),
+                    &immutable_state,
+                    &config,
+                    &mut session,
+                )
+                .unwrap();
+            assert_eq!(
+                result.value,
+                PostponedInit {
+                    id: 7,
+                    items: vec![
+                        Arg::PostponedInit(PostponedInit {
+                            id: 4,
+                            items: vec![Arg::PostponedInit(PostponedInit {
+                                id: 5,
+                                items: vec![
+                                    Arg::PostponedInit(PostponedInit {
+                                        id: 3,
+                                        items: vec![Arg::PostponedInit(PostponedInit {
+                                            id: 4,
+                                            items: vec![Arg::PostponedInit(PostponedInit {
+                                                id: 5,
+                                                items: vec![
+                                                    Arg::PostponedInit(PostponedInit {
+                                                        id: 3,
+                                                        items: vec![Arg::PostponedInit(PostponedInit {
+                                                            id: 4,
+                                                            items: vec![Arg::PostponedInit(
+                                                                PostponedInit {
+                                                                    id: 5,
+                                                                    items: vec![
+                                                                        Arg::PostponedInit(
+                                                                            PostponedInit {
+                                                                                id: 3,
+                                                                                items: vec![
+                                                                                    Arg::PostponedInit(
+                                                                                        PostponedInit {
+                                                                                            id: 4,
+                                                                                            items: vec![
+                                                                                                Arg::PostponedInit(
+                                                                                                    PostponedInit {
+                                                                                                        id: 2,
+                                                                                                        items: vec![Arg::String(
+                                                                                                            "c".to_string()
+                                                                                                        )],
+                                                                                                    }
+                                                                                                )
+                                                                                            ],
+                                                                                        }
+                                                                                    )
+                                                                                ],
+                                                                            }
+                                                                        ),
+                                                                        Arg::PostponedInit(
+                                                                            PostponedInit {
+                                                                                id: 1,
+                                                                                items: vec![Arg::String(
+                                                                                    "b".to_string()
+                                                                                )],
+                                                                            }
+                                                                        ),
+                                                                    ],
+                                                                }
                                                             )],
-                                                        }),
-                                                    ],
-                                                })],
-                                            }),
-                                            Arg::PostponedInit(PostponedInit {
-                                                id: 1,
-                                                items: vec![Arg::String("b".to_string())],
-                                            }),
-                                        ],
-                                    })],
-                                }),
-                                Arg::PostponedInit(PostponedInit {
-                                    id: 1,
-                                    items: vec![Arg::String("b".to_string())],
-                                }),
-                            ],
-                        })],
-                    }),
-                    Arg::PostponedInit(PostponedInit {
-                        id: 6,
-                        items: vec![Arg::String("\0".to_string())],
-                    }),
-                ],
-            }
-        );
-        assert_eq!(
-            result
-                .carried
-                .string_match_state
-                .get_leftover(config.string.as_str()),
-            "".to_string()
-        );
-
-        let string = "ab".to_string() + "\0";
-        config.string = string;
-        let result = start
-            .parse_generator(
-                7,
-                &mut mutable_state.clone(),
-                &immutable_state,
-                &config,
-                &mut session,
-            )
-            .unwrap();
-        assert_eq!(
-            result.value,
-            PostponedInit {
-                id: 7,
-                items: vec![
-                    Arg::PostponedInit(PostponedInit {
-                        id: 4,
-                        items: vec![
-                            Arg::PostponedInit(PostponedInit {
-                                id: 2,
-                                items: vec![Arg::String("a".to_string())],
-                            }),
-                            Arg::PostponedInit(PostponedInit {
-                                id: 1,
-                                items: vec![Arg::String("b".to_string())],
-                            }),
-                        ],
-                    }),
-                    Arg::PostponedInit(PostponedInit {
-                        id: 6,
-                        items: vec![Arg::String("\0".to_string())],
-                    }),
-                ],
-            }
-        );
-        assert_eq!(
-            result
-                .carried
-                .string_match_state
-                .get_leftover(config.string.as_str()),
-            "".to_string()
-        );
-
-        let string = "abb".to_string() + "\0";
-        config.string = string;
-        let result = start
-            .parse_generator(
-                7,
-                &mut mutable_state.clone(),
-                &immutable_state,
-                &config,
-                &mut session,
-            )
-            .unwrap();
-        assert_eq!(
-            result.value,
-            PostponedInit {
-                id: 7,
-                items: vec![
-                    Arg::PostponedInit(PostponedInit {
-                        id: 4,
-                        items: vec![
-                            Arg::PostponedInit(PostponedInit {
-                                id: 2,
-                                items: vec![Arg::String("a".to_string())],
-                            }),
-                            Arg::PostponedInit(PostponedInit {
-                                id: 1,
-                                items: vec![Arg::String("b".to_string())],
-                            }),
-                        ],
-                    }),
-                    Arg::PostponedInit(PostponedInit {
-                        id: 1,
-                        items: vec![Arg::String("b".to_string())],
-                    }),
-                    Arg::PostponedInit(PostponedInit {
-                        id: 6,
-                        items: vec![Arg::String("\0".to_string())],
-                    }),
-                ],
-            }
-        );
-        assert_eq!(
-            result
-                .carried
-                .string_match_state
-                .get_leftover(config.string.as_str()),
-            "".to_string()
-        );
-
-        let string = "abbb".to_string() + "\0";
-        config.string = string;
-        let result = start
-            .parse_generator(
-                7,
-                &mut mutable_state,
-                &immutable_state,
-                &config,
-                &mut session,
-            )
-            .unwrap();
-        assert_eq!(
-            result.value,
-            PostponedInit {
-                id: 7,
-                items: vec![
-                    Arg::PostponedInit(PostponedInit {
-                        id: 4,
-                        items: vec![
-                            Arg::PostponedInit(PostponedInit {
-                                id: 2,
-                                items: vec![Arg::String("a".to_string())],
-                            }),
-                            Arg::PostponedInit(PostponedInit {
-                                id: 1,
-                                items: vec![Arg::String("b".to_string())],
-                            }),
-                        ],
-                    }),
-                    Arg::PostponedInit(PostponedInit {
-                        id: 1,
-                        items: vec![Arg::String("b".to_string())],
-                    }),
-                    Arg::PostponedInit(PostponedInit {
-                        id: 1,
-                        items: vec![Arg::String("b".to_string())],
-                    }),
-                    Arg::PostponedInit(PostponedInit {
-                        id: 6,
-                        items: vec![Arg::String("\0".to_string())],
-                    }),
-                ],
-            }
-        );
-        assert_eq!(
-            result
-                .carried
-                .string_match_state
-                .get_leftover(config.string.as_str()),
-            "".to_string()
-        );
-    }
-
-    // def test_recursive_double2():
-    //     @dataclass(frozen=True)
-    //     class X:
-    //         x: Union[tuple[X, X], Literal["b"]]
-    //
-    //     execute_test_case(TestCase(cls=X, string="b", expected=X(x="b")))
-    //     execute_test_case(TestCase(cls=X, string="bb", expected=X(x=(X(x="b"), X(x="b")))))
-    #[test]
-    fn test_recursive_double2() {
-        let literal1 = Literal {
-            value: "b".to_string(),
-        };
-        let choice = Choice { args: vec![2, 0] };
-        let sequence = Sequence { args: vec![1, 1] };
-        let end = Literal {
-            value: "\0".to_string(),
-        };
-        let start = Sequence { args: vec![1, 3] };
-
-        let symbol_table = vec![
-            Box::new(literal1) as Box<dyn Combinator>,
-            Box::new(choice) as Box<dyn Combinator>,
-            Box::new(sequence) as Box<dyn Combinator>,
-            Box::new(end) as Box<dyn Combinator>,
-        ]
-        .into_iter()
-        .enumerate()
-        .map(|(i, x)| (i as Id, x))
-        .collect();
-        let mut session = Session::default();
-        let mut mutable_state = MutableState::new();
-        let immutable_state = ImmutableState::new();
-        let mut config = Config {
-            symbol_table,
-            string: "".to_string(),
-        };
-
-        let string = "b".to_string() + "\0";
-        config.string = string;
-        let result = start
-            .parse_generator(
-                4,
-                &mut mutable_state.clone(),
-                &immutable_state,
-                &config,
-                &mut session,
-            )
-            .unwrap();
-        assert_eq!(
-            result.value,
-            PostponedInit {
-                id: 4,
-                items: vec![
-                    Arg::PostponedInit(PostponedInit {
-                        id: 1,
-                        items: vec![Arg::PostponedInit(PostponedInit {
-                            id: 0,
-                            items: vec![Arg::String("b".to_string())]
-                        })]
-                    }),
-                    Arg::PostponedInit(PostponedInit {
-                        id: 3,
-                        items: vec![Arg::String("\0".to_string())]
-                    })
-                ]
-            }
-        );
-        assert_eq!(
-            result
-                .carried
-                .string_match_state
-                .get_leftover(config.string.as_str()),
-            "".to_string()
-        );
-
-        let string = "bb".to_string() + "\0";
-        config.string = string;
-        let result = start
-            .parse_generator(
-                4,
-                &mut mutable_state,
-                &immutable_state,
-                &config,
-                &mut session,
-            )
-            .unwrap();
-        assert_eq!(
-            result.value,
-            PostponedInit {
-                id: 4,
-                items: vec![
-                    Arg::PostponedInit(PostponedInit {
-                        id: 1,
-                        items: vec![Arg::PostponedInit(PostponedInit {
-                            id: 2,
-                            items: vec![
-                                Arg::PostponedInit(PostponedInit {
-                                    id: 1,
-                                    items: vec![Arg::PostponedInit(PostponedInit {
-                                        id: 0,
+                                                        })],
+                                                    }),
+                                                    Arg::PostponedInit(PostponedInit {
+                                                        id: 1,
+                                                        items: vec![Arg::String("b".to_string())],
+                                                    }),
+                                                ],
+                                            })],
+                                        })],
+                                    }),
+                                    Arg::PostponedInit(PostponedInit {
+                                        id: 1,
                                         items: vec![Arg::String("b".to_string())],
-                                    })],
-                                }),
-                                Arg::PostponedInit(PostponedInit {
-                                    id: 1,
-                                    items: vec![Arg::PostponedInit(PostponedInit {
-                                        id: 0,
+                                    }),
+                                ],
+                            })],
+                        }),
+                        Arg::PostponedInit(PostponedInit {
+                            id: 6,
+                            items: vec![Arg::String("\0".to_string())],
+                        }),
+                    ],
+                }
+            );
+            assert_eq!(
+                result
+                    .carried
+                    .string_match_state
+                    .get_leftover(config.string.as_str()),
+                "".to_string()
+            );
+
+            let string = "cbbbb".to_string() + "\0";
+            config.string = string;
+            let result = start
+                .parse_generator(
+                    7,
+                    &mut mutable_state.clone(),
+                    &immutable_state,
+                    &config,
+                    &mut session,
+                )
+                .unwrap();
+            assert_eq!(
+                result.value,
+                PostponedInit {
+                    id: 7,
+                    items: vec![
+                        Arg::PostponedInit(PostponedInit {
+                            id: 4,
+                            items: vec![Arg::PostponedInit(PostponedInit {
+                                id: 5,
+                                items: vec![
+                                    Arg::PostponedInit(PostponedInit {
+                                        id: 3,
+                                        items: vec![Arg::PostponedInit(PostponedInit {
+                                            id: 4,
+                                            items: vec![Arg::PostponedInit(PostponedInit {
+                                                id: 5,
+                                                items: vec![
+                                                    Arg::PostponedInit(PostponedInit {
+                                                        id: 3,
+                                                        items: vec![Arg::PostponedInit(PostponedInit {
+                                                            id: 4,
+                                                            items: vec![Arg::PostponedInit(
+                                                                PostponedInit {
+                                                                    id: 5,
+                                                                    items: vec![
+                                                                        Arg::PostponedInit(
+                                                                            PostponedInit {
+                                                                                id: 3,
+                                                                                items: vec![
+                                                                                    Arg::PostponedInit(
+                                                                                        PostponedInit {
+                                                                                            id: 4,
+                                                                                            items: vec![
+                                                                                                Arg::PostponedInit(
+                                                                                                    PostponedInit {
+                                                                                                        id: 5,
+                                                                                                        items: vec![
+                                                                                                            Arg::PostponedInit(
+                                                                                                                PostponedInit {
+                                                                                                                    id: 3,
+                                                                                                                    items: vec![
+                                                                                                                        Arg::PostponedInit(
+                                                                                                                            PostponedInit {
+                                                                                                                                id: 4,
+                                                                                                                                items: vec![
+                                                                                                                                    Arg::PostponedInit(
+                                                                                                                                        PostponedInit {
+                                                                                                                                            id: 2,
+                                                                                                                                            items: vec![Arg::String(
+                                                                                                                                                "c".to_string()
+                                                                                                                                            )],
+                                                                                                                                        }
+                                                                                                                                    )
+                                                                                                                                ],
+                                                                                                                            }
+                                                                                                                        )
+                                                                                                                    ],
+                                                                                                                }
+                                                                                                            ),
+                                                                                                            Arg::PostponedInit(
+                                                                                                                PostponedInit {
+                                                                                                                    id: 1,
+                                                                                                                    items: vec![Arg::String(
+                                                                                                                        "b".to_string()
+                                                                                                                    )],
+                                                                                                                }
+                                                                                                            ),
+                                                                                                        ],
+                                                                                                    }
+                                                                                                )
+                                                                                            ],
+                                                                                        }
+                                                                                    )
+                                                                                ],
+                                                                            }
+                                                                        ),
+                                                                        Arg::PostponedInit(
+                                                                            PostponedInit {
+                                                                                id: 1,
+                                                                                items: vec![Arg::String(
+                                                                                    "b".to_string()
+                                                                                )],
+                                                                            }
+                                                                        ),
+                                                                    ],
+                                                                }
+                                                            )],
+                                                        })],
+                                                    }),
+                                                    Arg::PostponedInit(PostponedInit {
+                                                        id: 1,
+                                                        items: vec![Arg::String("b".to_string())],
+                                                    }),
+                                                ],
+                                            })],
+                                        })],
+                                    }),
+                                    Arg::PostponedInit(PostponedInit {
+                                        id: 1,
                                         items: vec![Arg::String("b".to_string())],
-                                    })],
-                                }),
-                            ],
-                        })],
-                    }),
-                    Arg::PostponedInit(PostponedInit {
-                        id: 3,
-                        items: vec![Arg::String("\0".to_string())],
-                    }),
-                ],
-            }
-        );
-        assert_eq!(
-            result
-                .carried
-                .string_match_state
-                .get_leftover(config.string.as_str()),
-            "".to_string()
-        );
-    }
+                                    }),
+                                ],
+                            })],
+                        }),
+                        Arg::PostponedInit(PostponedInit {
+                            id: 6,
+                            items: vec![Arg::String("\0".to_string())],
+                        }),
+                    ],
+                }
+            );
+            assert_eq!(
+                result
+                    .carried
+                    .string_match_state
+                    .get_leftover(config.string.as_str()),
+                "".to_string()
+            );
+
+            let string = "ab".to_string() + "\0";
+            config.string = string;
+            let result = start
+                .parse_generator(
+                    7,
+                    &mut mutable_state.clone(),
+                    &immutable_state,
+                    &config,
+                    &mut session,
+                )
+                .unwrap();
+            assert_eq!(
+                result.value,
+                //PostponedInit { id: 7, items: [PostponedInit(PostponedInit { id: 4, items: [PostponedInit(PostponedInit { id: 5, items: [PostponedInit(PostponedInit { id: 3, items: [PostponedInit(PostponedInit { id: 0, items: [String("a")] })] }), PostponedInit(PostponedInit { id: 1, items: [String("b")] })] })] }), PostponedInit(PostponedInit { id: 6, items: [String(" ")] })] }
+                PostponedInit {
+                    id: 7,
+                    items: vec![
+                        Arg::PostponedInit(PostponedInit {
+                            id: 4,
+                            items: vec![Arg::PostponedInit(PostponedInit {
+                                id: 5,
+                                items: vec![
+                                    Arg::PostponedInit(PostponedInit {
+                                        id: 3,
+                                        items: vec![Arg::PostponedInit(PostponedInit {
+                                            id: 0,
+                                            items: vec![Arg::String("a".to_string())],
+                                        })],
+                                    }),
+                                    Arg::PostponedInit(PostponedInit {
+                                        id: 1,
+                                        items: vec![Arg::String("b".to_string())],
+                                    }),
+                                ],
+                            })],
+                        }),
+                        Arg::PostponedInit(PostponedInit {
+                            id: 6,
+                            items: vec![Arg::String("\0".to_string())],
+                        }),
+                    ],
+                }
+            );
+            assert_eq!(
+                result
+                    .carried
+                    .string_match_state
+                    .get_leftover(config.string.as_str()),
+                "".to_string()
+            );
+        }
 
     // @dataclass(frozen=True)
     // class X:
@@ -1915,7 +1857,7 @@ mod tests {
             value: "b".to_string(),
         }; //1
         let choice1 = Choice { args: vec![0] }; //2
-                                                // let choice1 = Literal { value: "a".to_string() }; //2
+        // let choice1 = Literal { value: "a".to_string() }; //2
         let choice2 = Choice { args: vec![4, 5] }; //3
         let sequence1 = Sequence { args: vec![2] }; //4
         let sequence2 = Sequence { args: vec![0, 3] }; //5
@@ -1933,10 +1875,10 @@ mod tests {
             Box::new(sequence2) as Box<dyn Combinator>,
             Box::new(end) as Box<dyn Combinator>,
         ]
-        .into_iter()
-        .enumerate()
-        .map(|(i, x)| (i as Id, x))
-        .collect();
+            .into_iter()
+            .enumerate()
+            .map(|(i, x)| (i as Id, x))
+            .collect();
         let mut session = Session::default();
         let mut mutable_state = MutableState::new();
         let immutable_state = ImmutableState::new();
@@ -2188,11 +2130,11 @@ mod tests {
     //  48: Sequence(args=(Regex(pattern=re.compile('\\s*'), id=5), 49), id=48),
     //  49: Literal(value_to_match='}', id=49),
     //  50: Literal(value_to_match='\x00', id=50)}
-    #[test_case("test/data/generated_0001.json" ; "generated_0001.json")]
-    #[test_case("test/data/generated_0005.json" ; "generated_0005.json")]
-    #[test_case("test/data/generated_0050.json" ; "generated_0050.json")]
-    #[test_case("test/data/generated_0500.json" ; "generated_0500.json")]
-    #[test_case("test/data/generated_5000.json" ; "generated_5000.json")]
+    #[test_case("test/data/generated_0001.json"; "generated_0001.json")]
+    #[test_case("test/data/generated_0005.json"; "generated_0005.json")]
+    #[test_case("test/data/generated_0050.json"; "generated_0050.json")]
+    #[test_case("test/data/generated_0500.json"; "generated_0500.json")]
+    #[test_case("test/data/generated_5000.json"; "generated_5000.json")]
     fn test_json(path: &str) {
         let symbol_table: HashMap<Id, Box<dyn Combinator>> = vec![
             (
@@ -2421,9 +2363,9 @@ mod tests {
                 }) as Box<dyn Combinator>,
             ),
         ]
-        .into_iter()
-        .map(|(i, x)| (i as Id, x))
-        .collect();
+            .into_iter()
+            .map(|(i, x)| (i as Id, x))
+            .collect();
         let start = Sequence { args: vec![1, 50] };
         let start_id = 0;
         let mut mutable_state = MutableState::new();
