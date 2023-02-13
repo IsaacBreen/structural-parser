@@ -1,10 +1,10 @@
 use std::collections::HashMap;
 
-use crate::base_traits::Combinator;
+use crate::base_traits::{Combinator, Id};
 
 pub struct Config {
     pub(crate) string: String,
-    pub(crate) symbol_table: HashMap<u64, Box<dyn Combinator>>,
+    pub(crate) symbol_table: HashMap<Id, Box<dyn Combinator>>,
 }
 
 impl Config {

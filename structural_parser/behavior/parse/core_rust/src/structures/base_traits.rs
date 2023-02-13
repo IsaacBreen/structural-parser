@@ -14,4 +14,4 @@ pub trait Combinator {
     ) -> Result<ParseResult, String>;
 }
 
-pub type Id = u64;
+pub type Id = usize;
