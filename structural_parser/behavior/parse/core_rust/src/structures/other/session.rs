@@ -8,8 +8,8 @@ pub struct Session {
 
 impl Session {
     pub fn register_hit(&mut self, key: &str) {
-         //let count = self.hits.get(key).unwrap_or(&0);
-         //self.hits.insert(key.to_string(), count + 1);
+        //let count = self.hits.get(key).unwrap_or(&0);
+        //self.hits.insert(key.to_string(), count + 1);
     }
 
     pub fn pretty_print(&self) {

@@ -14,11 +14,7 @@ pub fn persist_until_all_satisfied<ParseFn, StateStepFn, CombineResultValuesFn>(
     combine_result_values: CombineResultValuesFn,
 ) -> Result<ParseResult, String>
 where
-    ParseFn: FnMut(
-        Id,
-        &mut MutableState,
-        &ImmutableState,
-    ) -> Result<ParseResult, String>,
+    ParseFn: FnMut(Id, &mut MutableState, &ImmutableState) -> Result<ParseResult, String>,
     StateStepFn: Fn(&mut ImmutableState, &ParseResult),
     CombineResultValuesFn: Fn(Vec<PostponedInit>) -> PostponedInit,
 {
