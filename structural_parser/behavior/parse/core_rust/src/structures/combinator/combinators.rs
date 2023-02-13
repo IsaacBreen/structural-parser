@@ -63,19 +63,11 @@ impl Combinator for Sequence {
     ) -> Result<ParseResult, String> {
         session.register_hit("Call: Sequence::parse_generator");
 
-        let parse_fns = self
-            .args
-            .iter()
-            .map(|id| {
-                let node = config.symbol_table.get(id).unwrap();
-                move |mutable_state: &mut MutableState,
-                      immutable_state: &ImmutableState,
-                      config: &Config,
-                      session: &mut Session| {
-                    node.parse_generator(*id, mutable_state, immutable_state, config, session)
-                }
-            })
-            .collect();
+        let children: Vec<&Box<dyn Combinator>> = self.args.iter().map(|id_child| config.symbol_table.get(id_child).unwrap()).collect();
+
+        let parse = |i: usize, mutable_state: &mut MutableState, immutable_state: &ImmutableState| {
+                    children[i].parse_generator(self.args[i], mutable_state, immutable_state, config, session)
+            };
 
         let state_step = |immutable_state: &mut ImmutableState, result: &ParseResult| {
             if result.carried.string_match_state != immutable_state.carried.string_match_state {
@@ -94,11 +86,10 @@ impl Combinator for Sequence {
         };
 
         persist_until_all_satisfied(
+        self.args.len(),
             mutable_state,
             immutable_state,
-            config,
-            session,
-            parse_fns,
+            parse,
             state_step,
             combine_result_values,
         )

@@ -6,20 +6,18 @@ use crate::other::session::Session;
 use crate::other::state::{ImmutableState, MutableState};
 
 pub fn persist_until_all_satisfied<ParseFn, StateStepFn, CombineResultValuesFn>(
+    num_combinators: usize,
     mutable_state: &mut MutableState,
     immutable_state: &ImmutableState,
-    config: &Config,
-    session: &mut Session,
-    mut parse_fns: Vec<ParseFn>,
+    mut parse: ParseFn,
     state_step: StateStepFn,
     combine_result_values: CombineResultValuesFn,
 ) -> Result<ParseResult, String>
 where
     ParseFn: FnMut(
+        Id,
         &mut MutableState,
         &ImmutableState,
-        &Config,
-        &mut Session,
     ) -> Result<ParseResult, String>,
     StateStepFn: Fn(&mut ImmutableState, &ParseResult),
     CombineResultValuesFn: Fn(Vec<PostponedInit>) -> PostponedInit,
@@ -30,7 +28,7 @@ where
     let mut i = 0;
 
     loop {
-        let result = parse_fns[i](mutable_state, &immutable_state, config, session);
+        let result = parse(i, mutable_state, &immutable_state);
 
         if let Ok(parse_result) = result {
             if immutable_state.carried.flow.cursor != parse_result.carried.flow.cursor {
@@ -47,7 +45,7 @@ where
 
             i += 1;
 
-            if i == parse_fns.len() {
+            if i == num_combinators {
                 return Ok(ParseResult {
                     value: combine_result_values(result_values),
                     carried: parse_result.carried,
