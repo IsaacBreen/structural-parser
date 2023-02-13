@@ -1,8 +1,6 @@
-use pyo3::prelude::*;
-
-use pyo3::types::PyTuple;
-
 use crate::base_traits::Id;
+use pyo3::prelude::*;
+use pyo3::types::PyTuple;
 
 #[derive(PartialEq, Eq, Clone, Debug)]
 pub enum Arg {

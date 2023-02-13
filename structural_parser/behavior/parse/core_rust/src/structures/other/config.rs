@@ -1,6 +1,5 @@
-use std::collections::HashMap;
-
 use crate::base_traits::{Combinator, Id};
+use std::collections::HashMap;
 
 pub struct Config {
     pub(crate) string: String,
@@ -9,9 +8,6 @@ pub struct Config {
 
 impl Config {
     pub(crate) fn new(string: String) -> Self {
-        Config {
-            string,
-            symbol_table: HashMap::new(),
-        }
+        Config { string, symbol_table: HashMap::new() }
     }
 }

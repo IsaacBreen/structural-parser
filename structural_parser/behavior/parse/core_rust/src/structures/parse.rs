@@ -1,6 +1,3 @@
-use pyo3::prelude::*;
-use pyo3::types::PyDict;
-
 use crate::base_traits::Id;
 use crate::combinator::combinators::{Choice, Repeat, Sequence};
 use crate::other::config::Config;
@@ -8,6 +5,8 @@ use crate::other::parseresult::ParseResult;
 use crate::other::session::Session;
 use crate::other::state::{ImmutableState, MutableState};
 use crate::terminal::terminals::{Literal, NoneProxy, Regex};
+use pyo3::prelude::*;
+use pyo3::types::PyDict;
 
 #[pyfunction]
 pub(crate) fn parse(start_id: Id, string: &str, symbol_table: &PyDict) -> ParseResult {

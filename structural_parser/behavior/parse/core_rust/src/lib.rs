@@ -4,7 +4,6 @@ static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 extern crate assert_matches;
 
 use pyo3::prelude::*;
-
 pub use structures::other::state::ImmutableState;
 pub use structures::*;
 

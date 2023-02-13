@@ -1,6 +1,5 @@
-use std::cmp::min;
-
 use pyo3::prelude::*;
+use std::cmp::min;
 
 #[pyclass]
 #[derive(PartialEq, Eq, Clone, Debug)]
@@ -10,9 +9,7 @@ pub struct ControlFlowManagerMutableState {
 
 impl ControlFlowManagerMutableState {
     pub(crate) fn new() -> Self {
-        ControlFlowManagerMutableState {
-            history: Vec::new(),
-        }
+        ControlFlowManagerMutableState { history: Vec::new() }
     }
 }
 

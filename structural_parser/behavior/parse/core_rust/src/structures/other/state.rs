@@ -1,10 +1,9 @@
-use pyo3::prelude::*;
-
 use crate::base_traits::Id;
 use crate::other::controlflowmanager::{
     ControlFlowManagerImmutableState, ControlFlowManagerMutableState,
 };
 use crate::other::parseresult::ParseResult;
+use pyo3::prelude::*;
 
 #[derive(PartialEq, Eq, Clone, Debug)]
 pub struct ParseArgs {
@@ -71,8 +70,6 @@ impl ImmutableState {
 
 impl MutableState {
     pub(crate) fn new() -> Self {
-        MutableState {
-            flow: ControlFlowManagerMutableState::new(),
-        }
+        MutableState { flow: ControlFlowManagerMutableState::new() }
     }
 }

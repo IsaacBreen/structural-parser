@@ -1,8 +1,6 @@
 use crate::base_traits::Id;
-
 use crate::other::parseresult::ParseResult;
 use crate::other::postponed_init::PostponedInit;
-
 use crate::other::state::{ImmutableState, MutableState};
 
 pub fn persist_until_all_satisfied<ParseFn, StateStepFn, CombineResultValuesFn>(
@@ -84,10 +82,7 @@ where
     let mut immutable_state = immutable_state.clone();
 
     loop {
-        immutable_state
-            .carried
-            .flow
-            .alloc(&mut mutable_state.flow, 1);
+        immutable_state.carried.flow.alloc(&mut mutable_state.flow, 1);
 
         if immutable_state
             .carried
@@ -107,10 +102,7 @@ where
                     .forget_subsequent(&mut mutable_state.flow, flow_cursor_after);
                 immutable_state = state_prev;
                 if greedy
-                    && immutable_state
-                        .carried
-                        .flow
-                        .get(&mut mutable_state.flow, flow_cursor_before)
+                    && immutable_state.carried.flow.get(&mut mutable_state.flow, flow_cursor_before)
                         == 0
                 {
                     immutable_state.carried.flow = immutable_state
@@ -145,16 +137,9 @@ where
                     .forget_subsequent(&mut mutable_state.flow, cursor)
                     .increment(&mut mutable_state.flow, cursor)
                     .backtrack(1);
-                parse_result.carried.flow = parse_result
-                    .carried
-                    .flow
-                    .increment(&mut mutable_state.flow, cursor);
-                if parse_result
-                    .carried
-                    .flow
-                    .get(&mut mutable_state.flow, cursor)
-                    >= 2
-                {
+                parse_result.carried.flow =
+                    parse_result.carried.flow.increment(&mut mutable_state.flow, cursor);
+                if parse_result.carried.flow.get(&mut mutable_state.flow, cursor) >= 2 {
                     continue;
                 }
             }
@@ -199,10 +184,7 @@ where
                 .forget_subsequent(&mut mutable_state.flow, flow_cursor_after);
             immutable_state = state_prev;
             if greedy
-                && immutable_state
-                    .carried
-                    .flow
-                    .get(&mut mutable_state.flow, flow_cursor_before)
+                && immutable_state.carried.flow.get(&mut mutable_state.flow, flow_cursor_before)
                     == 0
             {
                 immutable_state.carried.flow = immutable_state
@@ -236,10 +218,7 @@ where
     CombineResultValuesFn: Fn(Vec<PostponedInit>) -> PostponedInit,
 {
     let mut immutable_state = immutable_state.clone();
-    immutable_state
-        .carried
-        .flow
-        .alloc(&mut mutable_state.flow, 1);
+    immutable_state.carried.flow.alloc(&mut mutable_state.flow, 1);
     if immutable_state
         .carried
         .flow
