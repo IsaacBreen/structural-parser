@@ -81,10 +81,10 @@ pub fn recurse_without_initial_value<ParseFn, StateStepFn, CombineResultValuesFn
 where
     ParseFn: FnMut(&mut MutableState, &ImmutableState) -> Result<ParseResult, String>,
     StateStepFn: Fn(&mut ImmutableState, &ParseResult),
-    CombineResultValuesFn: Fn(Vec<Box<PostponedInit>>) -> PostponedInit,
+    CombineResultValuesFn: Fn(Vec<PostponedInit>) -> PostponedInit,
 {
     let mut continuation_stack: Vec<(ImmutableState, usize)> = vec![];
-    let mut result_values: Vec<Box<PostponedInit>> = vec![];
+    let mut result_values: Vec<PostponedInit> = vec![];
     let mut immutable_state = immutable_state.clone();
 
     loop {
@@ -169,7 +169,7 @@ where
                 .get(&mut mutable_state.flow, immutable_state.carried.flow.cursor)
                 == usize::from(greedy)
             {
-                result_values.push(Box::from(parse_result.value));
+                result_values.push(parse_result.value);
                 return Ok(ParseResult {
                     value: combine_result_values(result_values),
                     carried: parse_result.carried,
@@ -178,7 +178,7 @@ where
                 continuation_stack
                     .push((immutable_state.clone(), parse_result.carried.flow.cursor));
                 state_step(&mut immutable_state, &parse_result);
-                result_values.push(Box::from(parse_result.value));
+                result_values.push(parse_result.value);
             }
             continue;
         }
@@ -237,7 +237,7 @@ pub fn recurse_with_initial_value<ParseFn, StateStepFn, CombineResultValuesFn>(
 where
     ParseFn: FnMut(&mut MutableState, &ImmutableState) -> Result<ParseResult, String>,
     StateStepFn: Fn(&mut ImmutableState, &ParseResult),
-    CombineResultValuesFn: Fn(Vec<Box<PostponedInit>>) -> PostponedInit,
+    CombineResultValuesFn: Fn(Vec<PostponedInit>) -> PostponedInit,
 {
     let mut immutable_state = immutable_state.clone();
     immutable_state

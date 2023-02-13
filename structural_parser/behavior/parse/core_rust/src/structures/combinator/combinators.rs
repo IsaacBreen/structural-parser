@@ -112,12 +112,12 @@ impl Combinator for Repeat {
             immutable_state.carried = result.carried.clone();
         };
 
-        let combine_result_values = |result_values: Vec<Box<PostponedInit>>| -> PostponedInit {
+        let combine_result_values = |result_values: Vec<PostponedInit>| -> PostponedInit {
             PostponedInit {
                 id,
                 items: result_values
                     .into_iter()
-                    .map(|x| Arg::PostponedInit(*x))
+                    .map(|x| Arg::PostponedInit(x))
                     .collect(),
             }
         };
@@ -215,11 +215,11 @@ impl Combinator for Choice {
             immutable_state.carried.flow = result.carried.flow.clone();
         };
 
-        let combine_result_values = |result_values: Vec<Box<PostponedInit>>| -> PostponedInit {
+        let combine_result_values = |result_values: Vec<PostponedInit>| -> PostponedInit {
             let result_value_last = result_values.into_iter().last().unwrap();
             PostponedInit {
                 id,
-                items: vec![Arg::PostponedInit(*result_value_last)],
+                items: vec![Arg::PostponedInit(result_value_last)],
             }
         };
 
