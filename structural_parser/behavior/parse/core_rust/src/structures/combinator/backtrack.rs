@@ -15,11 +15,15 @@ pub fn persist_until_all_satisfied<ParseFn, StateStepFn, CombineResultValuesFn>(
     combine_result_values: CombineResultValuesFn,
 ) -> Result<ParseResult, String>
 where
-    ParseFn: FnMut(&mut MutableState, &ImmutableState, &Config, &mut Session) -> Result<ParseResult, String>,
+    ParseFn: FnMut(
+        &mut MutableState,
+        &ImmutableState,
+        &Config,
+        &mut Session,
+    ) -> Result<ParseResult, String>,
     StateStepFn: Fn(&mut ImmutableState, &ParseResult),
-    CombineResultValuesFn: Fn(Vec<PostponedInit>) -> PostponedInit
+    CombineResultValuesFn: Fn(Vec<PostponedInit>) -> PostponedInit,
 {
-
     let mut immutable_state = immutable_state.clone();
     let mut continuation_stack = vec![];
     let mut result_values = vec![];
@@ -29,7 +33,6 @@ where
         let result = parse_fns[i](mutable_state, &immutable_state, config, session);
 
         if let Ok(parse_result) = result {
-
             if immutable_state.carried.flow.cursor != parse_result.carried.flow.cursor {
                 continuation_stack.push((
                     i,
@@ -80,9 +83,8 @@ pub fn recurse_without_initial_value<ParseFn, StateStepFn, CombineResultValuesFn
 where
     ParseFn: FnMut(&mut MutableState, &ImmutableState) -> Result<ParseResult, String>,
     StateStepFn: Fn(&mut ImmutableState, &ParseResult),
-    CombineResultValuesFn: Fn(Vec<Box<PostponedInit>>) -> PostponedInit
+    CombineResultValuesFn: Fn(Vec<Box<PostponedInit>>) -> PostponedInit,
 {
-
     let mut continuation_stack: Vec<(ImmutableState, usize)> = vec![];
     let mut result_values: Vec<Box<PostponedInit>> = vec![];
     let mut immutable_state = immutable_state.clone();
