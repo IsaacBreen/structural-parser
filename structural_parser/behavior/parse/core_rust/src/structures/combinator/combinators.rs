@@ -459,7 +459,7 @@ mod tests {
             .map(|(i, x)| (i as Id, Box::new(x) as Box<dyn Combinator>))
             .collect();
         let mut session = Session::default();
-        let mut mutable_state = MutableState::new();
+        let mutable_state = MutableState::new();
         let immutable_state = ImmutableState::new();
         let mut config = Config {
             symbol_table,
@@ -736,7 +736,7 @@ mod tests {
         .map(|(i, x)| (i as Id, x))
         .collect();
         let mut session = Session::default();
-        let mut mutable_state = MutableState::new();
+        let mutable_state = MutableState::new();
         let immutable_state = ImmutableState::new();
         let mut config = Config {
             symbol_table,
@@ -867,7 +867,7 @@ mod tests {
         .map(|(i, x)| (i as Id, x))
         .collect();
         let mut session = Session::default();
-        let mut mutable_state = MutableState::new();
+        let mutable_state = MutableState::new();
         let immutable_state = ImmutableState::new();
         let mut config = Config {
             symbol_table,
@@ -1755,7 +1755,7 @@ mod tests {
         let result = start
             .parse_generator(
                 7,
-                &mut mutable_state.clone(),
+                &mut mutable_state,
                 &immutable_state,
                 &config,
                 &mut session,
@@ -1854,7 +1854,7 @@ mod tests {
         .map(|(i, x)| (i as Id, x))
         .collect();
         let mut session = Session::default();
-        let mut mutable_state = MutableState::new();
+        let mutable_state = MutableState::new();
         let immutable_state = ImmutableState::new();
         let mut config = Config {
             symbol_table,
