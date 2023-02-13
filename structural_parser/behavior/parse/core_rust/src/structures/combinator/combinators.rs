@@ -63,34 +63,41 @@ impl Combinator for Sequence {
     ) -> Result<ParseResult, String> {
         session.register_hit("Call: Sequence::parse_generator");
 
-        fn state_step(
-            _id: Id,
-            _mutable_state: &mut MutableState,
-            immutable_state: &mut ImmutableState,
-            result: &ParseResult,
-        ) {
+        let parse_fns = self.args.iter().map(|id| {
+            let node = config.symbol_table.get(id).unwrap();
+            move |mutable_state: &mut MutableState, immutable_state: &ImmutableState, config: &Config, session: &mut Session| {
+                node.parse_generator(
+                   *id,
+                    mutable_state,
+                    immutable_state,
+                    config,
+                    session,
+                )
+            }
+        }).collect();
+
+        let state_step = | immutable_state: &mut ImmutableState, result: &ParseResult| {
             if result.carried.string_match_state != immutable_state.carried.string_match_state {
                 // The input has advanced, so we relax the left-recursion avoidance stuff.
                 immutable_state.skip = vec![];
                 immutable_state.left_inject = None;
             }
             immutable_state.carried = result.carried.clone();
-        }
+        };
 
-        fn combine_result_values(id: Id, result_values: Vec<PostponedInit>) -> PostponedInit {
+        let combine_result_values = |result_values: Vec<PostponedInit>| -> PostponedInit {
             PostponedInit {
                 id,
                 items: result_values.into_iter().map(Arg::PostponedInit).collect(),
             }
-        }
+        };
 
         persist_until_all_satisfied(
-            id,
-            &self.args,
             mutable_state,
             immutable_state,
             config,
             session,
+            parse_fns,
             state_step,
             combine_result_values,
         )
@@ -108,50 +115,35 @@ impl Combinator for Repeat {
     ) -> Result<ParseResult, String> {
         session.register_hit("Call: Repeat::parse_generator");
 
-        fn state_step(
-            _id: Id,
-            _mutable_state: &mut MutableState,
-            immutable_state: &mut ImmutableState,
-            result: &ParseResult,
-        ) {
+        let state_step = | immutable_state: &mut ImmutableState, result: &ParseResult| {
             // TODO: Shouldn't be necessary to clone. Update state_step to take in only what it needs from the result (which should just be the carried state).
             immutable_state.carried = result.carried.clone();
-        }
+        };
 
-        fn combine_result_values(id: Id, result_values: Vec<Box<PostponedInit>>) -> PostponedInit {
+        let combine_result_values = | result_values: Vec<Box<PostponedInit>>| -> PostponedInit {
             PostponedInit {
                 id,
                 items: result_values.into_iter().map(|x| Arg::PostponedInit(*x)).collect(),
             }
-        }
+        };
 
-        fn parse_inner(
-            to: &Repeat,
-            mutable_state: &mut MutableState,
-            immutable_state: &ImmutableState,
-            config: &Config,
-            session: &mut Session,
-        ) -> Result<ParseResult, String> {
+        let parse_inner = | mutable_state: &mut MutableState, immutable_state: &ImmutableState | -> Result<ParseResult, String> {
             // Parse with the inner combinator
-            config.symbol_table.get(&to.arg).unwrap().parse_generator(
-                to.arg,
+            config.symbol_table.get(&self.arg).unwrap().parse_generator(
+                self.arg,
                 mutable_state,
                 immutable_state,
                 config,
                 session,
             )
-        }
+        };
 
         recurse_with_initial_value(
-            self,
-            id,
             mutable_state,
             immutable_state,
-            config,
-            session,
             parse_inner,
             state_step,
-            combine_result_values,
+            &combine_result_values,
             true,
         )
     }
@@ -211,12 +203,11 @@ impl Combinator for Choice {
             to: id,
         });
 
-        fn state_step(
-            id: Id,
-            _mutable_state: &mut MutableState,
-            immutable_state: &mut ImmutableState,
-            result: &ParseResult,
-        ) {
+        if immutable_state.skip.len() > session.get_stat("max skip length") as usize {
+            session.set_stat("max skip length", immutable_state.skip.len() as i32);
+        }
+
+        let state_step = | immutable_state: &mut ImmutableState, result: &ParseResult| {
             immutable_state.left_inject = Option::from((
                 ParseArgs {
                     value: immutable_state.carried.string_match_state.clone(),
@@ -225,23 +216,17 @@ impl Combinator for Choice {
                 result.clone(),
             ));
             immutable_state.carried.flow = result.carried.flow.clone();
-        }
+        };
 
-        fn combine_result_values(id: Id, result_values: Vec<Box<PostponedInit>>) -> PostponedInit {
+        let combine_result_values = |result_values: Vec<Box<PostponedInit>>| -> PostponedInit {
             let result_value_last = result_values.into_iter().last().unwrap();
             PostponedInit {
                 id,
                 items: vec![Arg::PostponedInit(*result_value_last)],
             }
-        }
+        };
 
-        fn make_choice(
-            to: &Choice,
-            mutable_state: &mut MutableState,
-            immutable_state: &ImmutableState,
-            config: &Config,
-            session: &mut Session,
-        ) -> Result<ParseResult, String> {
+        let make_choice = | mutable_state: &mut MutableState, immutable_state: &ImmutableState| -> Result<ParseResult, String> {
             session.register_hit("Call: Choice::make_choice");
 
             let mut immutable_state = immutable_state.clone();
@@ -258,7 +243,7 @@ impl Combinator for Choice {
 
             immutable_state.carried.flow.alloc(
                 &mut mutable_state.flow,
-                get_most_significant_bit(to.args.len()),
+                get_most_significant_bit(self.args.len()),
             );
 
             loop {
@@ -267,12 +252,12 @@ impl Combinator for Choice {
                     .flow
                     .get(&mut mutable_state.flow, immutable_state.carried.flow.cursor);
 
-                if i >= to.args.len() {
+                if i >= self.args.len() {
                     debug_assert!(!immutable_state.carried.flow.backtracking());
                     return Err("Backtrack".to_string());
                 }
 
-                let to_i_id = to.args[i];
+                let to_i_id = self.args[i];
                 let to_i = config.symbol_table.get(&to_i_id).unwrap();
 
                 let result = to_i.parse_generator(
@@ -288,7 +273,7 @@ impl Combinator for Choice {
                     return result;
                 }
 
-                if i + 1 == to.args.len() {
+                if i + 1 == self.args.len() {
                     return result;
                 }
 
@@ -300,18 +285,14 @@ impl Combinator for Choice {
                     .increment(&mut mutable_state.flow, cursor);
                 session.register_hit("Choice::make_choice: Backtrack");
             }
-        }
+        };
 
         recurse_without_initial_value(
-            self,
-            id,
             mutable_state,
             &immutable_state,
-            config,
-            session,
             make_choice,
             state_step,
-            combine_result_values,
+            &combine_result_values,
             false,
         )
     }
