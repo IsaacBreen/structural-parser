@@ -51,18 +51,18 @@ impl Repeat {
     }
 }
 
-impl Combinator for Sequence {
+impl<Subject> Combinator<Subject> for Sequence {
     fn parse_generator(
         &self,
         id: Id,
         mutable_state: &mut MutableState,
         immutable_state: &ImmutableState,
-        config: &Config,
+        config: &Config<Subject>,
         session: &mut Session,
     ) -> Result<ParseResult, String> {
         session.register_hit("Call: Sequence::parse_generator");
 
-        let children: Vec<&Box<dyn Combinator>> =
+        let children: Vec<&Box<dyn Combinator<Subject>>> =
             self.args.iter().map(|id_child| config.symbol_table.get(id_child).unwrap()).collect();
 
         let parse =
@@ -103,13 +103,13 @@ impl Combinator for Sequence {
     }
 }
 
-impl Combinator for Repeat {
+impl<Subject> Combinator<Subject> for Repeat {
     fn parse_generator(
         &self,
         id: Id,
         mutable_state: &mut MutableState,
         immutable_state: &ImmutableState,
-        config: &Config,
+        config: &Config<Subject>,
         session: &mut Session,
     ) -> Result<ParseResult, String> {
         session.register_hit("Call: Repeat::parse_generator");
@@ -122,7 +122,7 @@ impl Combinator for Repeat {
         let combine_result_values = |result_values: Vec<PostponedInit>| -> PostponedInit {
             PostponedInit {
                 id,
-                items: result_values.into_iter().map(|x| Arg::PostponedInit(x)).collect(),
+                items: result_values.into_iter().map(Arg::PostponedInit).collect(),
             }
         };
 
@@ -150,13 +150,13 @@ impl Combinator for Repeat {
     }
 }
 
-impl Combinator for Choice {
+impl<Subject> Combinator<Subject> for Choice {
     fn parse_generator(
         &self,
         id: Id,
         mutable_state: &mut MutableState,
         immutable_state: &ImmutableState,
-        config: &Config,
+        config: &Config<Subject>,
         session: &mut Session,
     ) -> Result<ParseResult, String> {
         session.register_hit("Call: Choice::parse_generator");
@@ -303,6 +303,9 @@ mod tests {
     use std::fs::File;
     use std::io::Read;
     use test_case::test_case;
+    use fancy_regex;
+
+
 
     #[test]
     fn test_sequence() {
@@ -312,7 +315,7 @@ mod tests {
         let symbol_table = vec![literal1, literal2]
             .into_iter()
             .enumerate()
-            .map(|(i, x)| (i as Id, Box::new(x) as Box<dyn Combinator>))
+            .map(|(i, x)| (i as Id, Box::new(x) as Box<dyn Combinator<String>>))
             .collect();
         let mut session = Session::default();
         let mut mutable_state = MutableState::new();
@@ -351,10 +354,10 @@ mod tests {
         let literal1 = Literal { value: "abc".to_string() };
         let literal2 = Literal { value: "def".to_string() };
         let choice = Choice { args: vec![0, 1] };
-        let symbol_table: HashMap<Id, Box<dyn Combinator>> = vec![literal1, literal2]
+        let symbol_table: HashMap<Id, Box<dyn Combinator<String>>> = vec![literal1, literal2]
             .into_iter()
             .enumerate()
-            .map(|(i, x)| (i as Id, Box::new(x) as Box<dyn Combinator>))
+            .map(|(i, x)| (i as Id, Box::new(x) as Box<dyn Combinator<String>>))
             .collect();
         let mut session = Session::default();
         let mut mutable_state = MutableState::new();
@@ -408,7 +411,7 @@ mod tests {
         let symbol_table = vec![literal1]
             .into_iter()
             .enumerate()
-            .map(|(i, x)| (i as Id, Box::new(x) as Box<dyn Combinator>))
+            .map(|(i, x)| (i as Id, Box::new(x) as Box<dyn Combinator<String>>))
             .collect();
         let mut session = Session::default();
         let mutable_state = MutableState::new();
@@ -604,12 +607,12 @@ mod tests {
         let start = Sequence { args: vec![4, 5] };
 
         let symbol_table = vec![
-            Box::new(literal1) as Box<dyn Combinator>,
-            Box::new(literal2) as Box<dyn Combinator>,
-            Box::new(choice) as Box<dyn Combinator>,
-            Box::new(sequence) as Box<dyn Combinator>,
-            Box::new(class) as Box<dyn Combinator>,
-            Box::new(end) as Box<dyn Combinator>,
+            Box::new(literal1) as Box<dyn Combinator<String>>,
+            Box::new(literal2) as Box<dyn Combinator<String>>,
+            Box::new(choice) as Box<dyn Combinator<String>>,
+            Box::new(sequence) as Box<dyn Combinator<String>>,
+            Box::new(class) as Box<dyn Combinator<String>>,
+            Box::new(end) as Box<dyn Combinator<String>>,
         ]
         .into_iter()
         .enumerate()
@@ -718,13 +721,13 @@ mod tests {
         let start = Sequence { args: vec![3, 6] };
 
         let symbol_table = vec![
-            Box::new(literal1) as Box<dyn Combinator>,
-            Box::new(literal2) as Box<dyn Combinator>,
-            Box::new(literal3) as Box<dyn Combinator>,
-            Box::new(choice) as Box<dyn Combinator>,
-            Box::new(sequence1) as Box<dyn Combinator>,
-            Box::new(sequence2) as Box<dyn Combinator>,
-            Box::new(end) as Box<dyn Combinator>,
+            Box::new(literal1) as Box<dyn Combinator<String>>,
+            Box::new(literal2) as Box<dyn Combinator<String>>,
+            Box::new(literal3) as Box<dyn Combinator<String>>,
+            Box::new(choice) as Box<dyn Combinator<String>>,
+            Box::new(sequence1) as Box<dyn Combinator<String>>,
+            Box::new(sequence2) as Box<dyn Combinator<String>>,
+            Box::new(end) as Box<dyn Combinator<String>>,
         ]
         .into_iter()
         .enumerate()
@@ -818,12 +821,12 @@ mod tests {
         let start = Sequence { args: vec![3, 5] };
 
         let symbol_table = vec![
-            Box::new(literal1) as Box<dyn Combinator>,
-            Box::new(literal2) as Box<dyn Combinator>,
-            Box::new(literal3) as Box<dyn Combinator>,
-            Box::new(choice) as Box<dyn Combinator>,
-            Box::new(sequence1) as Box<dyn Combinator>,
-            Box::new(end) as Box<dyn Combinator>,
+            Box::new(literal1) as Box<dyn Combinator<String>>,
+            Box::new(literal2) as Box<dyn Combinator<String>>,
+            Box::new(literal3) as Box<dyn Combinator<String>>,
+            Box::new(choice) as Box<dyn Combinator<String>>,
+            Box::new(sequence1) as Box<dyn Combinator<String>>,
+            Box::new(end) as Box<dyn Combinator<String>>,
         ]
         .into_iter()
         .enumerate()
@@ -1117,13 +1120,13 @@ mod tests {
         let start = Sequence { args: vec![4, 6] };
 
         let symbol_table = vec![
-            Box::new(literal1) as Box<dyn Combinator>,
-            Box::new(literal2) as Box<dyn Combinator>,
-            Box::new(literal3) as Box<dyn Combinator>,
-            Box::new(choice1) as Box<dyn Combinator>,
-            Box::new(choice2) as Box<dyn Combinator>,
-            Box::new(sequence) as Box<dyn Combinator>,
-            Box::new(end) as Box<dyn Combinator>,
+            Box::new(literal1) as Box<dyn Combinator<String>>,
+            Box::new(literal2) as Box<dyn Combinator<String>>,
+            Box::new(literal3) as Box<dyn Combinator<String>>,
+            Box::new(choice1) as Box<dyn Combinator<String>>,
+            Box::new(choice2) as Box<dyn Combinator<String>>,
+            Box::new(sequence) as Box<dyn Combinator<String>>,
+            Box::new(end) as Box<dyn Combinator<String>>,
         ]
         .into_iter()
         .enumerate()
@@ -1561,13 +1564,13 @@ mod tests {
         let start = Sequence { args: vec![5, 6] }; //7
 
         let symbol_table = vec![
-            Box::new(literal1) as Box<dyn Combinator>,
-            Box::new(literal2) as Box<dyn Combinator>,
-            Box::new(choice1) as Box<dyn Combinator>,
-            Box::new(choice2) as Box<dyn Combinator>,
-            Box::new(sequence1) as Box<dyn Combinator>,
-            Box::new(sequence2) as Box<dyn Combinator>,
-            Box::new(end) as Box<dyn Combinator>,
+            Box::new(literal1) as Box<dyn Combinator<String>>,
+            Box::new(literal2) as Box<dyn Combinator<String>>,
+            Box::new(choice1) as Box<dyn Combinator<String>>,
+            Box::new(choice2) as Box<dyn Combinator<String>>,
+            Box::new(sequence1) as Box<dyn Combinator<String>>,
+            Box::new(sequence2) as Box<dyn Combinator<String>>,
+            Box::new(end) as Box<dyn Combinator<String>>,
         ]
         .into_iter()
         .enumerate()
@@ -1788,62 +1791,62 @@ mod tests {
     #[test_case("test/data/generated_0500.json"; "generated_0500.json")]
     #[test_case("test/data/generated_5000.json"; "generated_5000.json")]
     fn test_json(path: &str) {
-        let symbol_table: HashMap<Id, Box<dyn Combinator>> = vec![
-            (0, Box::new(Sequence { args: vec![1, 50] }) as Box<dyn Combinator>),
-            (1, Box::new(Sequence { args: vec![2] }) as Box<dyn Combinator>),
-            (2, Box::new(Choice { args: vec![3, 17] }) as Box<dyn Combinator>),
-            (3, Box::new(Sequence { args: vec![4, 7, 48] }) as Box<dyn Combinator>),
-            (4, Box::new(Sequence { args: vec![5, 6] }) as Box<dyn Combinator>),
-            (5, Box::new(Regex::new(r"\s*".to_string())) as Box<dyn Combinator>),
-            (6, Box::new(Literal { value: "{".to_string() }) as Box<dyn Combinator>),
-            (7, Box::new(Choice { args: vec![8, 26] }) as Box<dyn Combinator>),
-            (8, Box::new(Sequence { args: vec![9, 46] }) as Box<dyn Combinator>),
-            (9, Box::new(Sequence { args: vec![10, 13, 15] }) as Box<dyn Combinator>),
-            (10, Box::new(Sequence { args: vec![11] }) as Box<dyn Combinator>),
-            (11, Box::new(Sequence { args: vec![5, 12] }) as Box<dyn Combinator>),
-            (12, Box::new(Regex::new(r#""[^"]*""#.to_string())) as Box<dyn Combinator>),
-            (13, Box::new(Sequence { args: vec![5, 14] }) as Box<dyn Combinator>),
-            (14, Box::new(Literal { value: ":".to_string() }) as Box<dyn Combinator>),
-            (15, Box::new(Sequence { args: vec![16] }) as Box<dyn Combinator>),
-            (16, Box::new(Choice { args: vec![3, 17, 10, 29, 37, 43] }) as Box<dyn Combinator>),
-            (17, Box::new(Sequence { args: vec![18, 20, 27] }) as Box<dyn Combinator>),
-            (18, Box::new(Sequence { args: vec![5, 19] }) as Box<dyn Combinator>),
-            (19, Box::new(Literal { value: "[".to_string() }) as Box<dyn Combinator>),
-            (20, Box::new(Choice { args: vec![21, 26] }) as Box<dyn Combinator>),
-            (21, Box::new(Sequence { args: vec![15, 22] }) as Box<dyn Combinator>),
-            (22, Box::new(Repeat { arg: 23 }) as Box<dyn Combinator>),
-            (23, Box::new(Sequence { args: vec![24, 15] }) as Box<dyn Combinator>),
-            (24, Box::new(Sequence { args: vec![5, 25] }) as Box<dyn Combinator>),
-            (25, Box::new(Literal { value: ",".to_string() }) as Box<dyn Combinator>),
-            (26, Box::new(NoneProxy {}) as Box<dyn Combinator>),
-            (27, Box::new(Sequence { args: vec![5, 28] }) as Box<dyn Combinator>),
-            (28, Box::new(Literal { value: "]".to_string() }) as Box<dyn Combinator>),
-            (29, Box::new(Sequence { args: vec![30] }) as Box<dyn Combinator>),
-            (30, Box::new(Choice { args: vec![31, 34] }) as Box<dyn Combinator>),
-            (31, Box::new(Sequence { args: vec![32] }) as Box<dyn Combinator>),
-            (32, Box::new(Sequence { args: vec![5, 33] }) as Box<dyn Combinator>),
+        let symbol_table: HashMap<Id, Box<dyn Combinator<String>>> = vec![
+            (0, Box::new(Sequence { args: vec![1, 50] }) as Box<dyn Combinator<String>>),
+            (1, Box::new(Sequence { args: vec![2] }) as Box<dyn Combinator<String>>),
+            (2, Box::new(Choice { args: vec![3, 17] }) as Box<dyn Combinator<String>>),
+            (3, Box::new(Sequence { args: vec![4, 7, 48] }) as Box<dyn Combinator<String>>),
+            (4, Box::new(Sequence { args: vec![5, 6] }) as Box<dyn Combinator<String>>),
+            (5, Box::new(Regex::new(r"\s*".to_string())) as Box<dyn Combinator<String>>),
+            (6, Box::new(Literal { value: "{".to_string() }) as Box<dyn Combinator<String>>),
+            (7, Box::new(Choice { args: vec![8, 26] }) as Box<dyn Combinator<String>>),
+            (8, Box::new(Sequence { args: vec![9, 46] }) as Box<dyn Combinator<String>>),
+            (9, Box::new(Sequence { args: vec![10, 13, 15] }) as Box<dyn Combinator<String>>),
+            (10, Box::new(Sequence { args: vec![11] }) as Box<dyn Combinator<String>>),
+            (11, Box::new(Sequence { args: vec![5, 12] }) as Box<dyn Combinator<String>>),
+            (12, Box::new(Regex::new(r#""[^"]*""#.to_string())) as Box<dyn Combinator<String>>),
+            (13, Box::new(Sequence { args: vec![5, 14] }) as Box<dyn Combinator<String>>),
+            (14, Box::new(Literal { value: ":".to_string() }) as Box<dyn Combinator<String>>),
+            (15, Box::new(Sequence { args: vec![16] }) as Box<dyn Combinator<String>>),
+            (16, Box::new(Choice { args: vec![3, 17, 10, 29, 37, 43] }) as Box<dyn Combinator<String>>),
+            (17, Box::new(Sequence { args: vec![18, 20, 27] }) as Box<dyn Combinator<String>>),
+            (18, Box::new(Sequence { args: vec![5, 19] }) as Box<dyn Combinator<String>>),
+            (19, Box::new(Literal { value: "[".to_string() }) as Box<dyn Combinator<String>>),
+            (20, Box::new(Choice { args: vec![21, 26] }) as Box<dyn Combinator<String>>),
+            (21, Box::new(Sequence { args: vec![15, 22] }) as Box<dyn Combinator<String>>),
+            (22, Box::new(Repeat { arg: 23 }) as Box<dyn Combinator<String>>),
+            (23, Box::new(Sequence { args: vec![24, 15] }) as Box<dyn Combinator<String>>),
+            (24, Box::new(Sequence { args: vec![5, 25] }) as Box<dyn Combinator<String>>),
+            (25, Box::new(Literal { value: ",".to_string() }) as Box<dyn Combinator<String>>),
+            (26, Box::new(NoneProxy {}) as Box<dyn Combinator<String>>),
+            (27, Box::new(Sequence { args: vec![5, 28] }) as Box<dyn Combinator<String>>),
+            (28, Box::new(Literal { value: "]".to_string() }) as Box<dyn Combinator<String>>),
+            (29, Box::new(Sequence { args: vec![30] }) as Box<dyn Combinator<String>>),
+            (30, Box::new(Choice { args: vec![31, 34] }) as Box<dyn Combinator<String>>),
+            (31, Box::new(Sequence { args: vec![32] }) as Box<dyn Combinator<String>>),
+            (32, Box::new(Sequence { args: vec![5, 33] }) as Box<dyn Combinator<String>>),
             (
                 33,
                 Box::new(Regex::new(r"-?(([1-9]\d*|0)\.\d*|(\.\d+))(e[+-]?\d+)?|inf".to_string()))
-                    as Box<dyn Combinator>,
+                    as Box<dyn Combinator<String>>,
             ),
-            (34, Box::new(Sequence { args: vec![35] }) as Box<dyn Combinator>),
-            (35, Box::new(Sequence { args: vec![5, 36] }) as Box<dyn Combinator>),
-            (36, Box::new(Regex::new(r"-?((0|[1-9]\d*))".to_string())) as Box<dyn Combinator>),
-            (37, Box::new(Sequence { args: vec![38] }) as Box<dyn Combinator>),
-            (38, Box::new(Choice { args: vec![39, 41] }) as Box<dyn Combinator>),
-            (39, Box::new(Sequence { args: vec![5, 40] }) as Box<dyn Combinator>),
-            (40, Box::new(Literal { value: "true".to_string() }) as Box<dyn Combinator>),
-            (41, Box::new(Sequence { args: vec![5, 42] }) as Box<dyn Combinator>),
-            (42, Box::new(Literal { value: "false".to_string() }) as Box<dyn Combinator>),
-            (43, Box::new(Sequence { args: vec![44] }) as Box<dyn Combinator>),
-            (44, Box::new(Sequence { args: vec![5, 45] }) as Box<dyn Combinator>),
-            (45, Box::new(Literal { value: "null".to_string() }) as Box<dyn Combinator>),
-            (46, Box::new(Repeat { arg: 47 }) as Box<dyn Combinator>),
-            (47, Box::new(Sequence { args: vec![24, 9] }) as Box<dyn Combinator>),
-            (48, Box::new(Sequence { args: vec![5, 49] }) as Box<dyn Combinator>),
-            (49, Box::new(Literal { value: "}".to_string() }) as Box<dyn Combinator>),
-            (50, Box::new(Literal { value: "\0".to_string() }) as Box<dyn Combinator>),
+            (34, Box::new(Sequence { args: vec![35] }) as Box<dyn Combinator<String>>),
+            (35, Box::new(Sequence { args: vec![5, 36] }) as Box<dyn Combinator<String>>),
+            (36, Box::new(Regex::new(r"-?((0|[1-9]\d*))".to_string())) as Box<dyn Combinator<String>>),
+            (37, Box::new(Sequence { args: vec![38] }) as Box<dyn Combinator<String>>),
+            (38, Box::new(Choice { args: vec![39, 41] }) as Box<dyn Combinator<String>>),
+            (39, Box::new(Sequence { args: vec![5, 40] }) as Box<dyn Combinator<String>>),
+            (40, Box::new(Literal { value: "true".to_string() }) as Box<dyn Combinator<String>>),
+            (41, Box::new(Sequence { args: vec![5, 42] }) as Box<dyn Combinator<String>>),
+            (42, Box::new(Literal { value: "false".to_string() }) as Box<dyn Combinator<String>>),
+            (43, Box::new(Sequence { args: vec![44] }) as Box<dyn Combinator<String>>),
+            (44, Box::new(Sequence { args: vec![5, 45] }) as Box<dyn Combinator<String>>),
+            (45, Box::new(Literal { value: "null".to_string() }) as Box<dyn Combinator<String>>),
+            (46, Box::new(Repeat { arg: 47 }) as Box<dyn Combinator<String>>),
+            (47, Box::new(Sequence { args: vec![24, 9] }) as Box<dyn Combinator<String>>),
+            (48, Box::new(Sequence { args: vec![5, 49] }) as Box<dyn Combinator<String>>),
+            (49, Box::new(Literal { value: "}".to_string() }) as Box<dyn Combinator<String>>),
+            (50, Box::new(Literal { value: "\0".to_string() }) as Box<dyn Combinator<String>>),
         ]
         .into_iter()
         .map(|(i, x)| (i as Id, x))
@@ -1875,10 +1878,10 @@ mod tests {
         println!("----------------------------------------");
         println!("Loading JSON from {:?}", path);
         let mut file = File::open(path).unwrap();
-        let mut contents = String::new();
-        file.read_to_string(&mut contents).unwrap();
+        let mut json_string = String::new();
+        file.read_to_string(&mut json_string).unwrap();
 
-        config.string = contents.to_string() + "\0";
+        config.string = json_string.to_string() + "\0";
         let result = start
             .parse_generator(start_id, &mut mutable_state, &immutable_state, &config, &mut session)
             .unwrap();
@@ -1888,5 +1891,76 @@ mod tests {
         );
 
         session.pretty_print();
+    }
+
+
+    //#[test_case("test/data/generated_0001.json"; "generated_0001.json")]
+    //#[test_case("test/data/generated_0005.json"; "generated_0005.json")]
+    //#[test_case("test/data/generated_0050.json"; "generated_0050.json")]
+    //#[test_case("test/data/generated_0500.json"; "generated_0500.json")]
+    //#[test_case("test/data/generated_5000.json"; "generated_5000.json")]
+    fn test_json_regex_tokenise_only(path: &str) {
+        let mut file = File::open(path).unwrap();
+        let mut json_string = String::new();
+        file.read_to_string(&mut json_string).unwrap();
+
+        let token_specification = vec![
+            ("NUMBER", r"-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?"),
+            ("STRING", r#""(?:\\.|[^"])*""#),
+            ("TRUE", r"true"),
+            ("FALSE", r"false"),
+            ("NULL", r"null"),
+            ("LBRACE", r"{"),
+            ("RBRACE", r"}"),
+            ("LBRACKET", r"\["),
+            ("RBRACKET", r"\]"),
+            ("COMMA", r","),
+            ("COLON", r":"),
+            ("WHITESPACE", r"\s+"),
+        ];
+
+
+        let combined_regex = token_specification
+            .iter()
+            .map(|(_, regex)| format!("({regex})"))
+            .collect::<Vec<String>>()
+            .join("|");
+
+        let combined_regex = format!("^({})", combined_regex);
+        let combined_regex = fancy_regex::Regex::new(combined_regex.as_str()).unwrap();
+
+
+        let bounds: Vec<usize> = combined_regex
+            .find_iter(json_string.as_str())
+            .map(|m| m.unwrap().start())
+            .collect();
+
+        println!("mean bounds: {}", bounds.iter().sum::<usize>() as f64 / bounds.len() as f64);
+
+        //let token_specification: Vec<(String, fancy_regex::Regex)> = token_specification
+        //    .iter()
+        //    .map(|(name, regex)| (name.to_string(), fancy_regex::Regex::new(regex).unwrap()))
+        //    .collect();
+        //
+        //let get_token = |s: &str, pos: usize| -> Option<(String, usize, usize)> {
+        //    for (tok_type, tok_regex) in &token_specification {
+        //        if let Ok(Some(mat)) = tok_regex.find(&s[pos..]) {
+        //            return Some((tok_type.to_string(), mat.start(), mat.end()));
+        //        }
+        //    }
+        //    None
+        //};
+        //
+        //let mut pos = 0;
+        //let endpos = json_string.len();
+        //
+        //while pos < endpos {
+        //    let (tok_type, start, end) = get_token(json_string.as_str(), pos).unwrap();
+        //    //let tok_value = &json_string[start..end];
+        //    pos += end;
+        //}
+        //
+        //assert_eq!(pos, endpos);
+
     }
 }

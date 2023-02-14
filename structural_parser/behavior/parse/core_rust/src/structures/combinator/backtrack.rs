@@ -124,8 +124,7 @@ where
 
         let result = parse(mutable_state, &immutable_state);
 
-        if result.is_ok() {
-            let mut parse_result = result.unwrap();
+        if let Ok(mut parse_result) = result {
             if greedy
                 && parse_result.carried.string_match_state
                     == immutable_state.carried.string_match_state

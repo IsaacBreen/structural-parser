@@ -50,13 +50,13 @@ impl NoneProxy {
     }
 }
 
-impl Combinator for Literal {
+impl Combinator<String> for Literal {
     fn parse_generator(
         &self,
         id: Id,
         _mutable_state: &mut MutableState,
         immutable_state: &ImmutableState,
-        config: &Config,
+        config: &Config<String>,
         session: &mut Session,
     ) -> Result<ParseResult, String> {
         // Left-injectors prohibit terminals from matching
@@ -79,13 +79,13 @@ impl Combinator for Literal {
     }
 }
 
-impl Combinator for Regex {
+impl Combinator<String> for Regex {
     fn parse_generator(
         &self,
         id: Id,
         _mutable_state: &mut MutableState,
         immutable_state: &ImmutableState,
-        config: &Config,
+        config: &Config<String>,
         session: &mut Session,
     ) -> Result<ParseResult, String> {
         // Left-injectors prohibit terminals from matching
@@ -109,13 +109,13 @@ impl Combinator for Regex {
     }
 }
 
-impl Combinator for NoneProxy {
+impl<Subject> Combinator<Subject> for NoneProxy {
     fn parse_generator(
         &self,
         id: Id,
         _mutable_state: &mut MutableState,
         immutable_state: &ImmutableState,
-        _config: &Config,
+        _config: &Config<Subject>,
         _session: &mut Session,
     ) -> Result<ParseResult, String> {
         // Left-injectors prohibit terminals from matching
