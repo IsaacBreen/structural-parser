@@ -19,9 +19,6 @@ pub struct Regex {
     pub(crate) regex: fancy_regex::Regex,
 }
 
-#[pyclass]
-#[derive(PartialEq, Eq, Clone, Debug)]
-pub struct NoneProxy {}
 
 #[pymethods]
 impl Literal {
@@ -42,14 +39,6 @@ impl Regex {
     }
 }
 
-#[pymethods]
-impl NoneProxy {
-    #[new]
-    pub fn new() -> Self {
-        NoneProxy {}
-    }
-}
-
 impl Combinator<String> for Literal {
     fn parse_generator(
         &self,
@@ -63,7 +52,7 @@ impl Combinator<String> for Literal {
         if immutable_state.left_inject.is_some() {
             return Err("Left-injector".to_string());
         }
-        let value = &config.string[immutable_state.carried.string_match_state.index..];
+        let value = &config.subject[immutable_state.carried.string_match_state.index..];
         if value.starts_with(&self.value) {
             session.register_hit("Literal match");
             // Return the result
@@ -92,7 +81,7 @@ impl Combinator<String> for Regex {
         if immutable_state.left_inject.is_some() {
             return Err("Left-injector".to_string());
         }
-        let value = &config.string[immutable_state.carried.string_match_state.index..];
+        let value = &config.subject[immutable_state.carried.string_match_state.index..];
         let result = self.regex.find(value).unwrap();
         if let Some(matches) = result {
             session.register_hit("Regex match");
@@ -106,26 +95,6 @@ impl Combinator<String> for Regex {
         }
         session.register_hit("Regex mismatch");
         Err("Mismatch".to_string())
-    }
-}
-
-impl<Subject> Combinator<Subject> for NoneProxy {
-    fn parse_generator(
-        &self,
-        id: Id,
-        _mutable_state: &mut MutableState,
-        immutable_state: &ImmutableState,
-        _config: &Config<Subject>,
-        _session: &mut Session,
-    ) -> Result<ParseResult, String> {
-        // Left-injectors prohibit terminals from matching
-        if immutable_state.left_inject.is_some() {
-            return Err("Left-injector".to_string());
-        }
-        Ok(ParseResult {
-            value: PostponedInit { id, items: vec![] },
-            carried: immutable_state.carried.clone(),
-        })
     }
 }
 
@@ -150,7 +119,7 @@ mod tests {
             .parse_generator(id, &mut mutable_state, &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(result.value, PostponedInit { id, items: vec![Arg::String("abc".to_string())] });
-        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "");
+        assert_eq!(result.carried.string_match_state.get_leftover(config.subject.as_str()), "");
     }
 
     #[test]
@@ -166,7 +135,7 @@ mod tests {
             .parse_generator(id, &mut mutable_state, &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(result.value, PostponedInit { id, items: vec![Arg::String("abc".to_string())] });
-        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "");
+        assert_eq!(result.carried.string_match_state.get_leftover(config.subject.as_str()), "");
     }
 
     #[test]
@@ -182,7 +151,7 @@ mod tests {
             .parse_generator(id, &mut mutable_state, &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(result.value, PostponedInit { id, items: vec![Arg::String("abc".to_string())] });
-        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "");
+        assert_eq!(result.carried.string_match_state.get_leftover(config.subject.as_str()), "");
     }
 
     #[test]
@@ -201,7 +170,7 @@ mod tests {
             result.value,
             PostponedInit { id, items: vec![Arg::String("3.14".to_string())] }
         );
-        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "");
+        assert_eq!(result.carried.string_match_state.get_leftover(config.subject.as_str()), "");
     }
 
     #[test]
@@ -223,7 +192,7 @@ mod tests {
                 items: vec![Arg::String(r#""Hello, world!""#.to_string())],
             }
         );
-        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "");
+        assert_eq!(result.carried.string_match_state.get_leftover(config.subject.as_str()), "");
     }
 
     #[test]
@@ -242,6 +211,6 @@ mod tests {
             result.value,
             PostponedInit { id, items: vec![Arg::String("hello_world".to_string())] }
         );
-        assert_eq!(result.carried.string_match_state.get_leftover(config.string.as_str()), "");
+        assert_eq!(result.carried.string_match_state.get_leftover(config.subject.as_str()), "");
     }
 }

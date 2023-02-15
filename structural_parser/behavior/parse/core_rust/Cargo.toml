@@ -31,5 +31,4 @@ panic = "abort"
 # Use the same optimizations as the release profile.
 lto = "fat"
 opt-level = 3
-#codegen-units = 1
-panic = "abort"
+codegen-units = 1

@@ -1,11 +1,13 @@
 use crate::base_traits::Id;
 use pyo3::prelude::*;
 use pyo3::types::PyTuple;
+use crate::terminal::token::Token;
 
 #[derive(PartialEq, Eq, Clone, Debug)]
 pub enum Arg {
     String(String),
     PostponedInit(PostponedInit),
+    Token(Token),
 }
 
 //Implements ToPyObject
@@ -28,6 +30,7 @@ impl PostponedInit {
             .map(|arg| match arg {
                 Arg::String(s) => s.to_object(py),
                 Arg::PostponedInit(p) => p.to_object(py),
+                Arg::Token(t) => t.to_object(py),
             })
             .collect()
     }

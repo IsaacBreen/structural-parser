@@ -12,13 +12,13 @@ pub mod structures;
 /// A Python module implemented in Rust.
 #[pymodule]
 fn core_rust(_py: Python, m: &PyModule) -> PyResult<()> {
-    m.add_class::<combinator::combinators::Sequence>()?;
-    m.add_class::<combinator::combinators::Repeat>()?;
-    m.add_class::<combinator::combinators::Choice>()?;
+    m.add_class::<python_integration::combinators::Sequence>()?;
+    m.add_class::<python_integration::combinators::Repeat>()?;
+    m.add_class::<python_integration::combinators::Choice>()?;
 
-    m.add_class::<terminal::terminals::Literal>()?;
-    m.add_class::<terminal::terminals::Regex>()?;
-    m.add_class::<terminal::terminals::NoneProxy>()?;
+    m.add_class::<python_integration::terminals::Literal>()?;
+    m.add_class::<python_integration::terminals::Regex>()?;
+    m.add_class::<python_integration::none::NoneProxy>()?;
 
     m.add_class::<other::parseresult::ParseResult>()?;
     m.add_class::<other::postponed_init::PostponedInit>()?;
