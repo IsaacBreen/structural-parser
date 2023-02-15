@@ -20,21 +20,20 @@ impl NoneProxy {
 }
 
 
-impl<Subject> Combinator<Subject> for NoneProxy {
+impl<Subject, ResultValue, MutableState, ImmutableState, Config> Combinator<Subject, ResultValue, MutableState, ImmutableState, Config> for NoneProxy {
     fn parse_generator(
         &self,
-        id: Id,
-        _mutable_state: &mut MutableState,
+        mutable_state: &mut MutableState,
         immutable_state: &ImmutableState,
-        _config: &Config<Subject>,
-        _session: &mut Session,
-    ) -> Result<ParseResult, String> {
+        config: &Config,
+        session: &mut Session,
+    ) -> Result<ParseResult<ResultValue>, String> {
         // Left-injectors prohibit terminals from matching
         if immutable_state.left_inject.is_some() {
             return Err("Left-injector".to_string());
         }
         Ok(ParseResult {
-            value: PostponedInit { id, items: vec![] },
+            value: None,
             carried: immutable_state.carried.clone(),
         })
     }

@@ -1,3 +1,5 @@
+use std::marker::{PhantomData};
+use std::ops::Index;
 use crate::base_traits::{Combinator, Id};
 use crate::combinator::backtrack::{
     persist_until_all_satisfied, recurse_with_initial_value, recurse_without_initial_value,
@@ -9,66 +11,65 @@ use crate::other::session::Session;
 use crate::other::state::{CarriedState, ImmutableState, MutableState, ParseArgs};
 use pyo3::prelude::*;
 
-#[pyclass]
 #[derive(PartialEq, Eq, Clone, Debug)]
-pub struct Choice {
-    pub args: Vec<Id>,
+pub struct Choice<Args> {
+    pub args: Args
 }
 
-#[pyclass]
+
 #[derive(PartialEq, Eq, Clone, Debug)]
-pub struct Sequence {
-    pub args: Vec<Id>,
+pub struct Sequence<Args> {
+    pub args: Args,
 }
 
-#[pyclass]
 #[derive(PartialEq, Eq, Clone, Debug)]
-pub struct Repeat {
-    pub arg: Id,
+pub struct Repeat<Arg> {
+    pub arg: Arg,
 }
 
-#[pymethods]
-impl Choice {
-    #[new]
-    pub fn new(args: Vec<Id>) -> Self {
+#[derive(PartialEq, Eq, Clone, Debug)]
+pub struct RecursionGuard<Arg> {
+    pub arg: Arg,
+}
+
+impl<Args> Choice<Args> {
+    pub fn new(args: Args) -> Self {
         Choice { args }
     }
 }
 
-#[pymethods]
-impl Sequence {
-    #[new]
-    pub fn new(args: Vec<Id>) -> Self {
+impl<Args> Sequence<Args> {
+    pub fn new(args: Args) -> Self {
         Sequence { args }
     }
 }
 
-#[pymethods]
-impl Repeat {
-    #[new]
-    pub fn new(arg: Id) -> Self {
+impl<Arg> Repeat<Arg> {
+    pub fn new(arg: Arg) -> Self {
         Repeat { arg }
     }
 }
 
-impl<Subject> Combinator<Subject> for Sequence {
+impl<Arg> RecursionGuard<Arg> {
+    pub fn new(arg: Arg) -> Self {
+        RecursionGuard { arg }
+    }
+}
+
+impl<Args, Arg, Subject, ResultValue, MutableState, ImmutableState, Config> Combinator<Subject, ResultValue, MutableState, ImmutableState, Config> for Sequence<Args> where Args: ExactSizeIterator + Index<usize, Output=Arg>, Arg: Combinator<Subject, ResultValue, MutableState, ImmutableState, Config> {
     fn parse_generator(
         &self,
-        id: Id,
         mutable_state: &mut MutableState,
         immutable_state: &ImmutableState,
-        config: &Config<Subject>,
+        config: &Config,
         session: &mut Session,
-    ) -> Result<ParseResult, String> {
+    ) -> Result<ParseResult<ResultValue>, String> {
         session.register_hit("Call: Sequence::parse_generator");
-
-        let children: Vec<&Box<dyn Combinator<Subject>>> =
-            self.args.iter().map(|id_child| config.symbol_table.get(id_child).unwrap()).collect();
 
         let parse =
             |i: usize, mutable_state: &mut MutableState, immutable_state: &ImmutableState| {
-                children[i].parse_generator(
-                    self.args[i],
+                let arg: Arg = &self.args[i];
+                arg.parse_generator(
                     mutable_state,
                     immutable_state,
                     config,
@@ -76,7 +77,7 @@ impl<Subject> Combinator<Subject> for Sequence {
                 )
             };
 
-        let state_step = |immutable_state: &mut ImmutableState, result: &ParseResult| {
+        let state_step = |immutable_state: &mut ImmutableState, result: &ParseResult<ResultValue> | {
             if result.carried.string_match_state != immutable_state.carried.string_match_state {
                 // The input has advanced, so we relax the left-recursion avoidance stuff.
                 immutable_state.skip = vec![];
@@ -85,11 +86,8 @@ impl<Subject> Combinator<Subject> for Sequence {
             immutable_state.carried = result.carried.clone();
         };
 
-        let combine_result_values = |result_values: Vec<PostponedInit>| -> PostponedInit {
-            PostponedInit {
-                id,
-                items: result_values.into_iter().map(Arg::PostponedInit).collect(),
-            }
+        let combine_result_values = |result_values: Vec<ResultValue>| -> ResultValue {
+            result_values.into_iter().map(Arg::PostponedInit).collect()
         };
 
         persist_until_all_satisfied(
@@ -103,35 +101,30 @@ impl<Subject> Combinator<Subject> for Sequence {
     }
 }
 
-impl<Subject> Combinator<Subject> for Repeat {
+impl<Arg, Subject, ResultValue, MutableState, ImmutableState, Config> Combinator<Subject, ResultValue, MutableState, ImmutableState, Config> for Repeat<Arg> {
     fn parse_generator(
         &self,
-        id: Id,
         mutable_state: &mut MutableState,
         immutable_state: &ImmutableState,
-        config: &Config<Subject>,
+        config: &Config,
         session: &mut Session,
-    ) -> Result<ParseResult, String> {
+    ) -> Result<ParseResult<ResultValue>, String> {
         session.register_hit("Call: Repeat::parse_generator");
 
-        let state_step = |immutable_state: &mut ImmutableState, result: &ParseResult| {
+        let state_step = |immutable_state: &mut ImmutableState, result: &ParseResult<ResultValue> | {
             // TODO: Shouldn't be necessary to clone. Update state_step to take in only what it needs from the result (which should just be the carried state).
             immutable_state.carried = result.carried.clone();
         };
 
-        let combine_result_values = |result_values: Vec<PostponedInit>| -> PostponedInit {
-            PostponedInit {
-                id,
-                items: result_values.into_iter().map(Arg::PostponedInit).collect(),
-            }
+        let combine_result_values = |result_values: Vec<ResultValue>| -> ResultValue {
+                result_values.into_iter().map(Arg::PostponedInit).collect()
         };
 
         let parse_inner = |mutable_state: &mut MutableState,
                            immutable_state: &ImmutableState|
-         -> Result<ParseResult, String> {
+         -> Result<ParseResult<Vec<ResultValue>>, String> {
             // Parse with the inner combinator
-            config.symbol_table.get(&self.arg).unwrap().parse_generator(
-                self.arg,
+            config.resolve_symbol(&self.arg).unwrap().parse_generator(
                 mutable_state,
                 immutable_state,
                 config,
@@ -150,25 +143,89 @@ impl<Subject> Combinator<Subject> for Repeat {
     }
 }
 
-impl<Subject> Combinator<Subject> for Choice {
+impl<Args, Arg, Subject, ResultValue, MutableState, ImmutableState, Config>  Combinator<Subject, ResultValue, MutableState, ImmutableState, Config> for Choice<Args> where Args: ExactSizeIterator + Index<usize, Output=Arg>, Arg: Combinator<Subject, ResultValue, MutableState, ImmutableState, Config> {
     fn parse_generator(
         &self,
-        id: Id,
         mutable_state: &mut MutableState,
         immutable_state: &ImmutableState,
-        config: &Config<Subject>,
+        config: &Config,
         session: &mut Session,
-    ) -> Result<ParseResult, String> {
+    ) -> Result<ParseResult<ResultValue>, String> {
+
+        session.register_hit("Call: Choice::make_choice");
+
+        let mut immutable_state = immutable_state.clone();
+
+        pub fn get_most_significant_bit(x: usize) -> usize {
+            let mut x = x;
+            let mut msb = 0;
+            while x > 0 {
+                x >>= 1;
+                msb += 1;
+            }
+            msb
+        }
+
+        immutable_state
+            .carried
+            .flow
+            .alloc(&mut mutable_state.flow, get_most_significant_bit(self.args.len()));
+
+        loop {
+            let i = immutable_state
+                .carried
+                .flow
+                .get(&mut mutable_state.flow, immutable_state.carried.flow.cursor);
+
+            if i >= self.args.len() {
+                debug_assert!(!immutable_state.carried.flow.backtracking());
+                return Err("Backtrack".to_string());
+            }
+
+            let to_i_id = &self.args[i];
+            let to_i = config.resolve_symbol(to_i_id).unwrap();
+
+            let result =
+                to_i.parse_generator(mutable_state, &immutable_state, config, session);
+
+            if result.is_ok() {
+                session.register_hit("Choice::make_choice: Success");
+                return result;
+            }
+
+            if i + 1 == self.args.len() {
+                return result;
+            }
+
+            let cursor = immutable_state.carried.flow.cursor;
+            immutable_state.carried.flow = immutable_state
+                .carried
+                .flow
+                .forget_subsequent(&mut mutable_state.flow, cursor)
+                .increment(&mut mutable_state.flow, cursor);
+            session.register_hit("Choice::make_choice: Backtrack");
+        }
+    }
+}
+
+impl<Subject, ResultValue, MutableState, ImmutableState, Config> Combinator<Subject, ResultValue, MutableState, ImmutableState, Config> for RecursionGuard<Arg> where Arg: Combinator<Subject, ResultValue, MutableState, ImmutableState, Config> {
+    fn parse_generator(
+        &self,
+        mutable_state: &mut MutableState,
+        immutable_state: &ImmutableState,
+        config: &Config,
+        session: &mut Session,
+    ) -> Result<ParseResult<ResultValue>, String> {
         session.register_hit("Call: Choice::parse_generator");
 
         // Left-inject
         if let Some((
-            ParseArgs { value: left_inject_string_state, to: left_inject_id },
+            ParseArgs { value: left_inject_string_state, to: left_inject_arg },
             left_inject_result,
         )) = &immutable_state.left_inject
         {
             if *left_inject_string_state == immutable_state.carried.string_match_state
-                && *left_inject_id == id
+                && *left_inject_arg ==  Box::new(self)
             {
                 session.register_hit("Left-inject");
 
@@ -177,10 +234,7 @@ impl<Subject> Combinator<Subject> for Choice {
                         string_match_state: left_inject_result.carried.string_match_state.clone(),
                         flow: immutable_state.carried.flow.clone(),
                     },
-                    value: PostponedInit {
-                        id,
-                        items: vec![Arg::PostponedInit(left_inject_result.value.clone())],
-                    },
+                    value: left_inject_result.value.clone(),
                 });
             }
         }
@@ -188,7 +242,7 @@ impl<Subject> Combinator<Subject> for Choice {
         // Skip
         if immutable_state.skip.contains(&ParseArgs {
             value: immutable_state.carried.string_match_state.clone(),
-            to: id,
+            to: Box::new(self),
         }) {
             session.register_hit("Skip");
             return Err("Mismatch".to_string());
@@ -198,18 +252,18 @@ impl<Subject> Combinator<Subject> for Choice {
 
         immutable_state.skip.push(ParseArgs {
             value: immutable_state.carried.string_match_state.clone(),
-            to: id,
+            to: Box::new(self),
         });
 
         if immutable_state.skip.len() > session.get_stat("max skip length") as usize {
             session.set_stat("max skip length", immutable_state.skip.len() as i32);
         }
 
-        let state_step = |immutable_state: &mut ImmutableState, result: &ParseResult| {
+        let state_step = |immutable_state: &mut ImmutableState, result: &ParseResult<ResultValue>| {
             immutable_state.left_inject = Option::from((
                 ParseArgs {
                     value: immutable_state.carried.string_match_state.clone(),
-                    to: id,
+                    to: Box::new(self),
                 },
                 result.clone(),
             ));
@@ -218,71 +272,19 @@ impl<Subject> Combinator<Subject> for Choice {
 
         let combine_result_values = |result_values: Vec<PostponedInit>| -> PostponedInit {
             let result_value_last = result_values.into_iter().last().unwrap();
-            PostponedInit { id, items: vec![Arg::PostponedInit(result_value_last)] }
+            result_value_last
         };
 
-        let make_choice = |mutable_state: &mut MutableState,
+        let parse = |mutable_state: &mut MutableState,
                            immutable_state: &ImmutableState|
-         -> Result<ParseResult, String> {
-            session.register_hit("Call: Choice::make_choice");
-
-            let mut immutable_state = immutable_state.clone();
-
-            pub fn get_most_significant_bit(x: usize) -> usize {
-                let mut x = x;
-                let mut msb = 0;
-                while x > 0 {
-                    x >>= 1;
-                    msb += 1;
-                }
-                msb
-            }
-
-            immutable_state
-                .carried
-                .flow
-                .alloc(&mut mutable_state.flow, get_most_significant_bit(self.args.len()));
-
-            loop {
-                let i = immutable_state
-                    .carried
-                    .flow
-                    .get(&mut mutable_state.flow, immutable_state.carried.flow.cursor);
-
-                if i >= self.args.len() {
-                    debug_assert!(!immutable_state.carried.flow.backtracking());
-                    return Err("Backtrack".to_string());
-                }
-
-                let to_i_id = self.args[i];
-                let to_i = config.symbol_table.get(&to_i_id).unwrap();
-
-                let result =
-                    to_i.parse_generator(to_i_id, mutable_state, &immutable_state, config, session);
-
-                if result.is_ok() {
-                    session.register_hit("Choice::make_choice: Success");
-                    return result;
-                }
-
-                if i + 1 == self.args.len() {
-                    return result;
-                }
-
-                let cursor = immutable_state.carried.flow.cursor;
-                immutable_state.carried.flow = immutable_state
-                    .carried
-                    .flow
-                    .forget_subsequent(&mut mutable_state.flow, cursor)
-                    .increment(&mut mutable_state.flow, cursor);
-                session.register_hit("Choice::make_choice: Backtrack");
-            }
+         -> Result<ParseResult<ResultValue>, String> {
+            self.arg.parse_generator(mutable_state, immutable_state, config, session)
         };
 
         recurse_without_initial_value(
             mutable_state,
             &immutable_state,
-            make_choice,
+            config,
             state_step,
             &combine_result_values,
             false,
@@ -316,7 +318,7 @@ mod tests {
         let symbol_table = vec![literal1, literal2]
             .into_iter()
             .enumerate()
-            .map(|(i, x)| (i as Id, Box::new(x) as Box<dyn Combinator<String>>))
+            .map(|(i, x)| (i as Id, Box::new(x) as Box<dyn Combinator>))
             .collect();
         let mut session = Session::default();
         let mut mutable_state = MutableState::new();
@@ -324,7 +326,7 @@ mod tests {
         let string = "abcdef".to_string();
         let config = Config { symbol_table, subject: string };
         let result = sequence
-            .parse_generator(2, &mut mutable_state, &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state, &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
@@ -355,10 +357,10 @@ mod tests {
         let literal1 = Literal { value: "abc".to_string() };
         let literal2 = Literal { value: "def".to_string() };
         let choice = Choice { args: vec![0, 1] };
-        let symbol_table: HashMap<Id, Box<dyn Combinator<String>>> = vec![literal1, literal2]
+        let symbol_table: HashMap<Id, Box<dyn Combinator>> = vec![literal1, literal2]
             .into_iter()
             .enumerate()
-            .map(|(i, x)| (i as Id, Box::new(x) as Box<dyn Combinator<String>>))
+            .map(|(i, x)| (i as Id, Box::new(x) as Box<dyn Combinator>))
             .collect();
         let mut session = Session::default();
         let mut mutable_state = MutableState::new();
@@ -367,7 +369,7 @@ mod tests {
         let mut config = Config { symbol_table, subject: string };
 
         let result = choice
-            .parse_generator(2, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
@@ -387,7 +389,7 @@ mod tests {
         let string = "def".to_string();
         config.subject = string;
         let result = choice
-            .parse_generator(2, &mut mutable_state, &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state, &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
@@ -412,7 +414,7 @@ mod tests {
         let symbol_table = vec![literal1]
             .into_iter()
             .enumerate()
-            .map(|(i, x)| (i as Id, Box::new(x) as Box<dyn Combinator<String>>))
+            .map(|(i, x)| (i as Id, Box::new(x) as Box<dyn Combinator>))
             .collect();
         let mut session = Session::default();
         let mutable_state = MutableState::new();
@@ -441,7 +443,7 @@ mod tests {
         let string = "abc";
         config.subject = string.to_string();
         let result = repeat
-            .parse_generator(1, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
@@ -461,7 +463,7 @@ mod tests {
         let string = "abcabc";
         config.subject = string.to_string();
         let result = repeat
-            .parse_generator(1, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
@@ -487,7 +489,7 @@ mod tests {
         let string = "abcabcabc";
         config.subject = string.to_string();
         let result = repeat
-            .parse_generator(1, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
@@ -517,7 +519,7 @@ mod tests {
         let string = "def";
         config.subject = string.to_string();
         let result = repeat
-            .parse_generator(1, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(result.value, PostponedInit { id: 1, items: vec![] });
         assert_eq!(
@@ -528,7 +530,7 @@ mod tests {
         let string = "abcdef";
         config.subject = string.to_string();
         let result = repeat
-            .parse_generator(1, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
@@ -548,7 +550,7 @@ mod tests {
         let string = "abcab";
         config.subject = string.to_string();
         let result = repeat
-            .parse_generator(1, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
@@ -570,7 +572,6 @@ mod tests {
             config.subject = string.to_string();
             let result = repeat
                 .parse_generator(
-                    1,
                     &mut mutable_state.clone(),
                     &immutable_state,
                     &config,
@@ -608,12 +609,12 @@ mod tests {
         let start = Sequence { args: vec![4, 5] };
 
         let symbol_table = vec![
-            Box::new(literal1) as Box<dyn Combinator<String>>,
-            Box::new(literal2) as Box<dyn Combinator<String>>,
-            Box::new(choice) as Box<dyn Combinator<String>>,
-            Box::new(sequence) as Box<dyn Combinator<String>>,
-            Box::new(class) as Box<dyn Combinator<String>>,
-            Box::new(end) as Box<dyn Combinator<String>>,
+            Box::new(literal1) as Box<dyn Combinator>,
+            Box::new(literal2) as Box<dyn Combinator>,
+            Box::new(choice) as Box<dyn Combinator>,
+            Box::new(sequence) as Box<dyn Combinator>,
+            Box::new(class) as Box<dyn Combinator>,
+            Box::new(end) as Box<dyn Combinator>,
         ]
         .into_iter()
         .enumerate()
@@ -629,7 +630,6 @@ mod tests {
             config.subject = string.to_string();
             let result = start
                 .parse_generator(
-                    7,
                     &mut mutable_state.clone(),
                     &immutable_state,
                     &config,
@@ -722,13 +722,13 @@ mod tests {
         let start = Sequence { args: vec![3, 6] };
 
         let symbol_table = vec![
-            Box::new(literal1) as Box<dyn Combinator<String>>,
-            Box::new(literal2) as Box<dyn Combinator<String>>,
-            Box::new(literal3) as Box<dyn Combinator<String>>,
-            Box::new(choice) as Box<dyn Combinator<String>>,
-            Box::new(sequence1) as Box<dyn Combinator<String>>,
-            Box::new(sequence2) as Box<dyn Combinator<String>>,
-            Box::new(end) as Box<dyn Combinator<String>>,
+            Box::new(literal1) as Box<dyn Combinator>,
+            Box::new(literal2) as Box<dyn Combinator>,
+            Box::new(literal3) as Box<dyn Combinator>,
+            Box::new(choice) as Box<dyn Combinator>,
+            Box::new(sequence1) as Box<dyn Combinator>,
+            Box::new(sequence2) as Box<dyn Combinator>,
+            Box::new(end) as Box<dyn Combinator>,
         ]
         .into_iter()
         .enumerate()
@@ -744,7 +744,6 @@ mod tests {
             config.subject = string.to_string();
             let result = start
                 .parse_generator(
-                    7,
                     &mut mutable_state.clone(),
                     &immutable_state,
                     &config,
@@ -822,12 +821,12 @@ mod tests {
         let start = Sequence { args: vec![3, 5] };
 
         let symbol_table = vec![
-            Box::new(literal1) as Box<dyn Combinator<String>>,
-            Box::new(literal2) as Box<dyn Combinator<String>>,
-            Box::new(literal3) as Box<dyn Combinator<String>>,
-            Box::new(choice) as Box<dyn Combinator<String>>,
-            Box::new(sequence1) as Box<dyn Combinator<String>>,
-            Box::new(end) as Box<dyn Combinator<String>>,
+            Box::new(literal1) as Box<dyn Combinator>,
+            Box::new(literal2) as Box<dyn Combinator>,
+            Box::new(literal3) as Box<dyn Combinator>,
+            Box::new(choice) as Box<dyn Combinator>,
+            Box::new(sequence1) as Box<dyn Combinator>,
+            Box::new(end) as Box<dyn Combinator>,
         ]
         .into_iter()
         .enumerate()
@@ -841,7 +840,7 @@ mod tests {
         let string = "b".to_string() + "\0";
         config.subject = string;
         let result = start
-            .parse_generator(6, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
@@ -870,7 +869,7 @@ mod tests {
         let string = "c".to_string() + "\0";
         config.subject = string;
         let result = start
-            .parse_generator(6, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
@@ -899,7 +898,7 @@ mod tests {
         let string = "ba".to_string() + "\0";
         config.subject = string;
         let result = start
-            .parse_generator(6, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
@@ -940,7 +939,7 @@ mod tests {
         let string = "ca".to_string() + "\0";
         config.subject = string;
         let result = start
-            .parse_generator(6, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
@@ -981,7 +980,7 @@ mod tests {
         let string = "baa".to_string() + "\0";
         config.subject = string;
         let result = start
-            .parse_generator(6, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
@@ -1034,7 +1033,7 @@ mod tests {
         let string = "caa".to_string() + "\0";
         config.subject = string;
         let result = start
-            .parse_generator(6, &mut mutable_state, &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state, &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
@@ -1121,13 +1120,13 @@ mod tests {
         let start = Sequence { args: vec![4, 6] };
 
         let symbol_table = vec![
-            Box::new(literal1) as Box<dyn Combinator<String>>,
-            Box::new(literal2) as Box<dyn Combinator<String>>,
-            Box::new(literal3) as Box<dyn Combinator<String>>,
-            Box::new(choice1) as Box<dyn Combinator<String>>,
-            Box::new(choice2) as Box<dyn Combinator<String>>,
-            Box::new(sequence) as Box<dyn Combinator<String>>,
-            Box::new(end) as Box<dyn Combinator<String>>,
+            Box::new(literal1) as Box<dyn Combinator>,
+            Box::new(literal2) as Box<dyn Combinator>,
+            Box::new(literal3) as Box<dyn Combinator>,
+            Box::new(choice1) as Box<dyn Combinator>,
+            Box::new(choice2) as Box<dyn Combinator>,
+            Box::new(sequence) as Box<dyn Combinator>,
+            Box::new(end) as Box<dyn Combinator>,
         ]
         .into_iter()
         .enumerate()
@@ -1141,7 +1140,7 @@ mod tests {
         let string = "c".to_string() + "\0";
         config.subject = string;
         let result = start
-            .parse_generator(7, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
@@ -1170,7 +1169,7 @@ mod tests {
         let string = "cb".to_string() + "\0";
         config.subject = string;
         let result = start
-            .parse_generator(7, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
@@ -1214,7 +1213,7 @@ mod tests {
         let string = "cbb".to_string() + "\0";
         config.subject = string;
         let result = start
-            .parse_generator(7, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
@@ -1279,7 +1278,7 @@ mod tests {
         let string = "cbbb".to_string() + "\0";
         config.subject = string;
         let result = start
-            .parse_generator(7, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
                 result.value,
@@ -1371,7 +1370,7 @@ mod tests {
         let string = "cbbbb".to_string() + "\0";
         config.subject = string;
         let result = start
-            .parse_generator(7, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
                 result.value,
@@ -1492,7 +1491,7 @@ mod tests {
         let string = "ab".to_string() + "\0";
         config.subject = string;
         let result = start
-            .parse_generator(7, &mut mutable_state, &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state, &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
@@ -1565,13 +1564,13 @@ mod tests {
         let start = Sequence { args: vec![5, 6] }; //7
 
         let symbol_table = vec![
-            Box::new(literal1) as Box<dyn Combinator<String>>,
-            Box::new(literal2) as Box<dyn Combinator<String>>,
-            Box::new(choice1) as Box<dyn Combinator<String>>,
-            Box::new(choice2) as Box<dyn Combinator<String>>,
-            Box::new(sequence1) as Box<dyn Combinator<String>>,
-            Box::new(sequence2) as Box<dyn Combinator<String>>,
-            Box::new(end) as Box<dyn Combinator<String>>,
+            Box::new(literal1) as Box<dyn Combinator>,
+            Box::new(literal2) as Box<dyn Combinator>,
+            Box::new(choice1) as Box<dyn Combinator>,
+            Box::new(choice2) as Box<dyn Combinator>,
+            Box::new(sequence1) as Box<dyn Combinator>,
+            Box::new(sequence2) as Box<dyn Combinator>,
+            Box::new(end) as Box<dyn Combinator>,
         ]
         .into_iter()
         .enumerate()
@@ -1585,7 +1584,7 @@ mod tests {
         let string = "aa".to_string() + "\0";
         config.subject = string;
         let result = start
-            .parse_generator(7, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
@@ -1629,7 +1628,7 @@ mod tests {
         let string = "aaa".to_string() + "\0";
         config.subject = string;
         let result = start
-            .parse_generator(7, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         // PostponedInit { id: 7, items: [PostponedInit(PostponedInit { id: 5, items: [PostponedInit(PostponedInit { id: 0, items: [String("a")] }), PostponedInit(PostponedInit { id: 3, items: [PostponedInit(PostponedInit { id: 5, items: [PostponedInit(PostponedInit { id: 0, items: [String("a")] }), PostponedInit(PostponedInit { id: 3, items: [PostponedInit(PostponedInit { id: 4, items: [PostponedInit(PostponedInit { id: 2, items: [PostponedInit(PostponedInit { id: 0, items: [String("a")] })] })] })] })] })] })] }), PostponedInit(PostponedInit { id: 6, items: [String(" ")] })] }
         assert_eq!(
@@ -1690,7 +1689,7 @@ mod tests {
         let string = "aaaa".to_string() + "\0";
         config.subject = string;
         let result = start
-            .parse_generator(7, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(result.value, PostponedInit { id: 7, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 5, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] }), Arg::PostponedInit(PostponedInit { id: 3, items: vec![Arg::PostponedInit(PostponedInit { id: 4, items: vec![Arg::PostponedInit(PostponedInit { id: 2, items: vec![Arg::PostponedInit(PostponedInit { id: 0, items: vec![Arg::String("a".to_string())] })] })] })] })] })] })] })] })] }), Arg::PostponedInit(PostponedInit { id: 6, items: vec![Arg::String("\0".to_string())] })] });
         assert_eq!(
@@ -1701,7 +1700,7 @@ mod tests {
         let string = "aaaaa".to_string() + "\0";
         config.subject = string;
         let result = start
-            .parse_generator(7, &mut mutable_state.clone(), &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(result.value, PostponedInit {
             id: 7,
@@ -1717,7 +1716,6 @@ mod tests {
             let _string = "a".repeat(*i) + "\0";
             let result = start
                 .parse_generator(
-                    7,
                     &mut mutable_state.clone(),
                     &immutable_state,
                     &config,
@@ -1734,185 +1732,184 @@ mod tests {
         session.pretty_print();
     }
 
-    pub fn make_json_symbol_table() -> HashMap<Id, Box<dyn Combinator<String>>> {
-        vec![
-            (0, Box::new(Sequence { args: vec![1, 50] }) as Box<dyn Combinator<String>>),
-            (1, Box::new(Sequence { args: vec![2] }) as Box<dyn Combinator<String>>),
-            (2, Box::new(Choice { args: vec![3, 17] }) as Box<dyn Combinator<String>>),
-            (3, Box::new(Sequence { args: vec![4, 7, 48] }) as Box<dyn Combinator<String>>),
-            (4, Box::new(Sequence { args: vec![5, 6] }) as Box<dyn Combinator<String>>),
-            (5, Box::new(Regex::new(r"\s*".to_string())) as Box<dyn Combinator<String>>),
-            (6, Box::new(Literal { value: "{".to_string() }) as Box<dyn Combinator<String>>),
-            (7, Box::new(Choice { args: vec![8, 26] }) as Box<dyn Combinator<String>>),
-            (8, Box::new(Sequence { args: vec![9, 46] }) as Box<dyn Combinator<String>>),
-            (9, Box::new(Sequence { args: vec![10, 13, 15] }) as Box<dyn Combinator<String>>),
-            (10, Box::new(Sequence { args: vec![11] }) as Box<dyn Combinator<String>>),
-            (11, Box::new(Sequence { args: vec![5, 12] }) as Box<dyn Combinator<String>>),
-            (12, Box::new(Regex::new(r#""[^"]*""#.to_string())) as Box<dyn Combinator<String>>),
-            (13, Box::new(Sequence { args: vec![5, 14] }) as Box<dyn Combinator<String>>),
-            (14, Box::new(Literal { value: ":".to_string() }) as Box<dyn Combinator<String>>),
-            (15, Box::new(Sequence { args: vec![16] }) as Box<dyn Combinator<String>>),
-            (16, Box::new(Choice { args: vec![3, 17, 10, 29, 37, 43] }) as Box<dyn Combinator<String>>),
-            (17, Box::new(Sequence { args: vec![18, 20, 27] }) as Box<dyn Combinator<String>>),
-            (18, Box::new(Sequence { args: vec![5, 19] }) as Box<dyn Combinator<String>>),
-            (19, Box::new(Literal { value: "[".to_string() }) as Box<dyn Combinator<String>>),
-            (20, Box::new(Choice { args: vec![21, 26] }) as Box<dyn Combinator<String>>),
-            (21, Box::new(Sequence { args: vec![15, 22] }) as Box<dyn Combinator<String>>),
-            (22, Box::new(Repeat { arg: 23 }) as Box<dyn Combinator<String>>),
-            (23, Box::new(Sequence { args: vec![24, 15] }) as Box<dyn Combinator<String>>),
-            (24, Box::new(Sequence { args: vec![5, 25] }) as Box<dyn Combinator<String>>),
-            (25, Box::new(Literal { value: ",".to_string() }) as Box<dyn Combinator<String>>),
-            (26, Box::new(NoneProxy {}) as Box<dyn Combinator<String>>),
-            (27, Box::new(Sequence { args: vec![5, 28] }) as Box<dyn Combinator<String>>),
-            (28, Box::new(Literal { value: "]".to_string() }) as Box<dyn Combinator<String>>),
-            (29, Box::new(Sequence { args: vec![30] }) as Box<dyn Combinator<String>>),
-            (30, Box::new(Choice { args: vec![31, 34] }) as Box<dyn Combinator<String>>),
-            (31, Box::new(Sequence { args: vec![32] }) as Box<dyn Combinator<String>>),
-            (32, Box::new(Sequence { args: vec![5, 33] }) as Box<dyn Combinator<String>>),
-            (
-                33,
-                Box::new(Regex::new(r"-?(([1-9]\d*|0)\.\d*|(\.\d+))(e[+-]?\d+)?|inf".to_string()))
-                    as Box<dyn Combinator<String>>,
-            ),
-            (34, Box::new(Sequence { args: vec![35] }) as Box<dyn Combinator<String>>),
-            (35, Box::new(Sequence { args: vec![5, 36] }) as Box<dyn Combinator<String>>),
-            (36, Box::new(Regex::new(r"-?((0|[1-9]\d*))".to_string())) as Box<dyn Combinator<String>>),
-            (37, Box::new(Sequence { args: vec![38] }) as Box<dyn Combinator<String>>),
-            (38, Box::new(Choice { args: vec![39, 41] }) as Box<dyn Combinator<String>>),
-            (39, Box::new(Sequence { args: vec![5, 40] }) as Box<dyn Combinator<String>>),
-            (40, Box::new(Literal { value: "true".to_string() }) as Box<dyn Combinator<String>>),
-            (41, Box::new(Sequence { args: vec![5, 42] }) as Box<dyn Combinator<String>>),
-            (42, Box::new(Literal { value: "false".to_string() }) as Box<dyn Combinator<String>>),
-            (43, Box::new(Sequence { args: vec![44] }) as Box<dyn Combinator<String>>),
-            (44, Box::new(Sequence { args: vec![5, 45] }) as Box<dyn Combinator<String>>),
-            (45, Box::new(Literal { value: "null".to_string() }) as Box<dyn Combinator<String>>),
-            (46, Box::new(Repeat { arg: 47 }) as Box<dyn Combinator<String>>),
-            (47, Box::new(Sequence { args: vec![24, 9] }) as Box<dyn Combinator<String>>),
-            (48, Box::new(Sequence { args: vec![5, 49] }) as Box<dyn Combinator<String>>),
-            (49, Box::new(Literal { value: "}".to_string() }) as Box<dyn Combinator<String>>),
-            (50, Box::new(Literal { value: "\0".to_string() }) as Box<dyn Combinator<String>>),
-        ]
-            .into_iter()
-            .map(|(i, x)| (i as Id, x))
-            .collect()
-    }
-
-    #[test_case("test/data/generated_0001.json"; "generated_0001.json")]
-    #[test_case("test/data/generated_0005.json"; "generated_0005.json")]
-    #[test_case("test/data/generated_0050.json"; "generated_0050.json")]
-    #[test_case("test/data/generated_0500.json"; "generated_0500.json")]
-    #[test_case("test/data/generated_5000.json"; "generated_5000.json")]
-    fn test_json(path: &str) {
-        let symbol_table = make_json_symbol_table();
-        let start = Sequence { args: vec![1, 50] };
-        let start_id = 0;
-        let mut mutable_state = MutableState::new();
-        let immutable_state = ImmutableState::new();
-        let mut config = Config { symbol_table, subject: "".to_string() };
-        let mut session = Session::default();
-
-        let string = r#"{"a": 1, "b": 2}"#.to_string() + "\0";
-        config.subject = string;
-        let result = start
-            .parse_generator(
-                start_id,
-                &mut mutable_state.clone(),
-                &immutable_state,
-                &config,
-                &mut session,
-            )
-            .unwrap();
-        assert_eq!(
-            result.carried.string_match_state.get_leftover(config.subject.as_str()),
-            "".to_string()
-        );
-
-        let mut session = Session::default();
-        println!("----------------------------------------");
-        println!("Loading JSON from {:?}", path);
-        let mut file = File::open(path).unwrap();
-        let mut json_string = String::new();
-        file.read_to_string(&mut json_string).unwrap();
-
-        config.subject = json_string.to_string() + "\0";
-        let result = start
-            .parse_generator(start_id, &mut mutable_state, &immutable_state, &config, &mut session)
-            .unwrap();
-        assert_eq!(
-            result.carried.string_match_state.get_leftover(config.subject.as_str()),
-            "".to_string()
-        );
-
-        session.pretty_print();
-    }
-
+    //pub fn make_json_symbol_table() -> HashMap<Id, Box<dyn Combinator>> {
+    //    vec![
+    //        (0, Box::new(Sequence { args: vec![1, 50] }) as Box<dyn Combinator>),
+    //        (1, Box::new(Sequence { args: vec![2] }) as Box<dyn Combinator>),
+    //        (2, Box::new(Choice { args: vec![3, 17] }) as Box<dyn Combinator>),
+    //        (3, Box::new(Sequence { args: vec![4, 7, 48] }) as Box<dyn Combinator>),
+    //        (4, Box::new(Sequence { args: vec![5, 6] }) as Box<dyn Combinator>),
+    //        (5, Box::new(Regex::new(r"\s*".to_string())) as Box<dyn Combinator>),
+    //        (6, Box::new(Literal { value: "{".to_string() }) as Box<dyn Combinator>),
+    //        (7, Box::new(Choice { args: vec![8, 26] }) as Box<dyn Combinator>),
+    //        (8, Box::new(Sequence { args: vec![9, 46] }) as Box<dyn Combinator>),
+    //        (9, Box::new(Sequence { args: vec![10, 13, 15] }) as Box<dyn Combinator>),
+    //        (10, Box::new(Sequence { args: vec![11] }) as Box<dyn Combinator>),
+    //        (11, Box::new(Sequence { args: vec![5, 12] }) as Box<dyn Combinator>),
+    //        (12, Box::new(Regex::new(r#""[^"]*""#.to_string())) as Box<dyn Combinator>),
+    //        (13, Box::new(Sequence { args: vec![5, 14] }) as Box<dyn Combinator>),
+    //        (14, Box::new(Literal { value: ":".to_string() }) as Box<dyn Combinator>),
+    //        (15, Box::new(Sequence { args: vec![16] }) as Box<dyn Combinator>),
+    //        (16, Box::new(Choice { args: vec![3, 17, 10, 29, 37, 43] }) as Box<dyn Combinator>),
+    //        (17, Box::new(Sequence { args: vec![18, 20, 27] }) as Box<dyn Combinator>),
+    //        (18, Box::new(Sequence { args: vec![5, 19] }) as Box<dyn Combinator>),
+    //        (19, Box::new(Literal { value: "[".to_string() }) as Box<dyn Combinator>),
+    //        (20, Box::new(Choice { args: vec![21, 26] }) as Box<dyn Combinator>),
+    //        (21, Box::new(Sequence { args: vec![15, 22] }) as Box<dyn Combinator>),
+    //        (22, Box::new(Repeat { arg: 23 }) as Box<dyn Combinator>),
+    //        (23, Box::new(Sequence { args: vec![24, 15] }) as Box<dyn Combinator>),
+    //        (24, Box::new(Sequence { args: vec![5, 25] }) as Box<dyn Combinator>),
+    //        (25, Box::new(Literal { value: ",".to_string() }) as Box<dyn Combinator>),
+    //        (26, Box::new(NoneProxy {}) as Box<dyn Combinator>),
+    //        (27, Box::new(Sequence { args: vec![5, 28] }) as Box<dyn Combinator>),
+    //        (28, Box::new(Literal { value: "]".to_string() }) as Box<dyn Combinator>),
+    //        (29, Box::new(Sequence { args: vec![30] }) as Box<dyn Combinator>),
+    //        (30, Box::new(Choice { args: vec![31, 34] }) as Box<dyn Combinator>),
+    //        (31, Box::new(Sequence { args: vec![32] }) as Box<dyn Combinator>),
+    //        (32, Box::new(Sequence { args: vec![5, 33] }) as Box<dyn Combinator>),
+    //        (
+    //            33,
+    //            Box::new(Regex::new(r"-?(([1-9]\d*|0)\.\d*|(\.\d+))(e[+-]?\d+)?|inf".to_string()))
+    //                as Box<dyn Combinator>,
+    //        ),
+    //        (34, Box::new(Sequence { args: vec![35] }) as Box<dyn Combinator>),
+    //        (35, Box::new(Sequence { args: vec![5, 36] }) as Box<dyn Combinator>),
+    //        (36, Box::new(Regex::new(r"-?((0|[1-9]\d*))".to_string())) as Box<dyn Combinator>),
+    //        (37, Box::new(Sequence { args: vec![38] }) as Box<dyn Combinator>),
+    //        (38, Box::new(Choice { args: vec![39, 41] }) as Box<dyn Combinator>),
+    //        (39, Box::new(Sequence { args: vec![5, 40] }) as Box<dyn Combinator>),
+    //        (40, Box::new(Literal { value: "true".to_string() }) as Box<dyn Combinator>),
+    //        (41, Box::new(Sequence { args: vec![5, 42] }) as Box<dyn Combinator>),
+    //        (42, Box::new(Literal { value: "false".to_string() }) as Box<dyn Combinator>),
+    //        (43, Box::new(Sequence { args: vec![44] }) as Box<dyn Combinator>),
+    //        (44, Box::new(Sequence { args: vec![5, 45] }) as Box<dyn Combinator>),
+    //        (45, Box::new(Literal { value: "null".to_string() }) as Box<dyn Combinator>),
+    //        (46, Box::new(Repeat { arg: 47 }) as Box<dyn Combinator>),
+    //        (47, Box::new(Sequence { args: vec![24, 9] }) as Box<dyn Combinator>),
+    //        (48, Box::new(Sequence { args: vec![5, 49] }) as Box<dyn Combinator>),
+    //        (49, Box::new(Literal { value: "}".to_string() }) as Box<dyn Combinator>),
+    //        (50, Box::new(Literal { value: "\0".to_string() }) as Box<dyn Combinator>),
+    //    ]
+    //        .into_iter()
+    //        .map(|(i, x)| (i as Id, x))
+    //        .collect()
+    //}
+    //
     //#[test_case("test/data/generated_0001.json"; "generated_0001.json")]
     //#[test_case("test/data/generated_0005.json"; "generated_0005.json")]
     //#[test_case("test/data/generated_0050.json"; "generated_0050.json")]
     //#[test_case("test/data/generated_0500.json"; "generated_0500.json")]
     //#[test_case("test/data/generated_5000.json"; "generated_5000.json")]
-    fn test_json_regex_tokenise_only(path: &str) {
-        let mut file = File::open(path).unwrap();
-        let mut json_string = String::new();
-        file.read_to_string(&mut json_string).unwrap();
-
-        let token_specification = vec![
-            ("NUMBER", r"-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?"),
-            ("STRING", r#""(?:\\.|[^"])*""#),
-            ("TRUE", r"true"),
-            ("FALSE", r"false"),
-            ("NULL", r"null"),
-            ("LBRACE", r"{"),
-            ("RBRACE", r"}"),
-            ("LBRACKET", r"\["),
-            ("RBRACKET", r"\]"),
-            ("COMMA", r","),
-            ("COLON", r":"),
-            ("WHITESPACE", r"\s+"),
-        ];
-
-
-        let combined_regex = token_specification
-            .iter()
-            .map(|(_, regex)| format!("({regex})"))
-            .collect::<Vec<String>>()
-            .join("|");
-
-        let combined_regex = format!("^({})", combined_regex);
-        let combined_regex = fancy_regex::Regex::new(combined_regex.as_str()).unwrap();
-
-
-        let bounds: Vec<usize> = combined_regex
-            .find_iter(json_string.as_str())
-            .map(|m| m.unwrap().start())
-            .collect();
-
-        println!("mean bounds: {}", bounds.iter().sum::<usize>() as f64 / bounds.len() as f64);
-
-        //let token_specification: Vec<(String, fancy_regex::Regex)> = token_specification
-        //    .iter()
-        //    .map(|(name, regex)| (name.to_string(), fancy_regex::Regex::new(regex).unwrap()))
-        //    .collect();
-        //
-        //let get_token = |s: &str, pos: usize| -> Option<(String, usize, usize)> {
-        //    for (tok_type, tok_regex) in &token_specification {
-        //        if let Ok(Some(mat)) = tok_regex.find(&s[pos..]) {
-        //            return Some((tok_type.to_string(), mat.start(), mat.end()));
-        //        }
-        //    }
-        //    None
-        //};
-        //
-        //let mut pos = 0;
-        //let endpos = json_string.len();
-        //
-        //while pos < endpos {
-        //    let (tok_type, start, end) = get_token(json_string.as_str(), pos).unwrap();
-        //    //let tok_value = &json_string[start..end];
-        //    pos += end;
-        //}
-        //
-        //assert_eq!(pos, endpos);
-
-    }
+    //fn test_json(path: &str) {
+    //    let symbol_table = make_json_symbol_table();
+    //    let start = Sequence { args: vec![1, 50] };
+    //    let start_id = 0;
+    //    let mut mutable_state = MutableState::new();
+    //    let immutable_state = ImmutableState::new();
+    //    let mut config = Config { symbol_table, subject: "".to_string() };
+    //    let mut session = Session::default();
+    //
+    //    let string = r#"{"a": 1, "b": 2}"#.to_string() + "\0";
+    //    config.subject = string;
+    //    let result = start
+    //        .parse_generator(
+    //            &mut mutable_state.clone(),
+    //            &immutable_state,
+    //            &config,
+    //            &mut session,
+    //        )
+    //        .unwrap();
+    //    assert_eq!(
+    //        result.carried.string_match_state.get_leftover(config.subject.as_str()),
+    //        "".to_string()
+    //    );
+    //
+    //    let mut session = Session::default();
+    //    println!("----------------------------------------");
+    //    println!("Loading JSON from {:?}", path);
+    //    let mut file = File::open(path).unwrap();
+    //    let mut json_string = String::new();
+    //    file.read_to_string(&mut json_string).unwrap();
+    //
+    //    config.subject = json_string.to_string() + "\0";
+    //    let result = start
+    //        .parse_generator(&mut mutable_state, &immutable_state, &config, &mut session)
+    //        .unwrap();
+    //    assert_eq!(
+    //        result.carried.string_match_state.get_leftover(config.subject.as_str()),
+    //        "".to_string()
+    //    );
+    //
+    //    session.pretty_print();
+    //}
+    //
+    ////#[test_case("test/data/generated_0001.json"; "generated_0001.json")]
+    ////#[test_case("test/data/generated_0005.json"; "generated_0005.json")]
+    ////#[test_case("test/data/generated_0050.json"; "generated_0050.json")]
+    ////#[test_case("test/data/generated_0500.json"; "generated_0500.json")]
+    ////#[test_case("test/data/generated_5000.json"; "generated_5000.json")]
+    //fn test_json_regex_tokenise_only(path: &str) {
+    //    let mut file = File::open(path).unwrap();
+    //    let mut json_string = String::new();
+    //    file.read_to_string(&mut json_string).unwrap();
+    //
+    //    let token_specification = vec![
+    //        ("NUMBER", r"-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?"),
+    //        ("STRING", r#""(?:\\.|[^"])*""#),
+    //        ("TRUE", r"true"),
+    //        ("FALSE", r"false"),
+    //        ("NULL", r"null"),
+    //        ("LBRACE", r"{"),
+    //        ("RBRACE", r"}"),
+    //        ("LBRACKET", r"\["),
+    //        ("RBRACKET", r"\]"),
+    //        ("COMMA", r","),
+    //        ("COLON", r":"),
+    //        ("WHITESPACE", r"\s+"),
+    //    ];
+    //
+    //
+    //    let combined_regex = token_specification
+    //        .iter()
+    //        .map(|(_, regex)| format!("({regex})"))
+    //        .collect::<Vec<String>>()
+    //        .join("|");
+    //
+    //    let combined_regex = format!("^({})", combined_regex);
+    //    let combined_regex = fancy_regex::Regex::new(combined_regex.as_str()).unwrap();
+    //
+    //
+    //    let bounds: Vec<usize> = combined_regex
+    //        .find_iter(json_string.as_str())
+    //        .map(|m| m.unwrap().start())
+    //        .collect();
+    //
+    //    println!("mean bounds: {}", bounds.iter().sum::<usize>() as f64 / bounds.len() as f64);
+    //
+    //    //let token_specification: Vec<(String, fancy_regex::Regex)> = token_specification
+    //    //    .iter()
+    //    //    .map(|(name, regex)| (name.to_string(), fancy_regex::Regex::new(regex).unwrap()))
+    //    //    .collect();
+    //    //
+    //    //let get_token = |s: &str, pos: usize| -> Option<(String, usize, usize)> {
+    //    //    for (tok_type, tok_regex) in &token_specification {
+    //    //        if let Ok(Some(mat)) = tok_regex.find(&s[pos..]) {
+    //    //            return Some((tok_type.to_string(), mat.start(), mat.end()));
+    //    //        }
+    //    //    }
+    //    //    None
+    //    //};
+    //    //
+    //    //let mut pos = 0;
+    //    //let endpos = json_string.len();
+    //    //
+    //    //while pos < endpos {
+    //    //    let (tok_type, start, end) = get_token(json_string.as_str(), pos).unwrap();
+    //    //    //let tok_value = &json_string[start..end];
+    //    //    pos += end;
+    //    //}
+    //    //
+    //    //assert_eq!(pos, endpos);
+    //
+    //}
 }

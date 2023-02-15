@@ -7,30 +7,24 @@ use crate::other::state::{ImmutableState, MutableState};
 use fancy_regex;
 use pyo3::prelude::*;
 
-#[pyclass]
 #[derive(PartialEq, Eq, Clone, Debug)]
 pub struct Literal {
     pub(crate) value: String,
 }
 
-#[pyclass]
 #[derive(Clone, Debug)]
 pub struct Regex {
     pub(crate) regex: fancy_regex::Regex,
 }
 
 
-#[pymethods]
 impl Literal {
-    #[new]
     pub fn new(value: String) -> Self {
         Literal { value }
     }
 }
 
-#[pymethods]
 impl Regex {
-    #[new]
     pub fn new(value: String) -> Self {
         // Add the caret to the regex to make sure it matches from the beginning of the string
         Regex {
@@ -39,15 +33,14 @@ impl Regex {
     }
 }
 
-impl Combinator<String> for Literal {
-    fn parse_generator(
+impl<Subject, ResultValue, MutableState, ImmutableState, Config> Combinator<Subject, ResultValue, MutableState, ImmutableState, Config> for Literal {
+    fn parse_generator (
         &self,
-        id: Id,
-        _mutable_state: &mut MutableState,
+        mutable_state: &mut MutableState,
         immutable_state: &ImmutableState,
-        config: &Config<String>,
+        config: &Config,
         session: &mut Session,
-    ) -> Result<ParseResult, String> {
+    ) -> Result<ParseResult<ResultValue>, String> {
         // Left-injectors prohibit terminals from matching
         if immutable_state.left_inject.is_some() {
             return Err("Left-injector".to_string());
@@ -59,7 +52,7 @@ impl Combinator<String> for Literal {
             let mut carried = immutable_state.carried.clone();
             carried.string_match_state.index += self.value.len();
             return Ok(ParseResult {
-                value: PostponedInit { id, items: vec![Arg::String(self.value.clone())] },
+                value: self.value.clone(),
                 carried,
             });
         }
@@ -68,15 +61,14 @@ impl Combinator<String> for Literal {
     }
 }
 
-impl Combinator<String> for Regex {
+impl<Subject, ResultValue, MutableState, ImmutableState, Config> Combinator<Subject, ResultValue, MutableState, ImmutableState, Config> for Regex {
     fn parse_generator(
         &self,
-        id: Id,
-        _mutable_state: &mut MutableState,
+        mutable_state: &mut MutableState,
         immutable_state: &ImmutableState,
-        config: &Config<String>,
+        config: &Config,
         session: &mut Session,
-    ) -> Result<ParseResult, String> {
+    ) -> Result<ParseResult<ResultValue>, String> {
         // Left-injectors prohibit terminals from matching
         if immutable_state.left_inject.is_some() {
             return Err("Left-injector".to_string());
@@ -89,7 +81,7 @@ impl Combinator<String> for Regex {
             let mut carried = immutable_state.carried.clone();
             carried.string_match_state.index += matches.end();
             return Ok(ParseResult {
-                value: PostponedInit { id, items: vec![Arg::String(matches.as_str().to_string())] },
+                value: matches.as_str().to_string(),
                 carried,
             });
         }
@@ -116,7 +108,7 @@ mod tests {
         let config = Config::new(value);
         let mut session = Session::default();
         let result = literal
-            .parse_generator(id, &mut mutable_state, &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state, &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(result.value, PostponedInit { id, items: vec![Arg::String("abc".to_string())] });
         assert_eq!(result.carried.string_match_state.get_leftover(config.subject.as_str()), "");
@@ -132,7 +124,7 @@ mod tests {
         let config = Config::new(value);
         let mut session = Session::default();
         let result = regex
-            .parse_generator(id, &mut mutable_state, &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state, &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(result.value, PostponedInit { id, items: vec![Arg::String("abc".to_string())] });
         assert_eq!(result.carried.string_match_state.get_leftover(config.subject.as_str()), "");
@@ -148,7 +140,7 @@ mod tests {
         let config = Config::new(value);
         let mut session = Session::default();
         let result = regex
-            .parse_generator(id, &mut mutable_state, &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state, &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(result.value, PostponedInit { id, items: vec![Arg::String("abc".to_string())] });
         assert_eq!(result.carried.string_match_state.get_leftover(config.subject.as_str()), "");
@@ -164,7 +156,7 @@ mod tests {
         let config = Config::new(value);
         let mut session = Session::default();
         let result = regex
-            .parse_generator(id, &mut mutable_state, &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state, &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
@@ -183,7 +175,7 @@ mod tests {
         let config = Config::new(value);
         let mut session = Session::default();
         let result = regex
-            .parse_generator(id, &mut mutable_state, &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state, &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,
@@ -205,7 +197,7 @@ mod tests {
         let config = Config::new(value);
         let mut session = Session::default();
         let result = regex
-            .parse_generator(id, &mut mutable_state, &immutable_state, &config, &mut session)
+            .parse_generator(&mut mutable_state, &immutable_state, &config, &mut session)
             .unwrap();
         assert_eq!(
             result.value,

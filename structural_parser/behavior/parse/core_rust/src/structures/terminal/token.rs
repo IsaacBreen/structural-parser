@@ -22,15 +22,14 @@ impl Token {
     }
 }
 
-impl Combinator<Vec<Token>> for Token {
+impl<Subject, ResultValue, MutableState, ImmutableState, Config> Combinator<Subject, ResultValue, MutableState, ImmutableState, Config> for Token {
     fn parse_generator(
         &self,
-        id: Id,
-        _mutable_state: &mut MutableState,
+        mutable_state: &mut MutableState,
         immutable_state: &ImmutableState,
-        config: &Config<Vec<Token>>,
+        config: &Config,
         session: &mut Session,
-    ) -> Result<ParseResult, String> {
+    ) -> Result<ParseResult<ResultValue>, String> {
         // Left-injectors prohibit terminals from matching
         if immutable_state.left_inject.is_some() {
             return Err("Left-injector".to_string());
@@ -40,7 +39,7 @@ impl Combinator<Vec<Token>> for Token {
             // Return the result
             let mut carried = immutable_state.carried.clone();
             carried.string_match_state.index += 1;
-            Ok(ParseResult { value: PostponedInit { id, items: vec![Arg::Token(self.clone())] }, carried })
+            Ok(ParseResult { value: self.value.clone(), carried })
         } else {
             Err("Token mismatch".to_string())
         }

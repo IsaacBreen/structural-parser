@@ -3,17 +3,17 @@ use crate::other::parseresult::ParseResult;
 use crate::other::postponed_init::PostponedInit;
 use crate::other::state::{ImmutableState, MutableState};
 
-pub fn persist_until_all_satisfied<ParseFn, StateStepFn, CombineResultValuesFn>(
+pub fn persist_until_all_satisfied<MutableState, ImmutableState, ResultValue, ParseFn, StateStepFn, CombineResultValuesFn>(
     num_combinators: usize,
     mutable_state: &mut MutableState,
     immutable_state: &ImmutableState,
     mut parse: ParseFn,
     state_step: StateStepFn,
     combine_result_values: CombineResultValuesFn,
-) -> Result<ParseResult, String>
+) -> Result<ParseResult<ResultValue>, String>
 where
-    ParseFn: FnMut(Id, &mut MutableState, &ImmutableState) -> Result<ParseResult, String>,
-    StateStepFn: Fn(&mut ImmutableState, &ParseResult),
+    ParseFn: FnMut(Id, &mut MutableState, &ImmutableState) -> Result<ParseResult<ResultValue>, String>,
+    StateStepFn: Fn(&mut ImmutableState, &ParseResult<ResultValue>),
     CombineResultValuesFn: Fn(Vec<PostponedInit>) -> PostponedInit,
 {
     let mut immutable_state = immutable_state.clone();
@@ -64,17 +64,17 @@ where
     }
 }
 
-pub fn recurse_without_initial_value<ParseFn, StateStepFn, CombineResultValuesFn>(
+pub fn recurse_without_initial_value<MutableState, ImmutableState, ResultValue, ParseFn, StateStepFn, CombineResultValuesFn>(
     mutable_state: &mut MutableState,
     immutable_state: &ImmutableState,
     mut parse: ParseFn,
     state_step: StateStepFn,
     combine_result_values: &CombineResultValuesFn,
     greedy: bool,
-) -> Result<ParseResult, String>
+) -> Result<ParseResult<ResultValue>, String>
 where
-    ParseFn: FnMut(&mut MutableState, &ImmutableState) -> Result<ParseResult, String>,
-    StateStepFn: Fn(&mut ImmutableState, &ParseResult),
+    ParseFn: FnMut(&mut MutableState, &ImmutableState) -> Result<ParseResult<ResultValue>, String>,
+    StateStepFn: Fn(&mut ImmutableState, &ParseResult<ResultValue>),
     CombineResultValuesFn: Fn(Vec<PostponedInit>) -> PostponedInit,
 {
     let mut continuation_stack: Vec<(ImmutableState, usize)> = vec![];
@@ -203,17 +203,17 @@ where
     }
 }
 
-pub fn recurse_with_initial_value<ParseFn, StateStepFn, CombineResultValuesFn>(
+pub fn recurse_with_initial_value<MutableState, ImmutableState, ResultValue, ParseFn, StateStepFn, CombineResultValuesFn>(
     mutable_state: &mut MutableState,
     immutable_state: &ImmutableState,
     parse: ParseFn,
     state_step: StateStepFn,
     combine_result_values: &CombineResultValuesFn,
     greedy: bool,
-) -> Result<ParseResult, String>
+) -> Result<ParseResult<ResultValue>, String>
 where
-    ParseFn: FnMut(&mut MutableState, &ImmutableState) -> Result<ParseResult, String>,
-    StateStepFn: Fn(&mut ImmutableState, &ParseResult),
+    ParseFn: FnMut(&mut MutableState, &ImmutableState) -> Result<ParseResult<ResultValue>, String>,
+    StateStepFn: Fn(&mut ImmutableState, &ParseResult<ResultValue>),
     CombineResultValuesFn: Fn(Vec<PostponedInit>) -> PostponedInit,
 {
     let mut immutable_state = immutable_state.clone();

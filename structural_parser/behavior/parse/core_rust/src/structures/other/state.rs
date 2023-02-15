@@ -6,9 +6,9 @@ use crate::other::parseresult::ParseResult;
 use pyo3::prelude::*;
 
 #[derive(PartialEq, Eq, Clone, Debug)]
-pub struct ParseArgs {
+pub struct ParseArgs<Arg> {
     pub(crate) value: StringMatchState,
-    pub(crate) to: Id,
+    pub(crate) to: Arg,
 }
 
 #[pyclass]
@@ -28,10 +28,10 @@ pub struct CarriedState {
 }
 
 #[derive(PartialEq, Eq, Clone, Debug)]
-pub struct ImmutableState {
+pub struct ImmutableState<Arg, ResultValue> {
     pub carried: CarriedState,
-    pub(crate) skip: Vec<ParseArgs>,
-    pub(crate) left_inject: Option<(ParseArgs, ParseResult)>,
+    pub(crate) skip: Vec<ParseArgs<Arg>>,
+    pub(crate) left_inject: Option<(ParseArgs<Arg>, ParseResult<ResultValue>)>,
 }
 
 #[derive(PartialEq, Eq, Clone, Debug)]
@@ -58,7 +58,7 @@ impl CarriedState {
     }
 }
 
-impl ImmutableState {
+impl<Arg, ResultValue> ImmutableState<Arg, ResultValue> {
     pub(crate) fn new() -> Self {
         ImmutableState {
             carried: CarriedState::new(),
