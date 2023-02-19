@@ -33,8 +33,8 @@ impl Regex {
     }
 }
 
-impl<Subject, ResultValue, MutableState, ImmutableState, Config> Combinator<Subject, ResultValue, MutableState, ImmutableState, Config> for Literal {
-    fn parse_generator (
+impl Combinator for Literal {
+    fn parse_generator<Subject, ResultValue, MutableState, ImmutableState, Config>(
         &self,
         mutable_state: &mut MutableState,
         immutable_state: &ImmutableState,
@@ -61,8 +61,8 @@ impl<Subject, ResultValue, MutableState, ImmutableState, Config> Combinator<Subj
     }
 }
 
-impl<Subject, ResultValue, MutableState, ImmutableState, Config> Combinator<Subject, ResultValue, MutableState, ImmutableState, Config> for Regex {
-    fn parse_generator(
+impl Combinator for Regex {
+    fn parse_generator<Subject, ResultValue, MutableState, ImmutableState, Config>(
         &self,
         mutable_state: &mut MutableState,
         immutable_state: &ImmutableState,

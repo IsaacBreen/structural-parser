@@ -22,8 +22,8 @@ impl Token {
     }
 }
 
-impl<Subject, ResultValue, MutableState, ImmutableState, Config> Combinator<Subject, ResultValue, MutableState, ImmutableState, Config> for Token {
-    fn parse_generator(
+impl Combinator for Token {
+    fn parse_generator<Subject, ResultValue, MutableState, ImmutableState, Config>(
         &self,
         mutable_state: &mut MutableState,
         immutable_state: &ImmutableState,

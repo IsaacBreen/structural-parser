@@ -1,7 +1,6 @@
 use pyo3::prelude::*;
 use std::cmp::min;
 
-#[pyclass]
 #[derive(PartialEq, Eq, Clone, Debug)]
 pub struct ControlFlowManagerMutableState {
     pub(crate) history: Vec<usize>,
@@ -13,7 +12,6 @@ impl ControlFlowManagerMutableState {
     }
 }
 
-#[pyclass]
 #[derive(PartialEq, Eq, Clone, Debug)]
 pub struct ControlFlowManagerImmutableState {
     pub(crate) cursor: usize,
@@ -97,4 +95,13 @@ impl ControlFlowManagerImmutableState {
     pub(crate) fn has_prescribed_future(&self) -> bool {
         self.head > self.cursor
     }
+}
+
+pub trait HasControlFlowManagerImmutableState {
+    fn get_control_flow_manager_immutable_state(&self) -> &ControlFlowManagerImmutableState;
+    fn get_control_flow_manager_mutable_state(&mut self) -> &mut ControlFlowManagerMutableState;
+}
+
+pub trait HasControlFlowManagerMutableState {
+    fn get_control_flow_manager_mutable_state(&mut self) -> &mut ControlFlowManagerMutableState;
 }

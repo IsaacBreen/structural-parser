@@ -11,19 +11,14 @@ pub struct ParseArgs<Arg> {
     pub(crate) to: Arg,
 }
 
-#[pyclass]
 #[derive(PartialEq, Eq, Clone, Debug)]
 pub struct StringMatchState {
-    #[pyo3(get)]
     pub(crate) index: usize,
 }
 
-#[pyclass]
 #[derive(PartialEq, Eq, Clone, Debug)]
 pub struct CarriedState {
-    #[pyo3(get)]
     pub(crate) flow: ControlFlowManagerImmutableState,
-    #[pyo3(get)]
     pub(crate) string_match_state: StringMatchState,
 }
 
