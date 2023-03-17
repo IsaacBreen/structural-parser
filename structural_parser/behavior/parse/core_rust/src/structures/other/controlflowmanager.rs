@@ -48,27 +48,27 @@ impl ControlFlowManagerImmutableState {
     }
 
     fn set(
-        self,
+        &mut self,
         mutable_state: &mut ControlFlowManagerMutableState,
         p0: usize,
         p1: usize,
-    ) -> ControlFlowManagerImmutableState {
+    ) -> &mut ControlFlowManagerImmutableState {
         debug_assert!(p1 >= self.cursor);
         mutable_state.history[p1 - 1] = p0;
         self
     }
 
     pub(crate) fn increment(
-        self,
+        &mut self,
         mutable_state: &mut ControlFlowManagerMutableState,
         p0: usize,
-    ) -> ControlFlowManagerImmutableState {
+    ) -> &mut ControlFlowManagerImmutableState {
         debug_assert!(p0 >= self.cursor);
         let cursor = self.get(mutable_state, p0);
         self.set(mutable_state, cursor + 1, p0)
     }
 
-    pub(crate) fn backtrack(mut self, p0: usize) -> ControlFlowManagerImmutableState {
+    pub(crate) fn backtrack(&mut self, p0: usize) -> &mut ControlFlowManagerImmutableState {
         self.cursor -= p0;
         self
     }
@@ -76,16 +76,16 @@ impl ControlFlowManagerImmutableState {
     pub(crate) fn backtracking(&self) -> bool {
         self.cursor != self.head
     }
-    pub(crate) fn backtrack_to_cursor(mut self, p0: usize) -> ControlFlowManagerImmutableState {
+    pub(crate) fn backtrack_to_cursor(&mut self, p0: usize) -> &mut ControlFlowManagerImmutableState {
         self.cursor = p0;
         self
     }
 
     pub(crate) fn forget_subsequent(
-        mut self,
+        &mut self,
         mutable_state: &mut ControlFlowManagerMutableState,
         p0: usize,
-    ) -> ControlFlowManagerImmutableState {
+    ) -> &mut ControlFlowManagerImmutableState {
         debug_assert!(p0 >= self.cursor);
         mutable_state.history.truncate(p0);
         self.head = min(self.head, p0);
@@ -98,10 +98,13 @@ impl ControlFlowManagerImmutableState {
 }
 
 pub trait HasControlFlowManagerImmutableState {
-    fn get_control_flow_manager_immutable_state(&self) -> &ControlFlowManagerImmutableState;
-    fn get_control_flow_manager_mutable_state(&mut self) -> &mut ControlFlowManagerMutableState;
+    fn get_control_flow_manager_immutable_state(&self) -> ControlFlowManagerImmutableState;
+    fn get_control_flow_manager_immutable_state_ref(&self) -> &ControlFlowManagerImmutableState;
+    fn get_control_flow_manager_immutable_state_mut(&mut self) -> &mut ControlFlowManagerImmutableState;
 }
 
 pub trait HasControlFlowManagerMutableState {
-    fn get_control_flow_manager_mutable_state(&mut self) -> &mut ControlFlowManagerMutableState;
+    fn get_control_flow_manager_mutable_state(&self) -> ControlFlowManagerMutableState;
+    fn get_control_flow_manager_mutable_state_ref(&self) -> &ControlFlowManagerMutableState;
+    fn get_control_flow_manager_mutable_state_mut(&mut self) -> &mut ControlFlowManagerMutableState;
 }

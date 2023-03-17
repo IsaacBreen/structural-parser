@@ -30,7 +30,7 @@ impl PostponedInit {
             .map(|arg| match arg {
                 Arg::String(s) => s.to_object(py),
                 Arg::PostponedInit(p) => p.to_object(py),
-                Arg::Token(t) => t.to_object(py),
+                Arg::Token(t) => t.value.to_object(py),
             })
             .collect()
     }

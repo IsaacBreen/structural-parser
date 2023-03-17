@@ -3,7 +3,7 @@ use crate::other::config::Config;
 use crate::other::parseresult::ParseResult;
 use crate::other::postponed_init::PostponedInit;
 use crate::other::session::Session;
-use crate::other::state::MutableState;
+use crate::other::state::{MutableState, TerminalResultMaker};
 use crate::ImmutableState;
 use pyo3::prelude::*;
 
@@ -20,21 +20,14 @@ impl NoneProxy {
 }
 
 
-impl Combinator for NoneProxy {
-    fn parse_generator<Subject, ResultValue, MutableState, ImmutableState, Config>(
+impl<Subject, MutableState, ImmutableState, Config> Combinator<Subject, MutableState, ImmutableState, Config, Option<()>> for NoneProxy where ImmutableState: TerminalResultMaker<Option<()>> {
+    fn parse_generator(
         &self,
         mutable_state: &mut MutableState,
         immutable_state: &ImmutableState,
         config: &Config,
         session: &mut Session,
-    ) -> Result<ParseResult<ResultValue>, String> {
-        // Left-injectors prohibit terminals from matching
-        if immutable_state.left_inject.is_some() {
-            return Err("Left-injector".to_string());
-        }
-        Ok(ParseResult {
-            value: None,
-            carried: immutable_state.carried.clone(),
-        })
+    ) -> Result<ParseResult<Option<()>>, String> {
+        immutable_state.make_result(None, 0)
     }
 }

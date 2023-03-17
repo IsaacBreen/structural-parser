@@ -2,13 +2,12 @@ use crate::base_traits::{Combinator, Id};
 use crate::combinator::backtrack::{
     persist_until_all_satisfied, recurse_with_initial_value, recurse_without_initial_value,
 };
-use crate::other::config::Config;
+use crate::other::config::{Config, ResolveSymbol};
 use crate::other::parseresult::ParseResult;
 use crate::other::postponed_init::{Arg, PostponedInit};
 use crate::other::session::Session;
-use crate::other::state::{CarriedState, ImmutableState, MutableState, ParseArgs};
+use crate::other::state::{CarriedState, ImmutableState, MutableState};
 use pyo3::prelude::*;
-
 
 #[derive(PartialEq, Eq, Clone, Debug)]
 pub struct Alias {
@@ -21,11 +20,12 @@ impl Alias {
     }
 }
 
-trait SymbolTable<Key, Value> {
-    fn resolve_symbol(&self, id: &Key) -> Option<&Value>;
-}
-
-impl<Subject: Sized, ResultValue: Sized, MutableState: Sized, ImmutableState: Sized, Config: Sized + SymbolTable<Id, dyn Combinator<Subject, ResultValue, MutableState, ImmutableState, Config>>> Combinator<Subject, ResultValue, MutableState, ImmutableState, Config> for Alias {
+impl<Subject, MutableState, ImmutableState, Config, ResultValue, T>
+    Combinator<Subject, MutableState, ImmutableState, Config, ResultValue> for Alias
+where
+    Config: ResolveSymbol<T=T>,
+    T: Combinator<Subject, MutableState, ImmutableState, Config, ResultValue>,
+{
     fn parse_generator(
         &self,
         mutable_state: &mut MutableState,
@@ -33,11 +33,42 @@ impl<Subject: Sized, ResultValue: Sized, MutableState: Sized, ImmutableState: Si
         config: &Config,
         session: &mut Session,
     ) -> Result<ParseResult<ResultValue>, String> {
-        return config.resolve_symbol(&self.arg).unwrap().parse_generator(
+        let resolved = config.resolve_symbol(&self.arg).unwrap();
+        return resolved.parse_generator(
             mutable_state,
             immutable_state,
             config,
             session,
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::base_traits::{Combinator, Id};
+    use crate::combinator::backtrack::{
+        persist_until_all_satisfied, recurse_with_initial_value, recurse_without_initial_value,
+    };
+    use crate::other::config::{Config, ModifySymbolTable};
+    use crate::other::parseresult::ParseResult;
+    use crate::other::postponed_init::{Arg, PostponedInit};
+    use crate::other::session::Session;
+    use crate::other::state::{CarriedState, ImmutableState, MutableState};
+    use crate::terminal::terminals::Literal;
+    use pyo3::prelude::*;
+
+    #[test]
+    fn test_alias() {
+        let string = "a".to_string();
+        let mut config: Config<String, Literal> = Config::new(string.clone());
+        let literal = Literal::new("a".to_string());
+        let literal_id = config.add_symbol(literal);
+        let alias = Alias::new(literal_id);
+        let mut session = Session::default();
+        let mut mutable_state = MutableState::new();
+        let immutable_state: ImmutableState<String, Literal> = ImmutableState::new();
+        let result =
+            alias.parse_generator(&mut mutable_state, &immutable_state, &config, &mut session);
     }
 }

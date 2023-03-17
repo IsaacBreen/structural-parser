@@ -1,9 +1,10 @@
 use crate::base_traits::Id;
+use crate::other::controlflowmanager::{HasControlFlowManagerImmutableState, HasControlFlowManagerMutableState};
 use crate::other::parseresult::ParseResult;
 use crate::other::postponed_init::PostponedInit;
-use crate::other::state::{ImmutableState, MutableState};
+use crate::other::state::{HasGetCarriedState, HasGetCarriedStateMut, ImmutableState, MutableState};
 
-pub fn persist_until_all_satisfied<MutableState, ImmutableState, ResultValue, ParseFn, StateStepFn, CombineResultValuesFn>(
+pub fn persist_until_all_satisfied<MutableState, ImmutableState, ResultValue, ChildResultValue, ParseFn, StateStepFn, CombineResultValuesFn>(
     num_combinators: usize,
     mutable_state: &mut MutableState,
     immutable_state: &ImmutableState,
@@ -12,9 +13,11 @@ pub fn persist_until_all_satisfied<MutableState, ImmutableState, ResultValue, Pa
     combine_result_values: CombineResultValuesFn,
 ) -> Result<ParseResult<ResultValue>, String>
 where
-    ParseFn: FnMut(Id, &mut MutableState, &ImmutableState) -> Result<ParseResult<ResultValue>, String>,
-    StateStepFn: Fn(&mut ImmutableState, &ParseResult<ResultValue>),
-    CombineResultValuesFn: Fn(Vec<PostponedInit>) -> PostponedInit,
+    ImmutableState: Clone + HasGetCarriedState + HasGetCarriedStateMut + HasControlFlowManagerImmutableState,
+    MutableState: HasControlFlowManagerMutableState,
+    ParseFn: FnMut(Id, &mut MutableState, &ImmutableState) -> Result<ParseResult<ChildResultValue>, String>,
+    StateStepFn: Fn(&mut ImmutableState, &ParseResult<ChildResultValue>),
+    CombineResultValuesFn: Fn(Vec<ChildResultValue>) -> ResultValue,
 {
     let mut immutable_state = immutable_state.clone();
     let mut continuation_stack = vec![];
@@ -25,11 +28,11 @@ where
         let result = parse(i, mutable_state, &immutable_state);
 
         if let Ok(parse_result) = result {
-            if immutable_state.carried.flow.cursor != parse_result.carried.flow.cursor {
+            if immutable_state.get_carried_state().flow.cursor != parse_result.carried.flow.cursor {
                 continuation_stack.push((
                     i,
-                    immutable_state.carried.string_match_state.clone(),
-                    immutable_state.carried.flow.cursor,
+                    immutable_state.get_carried_state().string_match_state.clone(),
+                    immutable_state.get_carried_state().flow.cursor,
                     parse_result.carried.flow.cursor,
                 ));
             }
@@ -47,24 +50,24 @@ where
             }
         } else {
             if continuation_stack.is_empty() {
-                return result;
+                return Err(result.err().unwrap());
             }
             let (i_prev, string_match_state_prev, flow_cursor_before, flow_cursor_after) =
                 continuation_stack.pop().unwrap();
             i = i_prev;
-            immutable_state.carried.flow = immutable_state
-                .carried
-                .flow
-                .forget_subsequent(&mut mutable_state.flow, flow_cursor_after)
-                .increment(&mut mutable_state.flow, flow_cursor_after)
-                .backtrack_to_cursor(flow_cursor_before);
-            immutable_state.carried.string_match_state = string_match_state_prev;
+            immutable_state
+                .get_control_flow_manager_immutable_state_mut()
+                .forget_subsequent(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), flow_cursor_after)
+                .increment(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), flow_cursor_after)
+                .backtrack_to_cursor(flow_cursor_before)
+            ;
+            immutable_state.get_carried_state_mut().string_match_state = string_match_state_prev;
             result_values.truncate(i);
         }
     }
 }
 
-pub fn recurse_without_initial_value<MutableState, ImmutableState, ResultValue, ParseFn, StateStepFn, CombineResultValuesFn>(
+pub fn recurse_without_initial_value<MutableState, ImmutableState, ResultValue, ChildResultValue, ParseFn, StateStepFn, CombineResultValuesFn>(
     mutable_state: &mut MutableState,
     immutable_state: &ImmutableState,
     mut parse: ParseFn,
@@ -73,47 +76,49 @@ pub fn recurse_without_initial_value<MutableState, ImmutableState, ResultValue, 
     greedy: bool,
 ) -> Result<ParseResult<ResultValue>, String>
 where
-    ParseFn: FnMut(&mut MutableState, &ImmutableState) -> Result<ParseResult<ResultValue>, String>,
-    StateStepFn: Fn(&mut ImmutableState, &ParseResult<ResultValue>),
-    CombineResultValuesFn: Fn(Vec<PostponedInit>) -> PostponedInit,
+    ImmutableState: HasGetCarriedState + HasGetCarriedStateMut + HasControlFlowManagerImmutableState + Clone,
+    MutableState: HasControlFlowManagerMutableState,
+    ParseFn: FnMut(&mut MutableState, &ImmutableState) -> Result<ParseResult<ChildResultValue>, String>,
+    StateStepFn: Fn(&mut ImmutableState, &ParseResult<ChildResultValue>),
+    CombineResultValuesFn: Fn(Vec<ChildResultValue>) -> ResultValue,
 {
     let mut continuation_stack: Vec<(ImmutableState, usize)> = vec![];
-    let mut result_values: Vec<PostponedInit> = vec![];
+    let mut result_values = vec![];
     let mut immutable_state = immutable_state.clone();
 
     loop {
-        immutable_state.carried.flow.alloc(&mut mutable_state.flow, 1);
+        immutable_state.get_carried_state_mut().flow.alloc(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), 1);
 
         if immutable_state
-            .carried
+            .get_carried_state()
             .flow
-            .get(&mut mutable_state.flow, immutable_state.carried.flow.cursor)
+            .get(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), immutable_state.get_carried_state().flow.cursor)
             >= 2
         {
             if !continuation_stack.is_empty() {
                 let (state_prev, flow_cursor_after) = continuation_stack.pop().unwrap();
-                let flow_cursor_before = state_prev.carried.flow.cursor;
+                let flow_cursor_before = state_prev.get_carried_state().flow.cursor;
                 let mut state_prev = state_prev;
-                state_prev.carried.flow = immutable_state
-                    .carried
+                immutable_state
+                    .get_carried_state_mut()
                     .flow
                     .backtrack_to_cursor(flow_cursor_before)
                     .backtrack(1)
-                    .forget_subsequent(&mut mutable_state.flow, flow_cursor_after);
+                    .forget_subsequent(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), flow_cursor_after);
                 immutable_state = state_prev;
                 if greedy
-                    && immutable_state.carried.flow.get(&mut mutable_state.flow, flow_cursor_before)
+                    && immutable_state.get_carried_state_mut().flow.get(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), flow_cursor_before)
                         == 0
                 {
-                    immutable_state.carried.flow = immutable_state
-                        .carried
+                    immutable_state
+                        .get_carried_state_mut()
                         .flow
-                        .increment(&mut mutable_state.flow, flow_cursor_before);
+                        .increment(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), flow_cursor_before);
                 } else {
-                    immutable_state.carried.flow = immutable_state
-                        .carried
+                    immutable_state
+                        .get_carried_state_mut()
                         .flow
-                        .increment(&mut mutable_state.flow, flow_cursor_after);
+                        .increment(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), flow_cursor_after);
                 }
                 result_values.pop();
             } else {
@@ -127,26 +132,26 @@ where
         if let Ok(mut parse_result) = result {
             if greedy
                 && parse_result.carried.string_match_state
-                    == immutable_state.carried.string_match_state
+                    == immutable_state.get_carried_state_mut().string_match_state
             {
-                let cursor = immutable_state.carried.flow.cursor;
-                immutable_state.carried.flow = immutable_state
-                    .carried
+                let cursor = immutable_state.get_carried_state_mut().flow.cursor;
+                immutable_state
+                    .get_carried_state_mut()
                     .flow
-                    .forget_subsequent(&mut mutable_state.flow, cursor)
-                    .increment(&mut mutable_state.flow, cursor)
+                    .forget_subsequent(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), cursor)
+                    .increment(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), cursor)
                     .backtrack(1);
-                parse_result.carried.flow =
-                    parse_result.carried.flow.increment(&mut mutable_state.flow, cursor);
-                if parse_result.carried.flow.get(&mut mutable_state.flow, cursor) >= 2 {
+
+                parse_result.carried.flow.increment(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), cursor);
+                if parse_result.carried.flow.get(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), cursor) >= 2 {
                     continue;
                 }
             }
 
             if immutable_state
-                .carried
+                .get_carried_state()
                 .flow
-                .get(&mut mutable_state.flow, immutable_state.carried.flow.cursor)
+                .get(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), immutable_state.get_carried_state().flow.cursor)
                 == usize::from(greedy)
             {
                 result_values.push(parse_result.value);
@@ -163,38 +168,39 @@ where
             continue;
         }
 
-        if immutable_state.carried.flow.has_prescribed_future() {
-            let cursor = immutable_state.carried.flow.cursor;
-            immutable_state.carried.flow = immutable_state
-                .carried
+        if immutable_state.get_carried_state_mut().flow.has_prescribed_future() {
+            let cursor = immutable_state.get_carried_state_mut().flow.cursor;
+            immutable_state
+                .get_carried_state_mut()
                 .flow
-                .forget_subsequent(&mut mutable_state.flow, cursor)
-                .increment(&mut mutable_state.flow, cursor)
+                .forget_subsequent(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), cursor)
+                .increment(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), cursor)
                 .backtrack(1);
         } else if !continuation_stack.is_empty() {
             let (state_prev, flow_cursor_after) = continuation_stack.pop().unwrap();
-            let flow_cursor_before = state_prev.carried.flow.cursor;
+            let flow_cursor_before = state_prev.get_carried_state().flow.cursor;
             let mut state_prev = state_prev;
-            state_prev.carried.flow = immutable_state
-                .carried
+            let control_flow_manager_immutable_state = immutable_state.get_control_flow_manager_immutable_state_ref();
+            state_prev.get_carried_state_mut().flow = control_flow_manager_immutable_state.clone();
+            state_prev.get_carried_state_mut()
                 .flow
                 .backtrack_to_cursor(flow_cursor_before)
                 .backtrack(1)
-                .forget_subsequent(&mut mutable_state.flow, flow_cursor_after);
+                .forget_subsequent(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), flow_cursor_after);
             immutable_state = state_prev;
             if greedy
-                && immutable_state.carried.flow.get(&mut mutable_state.flow, flow_cursor_before)
+                && immutable_state.get_carried_state_mut().flow.get(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), flow_cursor_before)
                     == 0
             {
-                immutable_state.carried.flow = immutable_state
-                    .carried
+                immutable_state
+                    .get_carried_state_mut()
                     .flow
-                    .increment(&mut mutable_state.flow, flow_cursor_before);
+                    .increment(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), flow_cursor_before);
             } else {
-                immutable_state.carried.flow = immutable_state
-                    .carried
+                immutable_state
+                    .get_carried_state_mut()
                     .flow
-                    .increment(&mut mutable_state.flow, flow_cursor_after);
+                    .increment(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), flow_cursor_after);
             }
             result_values.pop();
         } else {
@@ -203,7 +209,7 @@ where
     }
 }
 
-pub fn recurse_with_initial_value<MutableState, ImmutableState, ResultValue, ParseFn, StateStepFn, CombineResultValuesFn>(
+pub fn recurse_with_initial_value<MutableState, ImmutableState, ResultValue, ChildResultValue, ParseFn, StateStepFn, CombineResultValuesFn>(
     mutable_state: &mut MutableState,
     immutable_state: &ImmutableState,
     parse: ParseFn,
@@ -212,16 +218,18 @@ pub fn recurse_with_initial_value<MutableState, ImmutableState, ResultValue, Par
     greedy: bool,
 ) -> Result<ParseResult<ResultValue>, String>
 where
-    ParseFn: FnMut(&mut MutableState, &ImmutableState) -> Result<ParseResult<ResultValue>, String>,
-    StateStepFn: Fn(&mut ImmutableState, &ParseResult<ResultValue>),
-    CombineResultValuesFn: Fn(Vec<PostponedInit>) -> PostponedInit,
+    ImmutableState: HasGetCarriedState + HasGetCarriedStateMut + HasControlFlowManagerImmutableState + Clone,
+    MutableState: HasControlFlowManagerMutableState,
+    ParseFn: FnMut(&mut MutableState, &ImmutableState) -> Result<ParseResult<ChildResultValue>, String>,
+    StateStepFn: Fn(&mut ImmutableState, &ParseResult<ChildResultValue>),
+    CombineResultValuesFn: Fn(Vec<ChildResultValue>) -> ResultValue,
 {
     let mut immutable_state = immutable_state.clone();
-    immutable_state.carried.flow.alloc(&mut mutable_state.flow, 1);
+    immutable_state.get_carried_state_mut().flow.alloc(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), 1);
     if immutable_state
-        .carried
+        .get_carried_state()
         .flow
-        .get(&mut mutable_state.flow, immutable_state.carried.flow.cursor)
+        .get(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), immutable_state.get_carried_state().flow.cursor)
         == usize::from(!greedy)
     {
         let result = recurse_without_initial_value(
@@ -235,24 +243,24 @@ where
         if !greedy || result.is_ok() {
             return result;
         } else {
-            let cursor = immutable_state.carried.flow.cursor;
-            immutable_state.carried.flow = immutable_state
-                .carried
+            let cursor = immutable_state.get_carried_state_mut().flow.cursor;
+            immutable_state
+                .get_carried_state_mut()
                 .flow
-                .forget_subsequent(&mut mutable_state.flow, cursor)
-                .increment(&mut mutable_state.flow, cursor);
+                .forget_subsequent(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), cursor)
+                .increment(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), cursor);
         }
     }
 
     if immutable_state
-        .carried
+        .get_carried_state()
         .flow
-        .get(&mut mutable_state.flow, immutable_state.carried.flow.cursor)
+        .get(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), immutable_state.get_carried_state().flow.cursor)
         == usize::from(greedy)
     {
         return Ok(ParseResult {
             value: combine_result_values(vec![]),
-            carried: immutable_state.carried,
+            carried: immutable_state.get_carried_state().clone(),
         });
     }
 
