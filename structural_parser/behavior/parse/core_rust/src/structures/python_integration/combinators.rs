@@ -1,4 +1,4 @@
-use crate::base_traits::{Combinator, Id};
+use crate::base_traits::{Combinator, DefaultId};
 use crate::combinator::backtrack::{
     persist_until_all_satisfied, recurse_with_initial_value, recurse_without_initial_value,
 };
@@ -12,25 +12,25 @@ use pyo3::prelude::*;
 #[pyclass]
 #[derive(PartialEq, Eq, Clone, Debug)]
 pub struct Choice {
-    pub args: Vec<Id>,
+    pub args: Vec<DefaultId>,
 }
 
 #[pyclass]
 #[derive(PartialEq, Eq, Clone, Debug)]
 pub struct Sequence {
-    pub args: Vec<Id>,
+    pub args: Vec<DefaultId>,
 }
 
 #[pyclass]
 #[derive(PartialEq, Eq, Clone, Debug)]
 pub struct Repeat {
-    pub arg: Id,
+    pub arg: DefaultId,
 }
 
 #[pymethods]
 impl Choice {
     #[new]
-    pub fn new(args: Vec<Id>) -> Self {
+    pub fn new(args: Vec<DefaultId>) -> Self {
         Choice { args }
     }
 }
@@ -38,7 +38,7 @@ impl Choice {
 #[pymethods]
 impl Sequence {
     #[new]
-    pub fn new(args: Vec<Id>) -> Self {
+    pub fn new(args: Vec<DefaultId>) -> Self {
         Sequence { args }
     }
 }
@@ -46,7 +46,7 @@ impl Sequence {
 #[pymethods]
 impl Repeat {
     #[new]
-    pub fn new(arg: Id) -> Self {
+    pub fn new(arg: DefaultId) -> Self {
         Repeat { arg }
     }
 }

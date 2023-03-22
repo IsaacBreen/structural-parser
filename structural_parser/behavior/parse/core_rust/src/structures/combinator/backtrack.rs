@@ -1,4 +1,4 @@
-use crate::base_traits::Id;
+use crate::base_traits::DefaultId;
 use crate::other::controlflowmanager::{HasControlFlowManagerImmutableState, HasControlFlowManagerMutableState};
 use crate::other::parseresult::ParseResult;
 use crate::other::postponed_init::PostponedInit;
@@ -15,7 +15,7 @@ pub fn persist_until_all_satisfied<MutableState, ImmutableState, ResultValue, Ch
 where
     ImmutableState: Clone + HasGetCarriedState + HasGetCarriedStateMut + HasControlFlowManagerImmutableState,
     MutableState: HasControlFlowManagerMutableState,
-    ParseFn: FnMut(Id, &mut MutableState, &ImmutableState) -> Result<ParseResult<ChildResultValue>, String>,
+    ParseFn: FnMut(DefaultId, &mut MutableState, &ImmutableState) -> Result<ParseResult<ChildResultValue>, String>,
     StateStepFn: Fn(&mut ImmutableState, &ParseResult<ChildResultValue>),
     CombineResultValuesFn: Fn(Vec<ChildResultValue>) -> ResultValue,
 {

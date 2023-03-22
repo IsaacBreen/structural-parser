@@ -1,7 +1,8 @@
-use crate::base_traits::{Combinator, Id};
+use crate::base_traits::{Combinator, DefaultId};
 use std::collections::HashMap;
+use crate::combinator::alias::Alias;
 
-pub struct Config<Subject, Node, Identifier=Id> {
+pub struct Config<Subject, Node, Identifier=DefaultId> {
     pub(crate) subject: Subject,
     pub(crate) symbol_table: HashMap<Identifier, Node>,
     next_id: Identifier,
@@ -25,12 +26,12 @@ impl<Subject, Node> HasSubject<Subject> for Config<Subject, Node> {
 
 pub trait ResolveSymbol {
     type T;
-    fn resolve_symbol(&self, id: &Id) -> Option<&Self::T>;
+    fn resolve_symbol(&self, id: &DefaultId) -> Option<&Self::T>;
 }
 
 impl<Subject, Node> ResolveSymbol for Config<Subject, Node> {
     type T = Node;
-    fn resolve_symbol(&self, id: &Id) -> Option<&Node> {
+    fn resolve_symbol(&self, id: &DefaultId) -> Option<&Node> {
         self.symbol_table.get(id)
     }
 }
@@ -45,26 +46,14 @@ pub trait ModifySymbolTable<T, Id> where Id: Copy {
     }
 }
 
-impl<Subject, Node> ModifySymbolTable<Node, Id> for Config<Subject, Node, Id> {
-    fn reserve_id(&mut self) -> Id {
+impl<Subject, Node> ModifySymbolTable<Node, DefaultId> for Config<Subject, Node, DefaultId> {
+    fn reserve_id(&mut self) -> DefaultId {
         let id = self.next_id;
         self.next_id += 1;
         id
     }
 
-    fn set_symbol(&mut self, id: Id, symbol: Node) {
+    fn set_symbol(&mut self, id: DefaultId, symbol: Node) {
         self.symbol_table.insert(id, symbol);
-    }
-}
-
-
-#[derive(PartialEq, Eq, Clone, Debug)]
-pub struct Alias {
-    pub arg: Id,
-}
-
-impl Alias {
-    pub fn new(arg: Id) -> Self {
-        Alias { arg }
     }
 }

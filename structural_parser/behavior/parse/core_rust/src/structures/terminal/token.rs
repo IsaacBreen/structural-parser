@@ -1,4 +1,4 @@
-use crate::base_traits::{Combinator, Id};
+use crate::base_traits::{Combinator, DefaultId};
 use crate::other::config::Config;
 use crate::other::parseresult::ParseResult;
 use crate::other::postponed_init::{Arg, PostponedInit};

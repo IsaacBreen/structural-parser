@@ -1,4 +1,3 @@
-use crate::base_traits::Id;
 use crate::python_integration::combinators::{Choice, Repeat, Sequence};
 use crate::other::config::Config;
 use crate::other::parseresult::ParseResult;

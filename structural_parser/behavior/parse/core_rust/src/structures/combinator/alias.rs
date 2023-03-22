@@ -1,4 +1,4 @@
-use crate::base_traits::{Combinator, Id};
+use crate::base_traits::{Combinator, DefaultId};
 use crate::combinator::backtrack::{
     persist_until_all_satisfied, recurse_with_initial_value, recurse_without_initial_value,
 };
@@ -10,18 +10,18 @@ use crate::other::state::{CarriedState, ImmutableState, MutableState};
 use pyo3::prelude::*;
 
 #[derive(PartialEq, Eq, Clone, Debug)]
-pub struct Alias {
+pub struct Alias<Id> {
     pub arg: Id,
 }
 
-impl Alias {
+impl<Id> Alias<Id> {
     pub fn new(arg: Id) -> Self {
         Alias { arg }
     }
 }
 
 impl<Subject, MutableState, ImmutableState, Config, ResultValue, T>
-    Combinator<Subject, MutableState, ImmutableState, Config, ResultValue> for Alias
+    Combinator<Subject, MutableState, ImmutableState, Config, ResultValue> for Alias<DefaultId>
 where
     Config: ResolveSymbol<T=T>,
     T: Combinator<Subject, MutableState, ImmutableState, Config, ResultValue>,
@@ -46,7 +46,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::base_traits::{Combinator, Id};
+    use crate::base_traits::{Combinator, DefaultId};
     use crate::combinator::backtrack::{
         persist_until_all_satisfied, recurse_with_initial_value, recurse_without_initial_value,
     };

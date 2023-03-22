@@ -1,4 +1,4 @@
-use crate::base_traits::{Combinator, Id};
+use crate::base_traits::{Combinator, DefaultId};
 use crate::combinator::backtrack::{
     persist_until_all_satisfied, recurse_with_initial_value, recurse_without_initial_value,
 };
@@ -214,13 +214,13 @@ where
         immutable_state
             .get_carried_state_mut()
             .flow
-            .alloc(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), get_most_significant_bit(self.args.len()));
+            .alloc(mutable_state.get_control_flow_manager_mutable_state_mut(), get_most_significant_bit(self.args.len()));
 
         loop {
             let i = immutable_state
                 .get_carried_state()
                 .flow
-                .get(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), immutable_state.get_carried_state().flow.cursor);
+                .get(mutable_state.get_control_flow_manager_mutable_state_mut(), immutable_state.get_carried_state().flow.cursor);
 
             if i >= self.args.len() {
                 debug_assert!(!immutable_state.get_carried_state_mut().flow.backtracking());
@@ -246,17 +246,17 @@ where
     }
 }
 
-impl<Arg, Subject, MutableState, ImmutableState, Config, ResultValue>
-    Combinator<Subject, MutableState, ImmutableState, Config, ResultValue> for RecursionGuard<Arg>
-{
-    fn parse_generator(
-        &self,
-        mutable_state: &mut MutableState,
-        immutable_state: &ImmutableState,
-        config: &Config,
-        session: &mut Session,
-    ) -> Result<ParseResult<ResultValue>, String> {
-        todo!()
+// impl<Arg, Subject, MutableState, ImmutableState, Config, ResultValue>
+//     Combinator<Subject, MutableState, ImmutableState, Config, ResultValue> for RecursionGuard<Arg>
+// {
+//     fn parse_generator(
+//         &self,
+//         mutable_state: &mut MutableState,
+//         immutable_state: &ImmutableState,
+//         config: &Config,
+//         session: &mut Session,
+//     ) -> Result<ParseResult<ResultValue>, String> {
+        // todo!()
         //session.register_hit("Call: Choice::parse_generator");
         //
         //// Left-inject
@@ -330,14 +330,14 @@ impl<Arg, Subject, MutableState, ImmutableState, Config, ResultValue>
         //    &combine_result_values,
         //    false,
         //)
-    }
-}
+//     }
+// }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::base_traits::{Combinator, Id};
-    use crate::other::config::Config;
+    use crate::base_traits::{Combinator, DefaultId};
+    use crate::other::config::{Config, ModifySymbolTable};
     use crate::other::postponed_init::{Arg, PostponedInit};
     use crate::other::session::Session;
     use crate::other::state::{ImmutableState, MutableState};
@@ -348,6 +348,7 @@ mod tests {
     use std::io::Read;
     use test_case::test_case;
     use fancy_regex;
+    use crate::combinator::alias::Alias;
     use crate::terminal::token::Token;
 
 
@@ -360,7 +361,7 @@ mod tests {
         let mut mutable_state = MutableState::new();
         let immutable_state: ImmutableState<String, Literal> = ImmutableState::new();
         let string = "abcdef".to_string();
-        let symbol_table: HashMap<Id, Literal> = HashMap::new();
+        let symbol_table: HashMap<DefaultId, Literal> = HashMap::new();
         let mut config: Config<String, ()> = Config::new(string);
         let result = sequence
             .parse_generator(&mut mutable_state, &immutable_state, &config, &mut session)
@@ -381,8 +382,8 @@ mod tests {
         session.pretty_print();
     }
 
-    //#[test]
-    //fn test_choice() {
+    // #[test]
+    // fn test_choice() {
     //    let literal1 = Literal { value: "abc".to_string() };
     //    let literal2 = Literal { value: "def".to_string() };
     //    let choice = Choice { args: vec![0, 1] };
@@ -434,9 +435,9 @@ mod tests {
     //        result.carried.string_match_state.get_leftover(config.subject.as_str()),
     //        "".to_string()
     //    );
-    //}
+    // }
 
-        #[test]
+    #[test]
     fn test_choice() {
         let literal1 = Literal { value: "abc".to_string() };
         let literal2 = Literal { value: "def".to_string() };
@@ -477,7 +478,7 @@ mod tests {
         );
     }
 
-    //
+
     //#[test]
     //fn test_repeat() {
     //    let literal1 = Literal { value: "abc".to_string() };
@@ -892,25 +893,29 @@ mod tests {
 
     #[test]
     fn test_recursive_b_ba_baa_baaa_etc() {
-        //let sequence = ForwardRef::new();
-        //let literal1 = Literal { value: "a".to_string() };
-        //let literal2 = Literal { value: "b".to_string() };
-        //let choice = Choice { args: vec![sequence, literal2] };
-        //let sequence = Sequence { args: vec![Box::new(choice) as Box<dyn Combinator<String, MutableState, ImmutableState<String,
+        let mut config = Config::new("".to_string());
 
-        //let symbol_table = vec![
-        //
-        //]
-        //.into_iter()
-        //.enumerate()
-        //.map(|(i, x)| (i as Id, x))
-        //.collect();
-        //let mut session = Session::default();
-        //let mutable_state = MutableState::new();
-        //let immutable_state = ImmutableState::new();
-        //let mut config = Config { symbol_table, subject: "".to_string() };
-        //
-        //session.pretty_print();
+        let literal1 = Literal { value: "a".to_string() };
+        let literal2 = Literal { value: "b".to_string() };
+        let sequence_id = config.reserve_id();
+        let sequence_alias = Alias::new(sequence_id);
+        let choice = Choice { args: (sequence_alias, literal2) };
+        let sequence = Sequence { args: (choice, literal1) };
+
+        let mut session = Session::default();
+        let mutable_state = MutableState::new();
+        let immutable_state = ImmutableState::new();
+
+        config.subject = "b".to_string();
+        let result = sequence
+            .parse_generator(
+                &mut mutable_state.clone(),
+                &immutable_state,
+                &config,
+                &mut session,
+            )
+            .unwrap();
+        assert_eq!(result.value, "b".to_string());
     }
 
 

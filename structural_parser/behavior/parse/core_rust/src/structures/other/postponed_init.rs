@@ -1,6 +1,6 @@
-use crate::base_traits::Id;
 use pyo3::prelude::*;
 use pyo3::types::PyTuple;
+use crate::base_traits::DefaultId;
 use crate::terminal::token::Token;
 
 #[derive(PartialEq, Eq, Clone, Debug)]
@@ -15,7 +15,7 @@ pub enum Arg {
 #[derive(PartialEq, Eq, Clone, Debug)]
 pub struct PostponedInit {
     #[pyo3(get)]
-    pub(crate) id: Id,
+    pub(crate) id: DefaultId,
     pub(crate) items: Vec<Arg>,
 }
 
@@ -36,7 +36,7 @@ impl PostponedInit {
     }
 
     #[new]
-    pub fn new(id: Id, items: Vec<PyObject>) -> Self {
+    pub fn new(id: DefaultId, items: Vec<PyObject>) -> Self {
         let gil = Python::acquire_gil();
         let py = gil.python();
         let mut args = Vec::new();

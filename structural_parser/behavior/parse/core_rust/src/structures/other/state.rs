@@ -1,5 +1,5 @@
 use std::fmt::Debug;
-use crate::base_traits::{Combinator, Id};
+use crate::base_traits::{Combinator, DefaultId};
 use crate::other::controlflowmanager::{ControlFlowManagerImmutableState, ControlFlowManagerMutableState, HasControlFlowManagerImmutableState, HasControlFlowManagerMutableState};
 use crate::other::parseresult::ParseResult;
 use pyo3::prelude::*;
