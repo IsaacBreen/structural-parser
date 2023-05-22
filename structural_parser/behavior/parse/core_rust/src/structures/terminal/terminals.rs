@@ -8,7 +8,7 @@ use fancy_regex;
 use pyo3::prelude::*;
 
 #[derive(PartialEq, Eq, Clone, Debug)]
-pub struct Literal {
+pub struct    Literal {
     pub(crate) value: String,
 }
 

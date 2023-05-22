@@ -5,14 +5,6 @@ use crate::other::state::{ImmutableState, MutableState};
 
 pub type DefaultId = usize;
 
-pub type ParseFn<MutableState, ImmutableState, Config, ResultValue> =
-    fn(
-        &mut MutableState,
-        &ImmutableState,
-        &Config,
-        &mut Session,
-    ) -> Result<ParseResult<ResultValue>, String>;
-
 pub trait Combinator<Subject, MutableState, ImmutableState, Config, ResultValue> {
     fn parse_generator(
         &self,
@@ -21,6 +13,28 @@ pub trait Combinator<Subject, MutableState, ImmutableState, Config, ResultValue>
         config: &Config,
         session: &mut Session,
     ) -> Result<ParseResult<ResultValue>, String>;
+}
+
+type ParseFn<MutableState, ImmutableState, Config, ResultValue> = dyn Fn(
+    &mut MutableState,
+    &ImmutableState,
+    &Config,
+    &mut Session,
+) -> Result<ParseResult<ResultValue>, String>;
+
+// auto impl Fn for Combinator
+impl<Subject, MutableState, ImmutableState, Config, ResultValue>
+    Combinator<Subject, MutableState, ImmutableState, Config, ResultValue> for ParseFn<MutableState, ImmutableState, Config, ResultValue>
+{
+    fn parse_generator(
+        &self,
+        mutable_state: &mut MutableState,
+        immutable_state: &ImmutableState,
+        config: &Config,
+        session: &mut Session,
+    ) -> Result<ParseResult<ResultValue>, String> {
+        self(mutable_state, immutable_state, config, session)
+    }
 }
 
 pub trait DefaultParseString {

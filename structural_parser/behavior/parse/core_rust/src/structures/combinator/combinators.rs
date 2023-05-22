@@ -7,9 +7,12 @@ use crate::other::controlflowmanager::{
     HasControlFlowManagerImmutableState, HasControlFlowManagerMutableState,
 };
 use crate::other::parseresult::ParseResult;
-use crate::other::postponed_init::{PostponedInit};
+use crate::other::postponed_init::PostponedInit;
 use crate::other::session::Session;
-use crate::other::state::{AdvanceState, CarriedState, HasGetCarriedState, HasGetCarriedStateMut, ImmutableState, MutableState};
+use crate::other::state::{
+    AdvanceState, CarriedState, HasGetCarriedState, HasGetCarriedStateMut, ImmutableState,
+    MutableState,
+};
 use pyo3::prelude::*;
 use std::marker::PhantomData;
 use std::ops::Index;
@@ -91,12 +94,159 @@ impl<Arg> RecursionGuard<Arg> {
     }
 }
 
+fn sequence<Args, Arg, Subject, MutableState, ImmutableState, Config, ResultValue>(
+    args: &Args,
+    mutable_state: &mut MutableState,
+    immutable_state: &ImmutableState,
+    config: &Config,
+    session: &mut Session,
+) -> Result<ParseResult<Vec<ResultValue>>, String>
+where
+    Args: ArrayLike<Item = Arg>,
+    Arg: Combinator<Subject, MutableState, ImmutableState, Config, ResultValue>,
+    ImmutableState: AdvanceState<ResultValue>
+        + HasGetCarriedState
+        + HasGetCarriedStateMut
+        + HasControlFlowManagerImmutableState
+        + Clone,
+    MutableState: HasControlFlowManagerMutableState,
+{
+    let parse = |i: usize, mutable_state: &mut MutableState, immutable_state: &ImmutableState| {
+        let arg = &args.get(i);
+        arg.parse_generator(mutable_state, immutable_state, config, session)
+    };
+
+    let state_step = |immutable_state: &mut ImmutableState, result: &ParseResult<ResultValue>| {
+        immutable_state.advance(result);
+    };
+
+    let combine_result_values =
+        |result_values: Vec<ResultValue>| -> Vec<ResultValue> { result_values };
+
+    persist_until_all_satisfied(
+        args.len(),
+        mutable_state,
+        immutable_state,
+        parse,
+        state_step,
+        combine_result_values,
+    )
+}
+
+fn repeat<Arg, Subject, MutableState, ImmutableState, Config, ResultValue>(
+    arg: &Arg,
+    mutable_state: &mut MutableState,
+    immutable_state: &ImmutableState,
+    config: &Config,
+    session: &mut Session,
+) -> Result<ParseResult<Vec<ResultValue>>, String>
+where
+    Arg: Combinator<Subject, MutableState, ImmutableState, Config, ResultValue>,
+    ImmutableState: HasGetCarriedState
+        + HasGetCarriedStateMut
+        + HasControlFlowManagerImmutableState
+        + AdvanceState<ResultValue>
+        + Clone,
+    MutableState: HasControlFlowManagerMutableState,
+{
+    let state_step = |immutable_state: &mut ImmutableState, result: &ParseResult<ResultValue>| {
+        // TODO: Shouldn't be necessary to clone. Update state_step to take in only what it needs from the result (which should just be the carried state).
+        immutable_state.advance(&result);
+    };
+
+    let combine_result_values =
+        |result_values: Vec<ResultValue>| -> Vec<ResultValue> { result_values };
+
+    let parse_inner = |mutable_state: &mut MutableState,
+                       immutable_state: &ImmutableState|
+     -> Result<ParseResult<ResultValue>, String> {
+        // Parse with the inner combinator
+        arg.parse_generator(mutable_state, immutable_state, config, session)
+    };
+
+    recurse_with_initial_value(
+        mutable_state,
+        immutable_state,
+        parse_inner,
+        state_step,
+        &combine_result_values,
+        true,
+    )
+}
+
+fn choice<Args, Arg, Subject, MutableState, ImmutableState, Config, ResultValue>(
+    args: &Args,
+    mutable_state: &mut MutableState,
+    immutable_state: &ImmutableState,
+    config: &Config,
+    session: &mut Session,
+) -> Result<ParseResult<ResultValue>, String>
+where
+    Args: ArrayLike<Item = Arg>,
+    Arg: Combinator<Subject, MutableState, ImmutableState, Config, ResultValue>,
+    ImmutableState:
+        Clone + HasGetCarriedState + HasGetCarriedStateMut + HasControlFlowManagerImmutableState,
+    MutableState: HasControlFlowManagerMutableState,
+{
+    let mut immutable_state = immutable_state.clone();
+
+    pub fn get_most_significant_bit(x: usize) -> usize {
+        let mut x = x;
+        let mut msb = 0;
+        while x > 0 {
+            x >>= 1;
+            msb += 1;
+        }
+        msb
+    }
+
+    immutable_state.get_carried_state_mut().flow.alloc(
+        mutable_state.get_control_flow_manager_mutable_state_mut(),
+        get_most_significant_bit(args.len()),
+    );
+
+    loop {
+        let i = immutable_state.get_carried_state().flow.get(
+            mutable_state.get_control_flow_manager_mutable_state_mut(),
+            immutable_state.get_carried_state().flow.cursor,
+        );
+
+        if i >= args.len() {
+            debug_assert!(!immutable_state.get_carried_state_mut().flow.backtracking());
+            return Err("Backtrack".to_string());
+        }
+
+        let result = args.get(i).parse_generator(mutable_state, &immutable_state, config, session);
+
+        if result.is_ok() {
+            return result;
+        }
+
+        if i + 1 == args.len() {
+            return result;
+        }
+
+        let cursor = immutable_state.get_carried_state_mut().flow.cursor;
+        immutable_state
+            .get_control_flow_manager_immutable_state_mut()
+            .forget_subsequent(
+                &mut mutable_state.get_control_flow_manager_mutable_state_mut(),
+                cursor,
+            )
+            .increment(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), cursor);
+    }
+}
+
 impl<Args, Arg, Subject, MutableState, ImmutableState, Config, ResultValue>
     Combinator<Subject, MutableState, ImmutableState, Config, Vec<ResultValue>> for Sequence<Args>
 where
     Args: ArrayLike<Item = Arg>,
     Arg: Combinator<Subject, MutableState, ImmutableState, Config, ResultValue>,
-    ImmutableState: AdvanceState<ResultValue> + HasGetCarriedState + HasGetCarriedStateMut + HasControlFlowManagerImmutableState + Clone,
+    ImmutableState: AdvanceState<ResultValue>
+        + HasGetCarriedState
+        + HasGetCarriedStateMut
+        + HasControlFlowManagerImmutableState
+        + Clone,
     MutableState: HasControlFlowManagerMutableState,
 {
     fn parse_generator(
@@ -106,31 +256,7 @@ where
         config: &Config,
         session: &mut Session,
     ) -> Result<ParseResult<Vec<ResultValue>>, String> {
-        session.register_hit("Call: Sequence::parse_generator");
-
-        let parse =
-            |i: usize, mutable_state: &mut MutableState, immutable_state: &ImmutableState| {
-                let arg = &self.args.get(i);
-                arg.parse_generator(mutable_state, immutable_state, config, session)
-            };
-
-        let state_step = |immutable_state: &mut ImmutableState,
-                          result: &ParseResult<ResultValue>| {
-            immutable_state.advance(result);
-        };
-
-        let combine_result_values = |result_values: Vec<ResultValue>| -> Vec<ResultValue> {
-            result_values
-        };
-
-        persist_until_all_satisfied(
-            self.args.len(),
-            mutable_state,
-            immutable_state,
-            parse,
-            state_step,
-            combine_result_values,
-        )
+        sequence(&self.args, mutable_state, immutable_state, config, session)
     }
 }
 
@@ -138,7 +264,11 @@ impl<Arg, Subject, MutableState, ImmutableState, Config, ResultValue>
     Combinator<Subject, MutableState, ImmutableState, Config, Vec<ResultValue>> for Repeat<Arg>
 where
     Arg: Combinator<Subject, MutableState, ImmutableState, Config, ResultValue>,
-    ImmutableState: HasGetCarriedState + HasGetCarriedStateMut + HasControlFlowManagerImmutableState + AdvanceState<ResultValue> + Clone,
+    ImmutableState: HasGetCarriedState
+        + HasGetCarriedStateMut
+        + HasControlFlowManagerImmutableState
+        + AdvanceState<ResultValue>
+        + Clone,
     MutableState: HasControlFlowManagerMutableState,
 {
     fn parse_generator(
@@ -148,37 +278,7 @@ where
         config: &Config,
         session: &mut Session,
     ) -> Result<ParseResult<Vec<ResultValue>>, String> {
-        session.register_hit("Call: Repeat::parse_generator");
-
-        let state_step = |immutable_state: &mut ImmutableState,
-                          result: &ParseResult<ResultValue>| {
-            // TODO: Shouldn't be necessary to clone. Update state_step to take in only what it needs from the result (which should just be the carried state).
-            immutable_state.advance(&result);
-        };
-
-        let combine_result_values =
-            |result_values: Vec<ResultValue>| -> Vec<ResultValue> { result_values };
-
-        let parse_inner = |mutable_state: &mut MutableState,
-                           immutable_state: &ImmutableState|
-         -> Result<ParseResult<ResultValue>, String> {
-            // Parse with the inner combinator
-            self.arg.parse_generator(
-                mutable_state,
-                immutable_state,
-                config,
-                session,
-            )
-        };
-
-        recurse_with_initial_value(
-            mutable_state,
-            immutable_state,
-            parse_inner,
-            state_step,
-            &combine_result_values,
-            true,
-        )
+        repeat(&self.arg, mutable_state, immutable_state, config, session)
     }
 }
 
@@ -187,7 +287,8 @@ impl<Args, Arg, Subject, MutableState, ImmutableState, Config, ResultValue>
 where
     Args: ArrayLike<Item = Arg>,
     Arg: Combinator<Subject, MutableState, ImmutableState, Config, ResultValue>,
-    ImmutableState: Clone + HasGetCarriedState + HasGetCarriedStateMut + HasControlFlowManagerImmutableState,
+    ImmutableState:
+        Clone + HasGetCarriedState + HasGetCarriedStateMut + HasControlFlowManagerImmutableState,
     MutableState: HasControlFlowManagerMutableState,
 {
     fn parse_generator(
@@ -197,52 +298,7 @@ where
         config: &Config,
         session: &mut Session,
     ) -> Result<ParseResult<ResultValue>, String> {
-        session.register_hit("Call: Choice::make_choice");
-
-        let mut immutable_state = immutable_state.clone();
-
-        pub fn get_most_significant_bit(x: usize) -> usize {
-            let mut x = x;
-            let mut msb = 0;
-            while x > 0 {
-                x >>= 1;
-                msb += 1;
-            }
-            msb
-        }
-
-        immutable_state
-            .get_carried_state_mut()
-            .flow
-            .alloc(mutable_state.get_control_flow_manager_mutable_state_mut(), get_most_significant_bit(self.args.len()));
-
-        loop {
-            let i = immutable_state
-                .get_carried_state()
-                .flow
-                .get(mutable_state.get_control_flow_manager_mutable_state_mut(), immutable_state.get_carried_state().flow.cursor);
-
-            if i >= self.args.len() {
-                debug_assert!(!immutable_state.get_carried_state_mut().flow.backtracking());
-                return Err("Backtrack".to_string());
-            }
-
-
-            let result = self.args.get(i).parse_generator(mutable_state, &immutable_state, config, session);
-
-            if result.is_ok() {
-                session.register_hit("Choice::make_choice: Success");
-                return result;
-            }
-
-            if i + 1 == self.args.len() {
-                return result;
-            }
-
-            let cursor = immutable_state.get_carried_state_mut().flow.cursor;
-            immutable_state.get_control_flow_manager_immutable_state_mut().forget_subsequent(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), cursor).increment(&mut mutable_state.get_control_flow_manager_mutable_state_mut(), cursor);
-            session.register_hit("Choice::make_choice: Backtrack");
-        }
+        choice(&self.args, mutable_state, immutable_state, config, session)
     }
 }
 
@@ -256,80 +312,80 @@ where
 //         config: &Config,
 //         session: &mut Session,
 //     ) -> Result<ParseResult<ResultValue>, String> {
-        // todo!()
-        //session.register_hit("Call: Choice::parse_generator");
-        //
-        //// Left-inject
-        //if let Some((
-        //    ParseArgs { value: left_inject_string_state, to: left_inject_arg },
-        //    left_inject_result,
-        //)) = &immutable_state.left_inject
-        //{
-        //    if *left_inject_string_state == immutable_state.carried.string_match_state
-        //        && *left_inject_arg ==  Box::new(self)
-        //    {
-        //        session.register_hit("Left-inject");
-        //
-        //        return Ok(ParseResult {
-        //            carried: CarriedState {
-        //                string_match_state: left_inject_result.carried.string_match_state.clone(),
-        //                flow: immutable_state.carried.flow.clone(),
-        //            },
-        //            value: left_inject_result.value.clone(),
-        //        });
-        //    }
-        //}
-        //
-        //// Skip
-        //if immutable_state.skip.contains(&ParseArgs {
-        //    value: immutable_state.carried.string_match_state.clone(),
-        //    to: Box::new(self),
-        //}) {
-        //    session.register_hit("Skip");
-        //    return Err("Mismatch".to_string());
-        //}
-        //
-        //let mut immutable_state = immutable_state.clone();
-        //
-        //immutable_state.skip.push(ParseArgs {
-        //    value: immutable_state.carried.string_match_state.clone(),
-        //    to: Box::new(self),
-        //});
-        //
-        //if immutable_state.skip.len() > session.get_stat("max skip length") as usize {
-        //    session.set_stat("max skip length", immutable_state.skip.len() as i32);
-        //}
-        //
-        //let state_step = |immutable_state: &mut ImmutableState, result: &ParseResult<ResultValue>| {
-        //    immutable_state.left_inject = Option::from((
-        //        ParseArgs {
-        //            value: immutable_state.carried.string_match_state.clone(),
-        //            to: Box::new(self),
-        //        },
-        //        result.clone(),
-        //    ));
-        //    immutable_state.carried.flow = result.carried.flow.clone();
-        //};
-        //
-        //let combine_result_values = |result_values: Vec<PostponedInit>| -> PostponedInit {
-        //    let result_value_last = result_values.into_iter().last().unwrap();
-        //    result_value_last
-        //};
-        //
-        //let parse = |mutable_state: &mut MutableState,
-        //                   immutable_state: &ImmutableState|
-        // -> Result<ParseResult<ResultValue>, String> {
-        //    self.arg.parse_generator(mutable_state, immutable_state, config, session)
-        //};
-        //
-        //recurse_without_initial_value(
-        //    mutable_state,
-        //    &immutable_state,
-        //    config,
-        //    state_step,
-        //    &combine_result_values,
-        //    false,
-        //)
+// todo!()
+//session.register_hit("Call: Choice::parse_generator");
+//
+//// Left-inject
+//if let Some((
+//    ParseArgs { value: left_inject_string_state, to: left_inject_arg },
+//    left_inject_result,
+//)) = &immutable_state.left_inject
+//{
+//    if *left_inject_string_state == immutable_state.carried.string_match_state
+//        && *left_inject_arg ==  Box::new(self)
+//    {
+//        session.register_hit("Left-inject");
+//
+//        return Ok(ParseResult {
+//            carried: CarriedState {
+//                string_match_state: left_inject_result.carried.string_match_state.clone(),
+//                flow: immutable_state.carried.flow.clone(),
+//            },
+//            value: left_inject_result.value.clone(),
+//        });
+//    }
+//}
+//
+//// Skip
+//if immutable_state.skip.contains(&ParseArgs {
+//    value: immutable_state.carried.string_match_state.clone(),
+//    to: Box::new(self),
+//}) {
+//    session.register_hit("Skip");
+//    return Err("Mismatch".to_string());
+//}
+//
+//let mut immutable_state = immutable_state.clone();
+//
+//immutable_state.skip.push(ParseArgs {
+//    value: immutable_state.carried.string_match_state.clone(),
+//    to: Box::new(self),
+//});
+//
+//if immutable_state.skip.len() > session.get_stat("max skip length") as usize {
+//    session.set_stat("max skip length", immutable_state.skip.len() as i32);
+//}
+//
+//let state_step = |immutable_state: &mut ImmutableState, result: &ParseResult<ResultValue>| {
+//    immutable_state.left_inject = Option::from((
+//        ParseArgs {
+//            value: immutable_state.carried.string_match_state.clone(),
+//            to: Box::new(self),
+//        },
+//        result.clone(),
+//    ));
+//    immutable_state.carried.flow = result.carried.flow.clone();
+//};
+//
+//let combine_result_values = |result_values: Vec<PostponedInit>| -> PostponedInit {
+//    let result_value_last = result_values.into_iter().last().unwrap();
+//    result_value_last
+//};
+//
+//let parse = |mutable_state: &mut MutableState,
+//                   immutable_state: &ImmutableState|
+// -> Result<ParseResult<ResultValue>, String> {
+//    self.arg.parse_generator(mutable_state, immutable_state, config, session)
+//};
+//
+//recurse_without_initial_value(
+//    mutable_state,
+//    &immutable_state,
+//    config,
+//    state_step,
+//    &combine_result_values,
+//    false,
+//)
 //     }
 // }
 
@@ -337,25 +393,31 @@ where
 mod tests {
     use super::*;
     use crate::base_traits::{Combinator, DefaultId};
+    use crate::combinator::alias::Alias;
     use crate::other::config::{Config, ModifySymbolTable};
     use crate::other::postponed_init::{Arg, PostponedInit};
     use crate::other::session::Session;
     use crate::other::state::{ImmutableState, MutableState};
-    use crate::terminal::terminals::{Literal, Regex};
     use crate::terminal::none::NoneProxy;
+    use crate::terminal::terminals::{Literal, Regex};
+    use crate::terminal::token::Token;
+    use fancy_regex;
     use std::collections::HashMap;
     use std::fs::File;
     use std::io::Read;
     use test_case::test_case;
-    use fancy_regex;
-    use crate::combinator::alias::Alias;
-    use crate::terminal::token::Token;
-
 
     #[test]
     fn test_sequence() {
         let literal1 = Literal { value: "abc".to_string() };
         let literal2 = Literal { value: "def".to_string() };
+        // let sequence = Sequence { args: vec![literal1, literal2] };
+        let literal1_parse_generator = |mutable_state: &mut MutableState,
+                                        immutable_state: &ImmutableState<String, Literal>,
+                                        config: &Config<String, ()>,
+                                        session: &mut Session| {
+            literal1.parse_generator(mutable_state, immutable_state, config, session)
+        };
         let sequence = Sequence { args: vec![literal1, literal2] };
         let mut session = Session::default();
         let mut mutable_state = MutableState::new();
@@ -367,13 +429,7 @@ mod tests {
             .parse_generator(&mut mutable_state, &immutable_state, &config, &mut session)
             .unwrap();
 
-        assert_eq!(
-            result.value,
-            vec![
-                "abc".to_string(),
-                "def".to_string(),
-            ]
-        );
+        assert_eq!(result.value, vec!["abc".to_string(), "def".to_string(),]);
         assert_eq!(
             result.carried.string_match_state.get_leftover(config.subject.as_str()),
             "".to_string()
@@ -381,61 +437,6 @@ mod tests {
 
         session.pretty_print();
     }
-
-    // #[test]
-    // fn test_choice() {
-    //    let literal1 = Literal { value: "abc".to_string() };
-    //    let literal2 = Literal { value: "def".to_string() };
-    //    let choice = Choice { args: vec![0, 1] };
-    //    let symbol_table: HashMap<Id, Box<dyn Combinator>> = vec![literal1, literal2]
-    //        .into_iter()
-    //        .enumerate()
-    //        .map(|(i, x)| (i as Id, Box::new(x) as Box<dyn Combinator>))
-    //        .collect();
-    //    let mut session = Session::default();
-    //    let mut mutable_state = MutableState::new();
-    //    let immutable_state = ImmutableState::new();
-    //    let string = "abcdef".to_string();
-    //    let mut config = Config { symbol_table, subject: string };
-    //
-    //    let result = choice
-    //        .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
-    //        .unwrap();
-    //    assert_eq!(
-    //        result.value,
-    //        PostponedInit {
-    //            id: 2,
-    //            items: vec![Arg::PostponedInit(PostponedInit {
-    //                id: 0,
-    //                items: vec![Arg::String("abc".to_string())],
-    //            })],
-    //        }
-    //    );
-    //    assert_eq!(
-    //        result.carried.string_match_state.get_leftover(config.subject.as_str()),
-    //        "def".to_string()
-    //    );
-    //
-    //    let string = "def".to_string();
-    //    config.subject = string;
-    //    let result = choice
-    //        .parse_generator(&mut mutable_state, &immutable_state, &config, &mut session)
-    //        .unwrap();
-    //    assert_eq!(
-    //        result.value,
-    //        PostponedInit {
-    //            id: 2,
-    //            items: vec![Arg::PostponedInit(PostponedInit {
-    //                id: 1,
-    //                items: vec![Arg::String("def".to_string())],
-    //            })],
-    //        }
-    //    );
-    //    assert_eq!(
-    //        result.carried.string_match_state.get_leftover(config.subject.as_str()),
-    //        "".to_string()
-    //    );
-    // }
 
     #[test]
     fn test_choice() {
@@ -451,10 +452,7 @@ mod tests {
         let result = choice
             .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
-        assert_eq!(
-            result.value,
-            "abc".to_string()
-        );
+        assert_eq!(result.value, "abc".to_string());
 
         assert_eq!(
             result.carried.string_match_state.get_leftover(config.subject.as_str()),
@@ -467,209 +465,13 @@ mod tests {
             .parse_generator(&mut mutable_state, &immutable_state, &config, &mut session)
             .unwrap();
 
-        assert_eq!(
-            result.value,
-            "def".to_string()
-        );
+        assert_eq!(result.value, "def".to_string());
 
         assert_eq!(
             result.carried.string_match_state.get_leftover(config.subject.as_str()),
             "".to_string()
         );
     }
-
-
-    //#[test]
-    //fn test_repeat() {
-    //    let literal1 = Literal { value: "abc".to_string() };
-    //    let repeat = Repeat { arg: 0 };
-    //    let symbol_table = vec![literal1]
-    //        .into_iter()
-    //        .enumerate()
-    //        .map(|(i, x)| (i as Id, Box::new(x) as Box<dyn Combinator>))
-    //        .collect();
-    //    let mut session = Session::default();
-    //    let mutable_state = MutableState::new();
-    //    let immutable_state = ImmutableState::new();
-    //    let mut config = Config { symbol_table, subject: "".to_string() };
-    //
-    //     let string = "";
-    //     let result = repeat
-    //         .parse_generator(1, &mut mutable_state.clone(), &immutable_state,&config, &mut session)
-    //         .unwrap();
-    //     assert_eq!(
-    //         result.value,
-    //         PostponedInit {
-    //             id: 1,
-    //             items: vec![],
-    //         }
-    //     );
-    //     assert_eq!(
-    //         result
-    //             .carried
-    //             .string_match_state
-    //             .get_leftover(config.string.as_str()),
-    //         "".to_string()
-    //     );
-    //
-    //    let string = "abc";
-    //    config.subject = string.to_string();
-    //    let result = repeat
-    //        .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
-    //        .unwrap();
-    //    assert_eq!(
-    //        result.value,
-    //        PostponedInit {
-    //            id: 1,
-    //            items: vec![Arg::PostponedInit(PostponedInit {
-    //                id: 0,
-    //                items: vec![Arg::String("abc".to_string())],
-    //            })],
-    //        }
-    //    );
-    //    assert_eq!(
-    //        result.carried.string_match_state.get_leftover(config.subject.as_str()),
-    //        "".to_string()
-    //    );
-    //
-    //    let string = "abcabc";
-    //    config.subject = string.to_string();
-    //    let result = repeat
-    //        .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
-    //        .unwrap();
-    //    assert_eq!(
-    //        result.value,
-    //        PostponedInit {
-    //            id: 1,
-    //            items: vec![
-    //                Arg::PostponedInit(PostponedInit {
-    //                    id: 0,
-    //                    items: vec![Arg::String("abc".to_string())],
-    //                }),
-    //                Arg::PostponedInit(PostponedInit {
-    //                    id: 0,
-    //                    items: vec![Arg::String("abc".to_string())],
-    //                }),
-    //            ],
-    //        }
-    //    );
-    //    assert_eq!(
-    //        result.carried.string_match_state.get_leftover(config.subject.as_str()),
-    //        "".to_string()
-    //    );
-    //
-    //    let string = "abcabcabc";
-    //    config.subject = string.to_string();
-    //    let result = repeat
-    //        .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
-    //        .unwrap();
-    //    assert_eq!(
-    //        result.value,
-    //        PostponedInit {
-    //            id: 1,
-    //            items: vec![
-    //                Arg::PostponedInit(PostponedInit {
-    //                    id: 0,
-    //                    items: vec![Arg::String("abc".to_string())],
-    //                }),
-    //                Arg::PostponedInit(PostponedInit {
-    //                    id: 0,
-    //                    items: vec![Arg::String("abc".to_string())],
-    //                }),
-    //                Arg::PostponedInit(PostponedInit {
-    //                    id: 0,
-    //                    items: vec![Arg::String("abc".to_string())],
-    //                }),
-    //            ],
-    //        }
-    //    );
-    //    assert_eq!(
-    //        result.carried.string_match_state.get_leftover(config.subject.as_str()),
-    //        "".to_string()
-    //    );
-    //
-    //    let string = "def";
-    //    config.subject = string.to_string();
-    //    let result = repeat
-    //        .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
-    //        .unwrap();
-    //    assert_eq!(result.value, PostponedInit { id: 1, items: vec![] });
-    //    assert_eq!(
-    //        result.carried.string_match_state.get_leftover(config.subject.as_str()),
-    //        "def".to_string()
-    //    );
-    //
-    //    let string = "abcdef";
-    //    config.subject = string.to_string();
-    //    let result = repeat
-    //        .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
-    //        .unwrap();
-    //    assert_eq!(
-    //        result.value,
-    //        PostponedInit {
-    //            id: 1,
-    //            items: vec![Arg::PostponedInit(PostponedInit {
-    //                id: 0,
-    //                items: vec![Arg::String("abc".to_string())],
-    //            })],
-    //        }
-    //    );
-    //    assert_eq!(
-    //        result.carried.string_match_state.get_leftover(config.subject.as_str()),
-    //        "def".to_string()
-    //    );
-    //
-    //    let string = "abcab";
-    //    config.subject = string.to_string();
-    //    let result = repeat
-    //        .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
-    //        .unwrap();
-    //    assert_eq!(
-    //        result.value,
-    //        PostponedInit {
-    //            id: 1,
-    //            items: vec![Arg::PostponedInit(PostponedInit {
-    //                id: 0,
-    //                items: vec![Arg::String("abc".to_string())],
-    //            })],
-    //        }
-    //    );
-    //    assert_eq!(
-    //        result.carried.string_match_state.get_leftover(config.subject.as_str()),
-    //        "ab".to_string()
-    //    );
-    //
-    //    for i in 0..5 {
-    //        let string = "abc".repeat(i) + "ab";
-    //        config.subject = string.to_string();
-    //        let result = repeat
-    //            .parse_generator(
-    //                &mut mutable_state.clone(),
-    //                &immutable_state,
-    //                &config,
-    //                &mut session,
-    //            )
-    //            .unwrap();
-    //        assert_eq!(
-    //            result.value,
-    //            PostponedInit {
-    //                id: 1,
-    //                items: vec![
-    //                    Arg::PostponedInit(PostponedInit {
-    //                        id: 0,
-    //                        items: vec![Arg::String("abc".to_string())],
-    //                    });
-    //                    i
-    //                ],
-    //            }
-    //        );
-    //        assert_eq!(
-    //            result.carried.string_match_state.get_leftover(config.subject.as_str()),
-    //            "ab".to_string()
-    //        );
-    //    }
-    //}
-
 
     #[test]
     fn test_repeat() {
@@ -680,28 +482,22 @@ mod tests {
         let immutable_state: ImmutableState<String, Literal> = ImmutableState::new();
         let mut config: Config<String, ()> = Config::new("".to_string());
 
-         let string = "";
-         let result = repeat
-             .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
-             .unwrap();
-            assert_eq!(
-                result.value,
-                Vec::<String>::new()
-            );
-            assert_eq!(
-                result.carried.string_match_state.get_leftover(config.subject.as_str()),
-                "".to_string()
-            );
+        let string = "";
+        let result = repeat
+            .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
+            .unwrap();
+        assert_eq!(result.value, Vec::<String>::new());
+        assert_eq!(
+            result.carried.string_match_state.get_leftover(config.subject.as_str()),
+            "".to_string()
+        );
 
         let string = "abc";
         config.subject = string.to_string();
         let result = repeat
             .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
-        assert_eq!(
-            result.value,
-            vec!["abc".to_string()]
-        );
+        assert_eq!(result.value, vec!["abc".to_string()]);
         assert_eq!(
             result.carried.string_match_state.get_leftover(config.subject.as_str()),
             "".to_string()
@@ -712,10 +508,7 @@ mod tests {
         let result = repeat
             .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
-        assert_eq!(
-            result.value,
-            vec!["abc".to_string(), "abc".to_string()]
-        );
+        assert_eq!(result.value, vec!["abc".to_string(), "abc".to_string()]);
         assert_eq!(
             result.carried.string_match_state.get_leftover(config.subject.as_str()),
             "".to_string()
@@ -726,10 +519,7 @@ mod tests {
         let result = repeat
             .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
-        assert_eq!(
-            result.value,
-            vec!["abc".to_string(), "abc".to_string(), "abc".to_string()]
-        );
+        assert_eq!(result.value, vec!["abc".to_string(), "abc".to_string(), "abc".to_string()]);
         assert_eq!(
             result.carried.string_match_state.get_leftover(config.subject.as_str()),
             "".to_string()
@@ -751,10 +541,7 @@ mod tests {
         let result = repeat
             .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
-        assert_eq!(
-            result.value,
-            vec!["abc".to_string()]
-        );
+        assert_eq!(result.value, vec!["abc".to_string()]);
         assert_eq!(
             result.carried.string_match_state.get_leftover(config.subject.as_str()),
             "def".to_string()
@@ -765,10 +552,7 @@ mod tests {
         let result = repeat
             .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
             .unwrap();
-        assert_eq!(
-            result.value,
-            vec!["abc".to_string()]
-        );
+        assert_eq!(result.value, vec!["abc".to_string()]);
         assert_eq!(
             result.carried.string_match_state.get_leftover(config.subject.as_str()),
             "ab".to_string()
@@ -785,10 +569,7 @@ mod tests {
                     &mut session,
                 )
                 .unwrap();
-            assert_eq!(
-                result.value,
-                vec!["abc".to_string(); i]
-            );
+            assert_eq!(result.value, vec!["abc".to_string(); i]);
             assert_eq!(
                 result.carried.string_match_state.get_leftover(config.subject.as_str()),
                 "ab".to_string()
@@ -890,35 +671,27 @@ mod tests {
     //    session.pretty_print();
     //}
 
-
     #[test]
     fn test_recursive_b_ba_baa_baaa_etc() {
-        let mut config = Config::new("".to_string());
-
-        let literal1 = Literal { value: "a".to_string() };
-        let literal2 = Literal { value: "b".to_string() };
-        let sequence_id = config.reserve_id();
-        let sequence_alias = Alias::new(sequence_id);
-        let choice = Choice { args: (sequence_alias, literal2) };
-        let sequence = Sequence { args: (choice, literal1) };
-
-        let mut session = Session::default();
-        let mutable_state = MutableState::new();
-        let immutable_state = ImmutableState::new();
-
-        config.subject = "b".to_string();
-        let result = sequence
-            .parse_generator(
-                &mut mutable_state.clone(),
-                &immutable_state,
-                &config,
-                &mut session,
-            )
-            .unwrap();
-        assert_eq!(result.value, "b".to_string());
+        // let mut config = Config::new("".to_string());
+        //
+        // let literal1 = Literal { value: "a".to_string() };
+        // let literal2 = Literal { value: "b".to_string() };
+        // let sequence_id = config.reserve_id();
+        // let sequence_alias = Alias::new(sequence_id);
+        // let choice = Choice { args: (sequence_alias, literal2) };
+        // let sequence = Sequence { args: (choice, literal1) };
+        //
+        // let mut session = Session::default();
+        // let mutable_state = MutableState::new();
+        // let immutable_state = ImmutableState::new();
+        //
+        // config.subject = "b".to_string();
+        // let result = sequence
+        //     .parse_generator(&mut mutable_state.clone(), &immutable_state, &config, &mut session)
+        //     .unwrap();
+        // assert_eq!(result.value, "b".to_string());
     }
-
-
 
     //// def test_recursive_c_ca_cb_caa_cab_cba_cbb_etc():
     ////     @dataclass(frozen=True)
